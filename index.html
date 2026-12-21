@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sumedang Walkers — Berjalan. Berdampak.</title>
+  <meta name="description" content="Komunitas jalan kaki Sumedang. Jalan bareng setiap Sabtu pagi, ikut acara jalan besar, dan gabung komunitas.">
+  <meta name="theme-color" content="#0b0b0c">
+  <meta property="og:title" content="Sumedang Walkers — Berjalan. Berdampak.">
+  <meta property="og:description" content="Komunitas jalan kaki Sumedang. Every Saturday morning. Never stop!">
+  <meta property="og:image" content="assets/img/og.jpg">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/archivo-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+  <script>document.documentElement.className = 'js'; document.documentElement.dataset.page = 'home';</script>
+  <script src="vendor/gsap.min.js" defer></script>
+  <script src="vendor/ScrollTrigger.min.js" defer></script>
+  <script src="vendor/lenis.min.js" defer></script>
+  <script type="module" src="js/home.js"></script>
+</head>
+<body class="is-loading">
+  <div class="loader" id="loader" aria-hidden="true">
+    <img class="loader__logo" src="assets/img/logo.svg" alt="">
+    <div class="loader__pct">0%</div>
+    <div class="loader__bar"><div class="loader__fill"></div></div>
+  </div>
+
+  <header class="nav">
+    <a class="nav__logo" href="index.html" aria-label="Sumedang Walkers — beranda"><img src="assets/img/logo.svg" alt="Sumedang Walkers"></a>
+    <button class="pill" id="menu-btn" aria-expanded="false" aria-controls="menu">
+      <span id="menu-btn-label">Menu</span><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span>
+    </button>
+  </header>
+
+  <nav class="menu" id="menu" aria-hidden="true" aria-label="Menu utama">
+    <div class="menu__inner">
+      <div>
+        <span class="label">Acara berikutnya</span>
+        <ul class="menu__list" id="menu-events"></ul>
+      </div>
+      <div class="menu__links">
+        <a href="index.html#top">Beranda</a>
+        <a href="index.html#acara">Acara</a>
+        <a href="index.html#rutin">Jalan Sabtu</a>
+        <a href="index.html#dokumentasi">Dokumentasi</a>
+        <a href="index.html#gabung">Gabung</a>
+      </div>
+      <div class="menu__foot">
+        <a data-link="ig" href="#" target="_blank" rel="noopener">Instagram</a>
+        <a data-link="grup" href="#" target="_blank" rel="noopener">Grup WhatsApp</a>
+        <span class="label">© Sumedang Walkers</span>
+      </div>
+    </div>
+  </nav>
+
+  <div class="glow" aria-hidden="true"></div>
+
+  <main id="top">
+    <section class="hero" aria-label="Pembuka">
+      <div class="hero__media" id="hero-media"></div>
+      <div class="hero__shade"></div>
+      <h1 class="display hero__title" id="hero-title">Sumedang Walkers<sup>©2027</sup></h1>
+      <div class="display hero__ghost" aria-hidden="true">Never stop · Never stop ·</div>
+      <div class="hero__bottom">
+        <p class="hero__tag">Every Saturday morning.<br>Never stop!</p>
+        <span class="scroll-cue">Gulir ↓</span>
+      </div>
+    </section>
+
+    <section class="statement">
+      <h2 class="display">Berjalan.<br>Berdampak.</h2>
+      <p>Komunitas jalan kaki dari Sumedang. Kami jalan bareng setiap Sabtu pagi, dan sesekali menutup jalan kota untuk ribuan langkah sekaligus.</p>
+    </section>
+
+    <section class="orb-sec" aria-hidden="true">
+      <div class="orb">
+        <svg viewBox="0 0 400 400">
+          <g class="orb__rings">
+            <ellipse cx="200" cy="200" rx="199" ry="60"/>
+            <ellipse cx="200" cy="200" rx="199" ry="120"/>
+            <ellipse cx="200" cy="200" rx="199" ry="170"/>
+            <ellipse cx="200" cy="200" rx="60" ry="199"/>
+            <ellipse cx="200" cy="200" rx="120" ry="199"/>
+            <ellipse cx="200" cy="200" rx="170" ry="199"/>
+          </g>
+          <!-- Siluet Gunung Tampomas -->
+          <path d="M0 300 C60 290 90 268 130 240 C160 220 178 196 196 188 C206 184 214 186 222 192 C246 210 268 236 300 256 C336 278 370 290 400 296 L400 400 L0 400 Z" fill="#0b0b0c" opacity=".92"/>
+          <path d="M0 330 C80 318 140 300 200 306 C260 312 330 326 400 320 L400 400 L0 400 Z" fill="#0b0b0c"/>
+        </svg>
+      </div>
+      <div class="orb__caption">
+        <p>Dari kaki Tampomas ke seluruh penjuru kota.</p>
+        <span class="label">Sumedang · Jawa Barat</span>
+      </div>
+    </section>
+
+    <section class="events wrap" id="acara">
+      <span class="label events__label">Acara Sumedang Walkers</span>
+      <h2 class="display events__head">Jadwal ©2027</h2>
+      <ul class="stack display" id="event-stack"></ul>
+      <p class="display events__tagline">Stride for health.<br>Walk for fun.</p>
+    </section>
+
+    <section class="rutin" id="rutin">
+      <div class="rutin__grid">
+        <h2 class="display">Setiap<br><span>Sabtu.</span></h2>
+        <div>
+          <div class="rutin__info">
+            <div><span class="label">Jam</span><strong id="sabtu-jam">06.00</strong></div>
+            <div><span class="label">Titik kumpul</span><strong id="sabtu-titik">Alun-alun Sumedang</strong></div>
+          </div>
+          <p>Gratis, terbuka untuk semua. Datang saja, kenalan, lalu jalan bareng.</p>
+          <div class="btn-row">
+            <a class="pill pill--solid" data-link="grup" href="#" target="_blank" rel="noopener">Ikut Sabtu Ini</a>
+            <a class="pill" id="sabtu-maps" href="#" target="_blank" rel="noopener">Lihat Lokasi</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="gallery" id="dokumentasi">
+      <div class="gallery__head wrap">
+        <h2 class="display">Dokumen&shy;tasi</h2>
+        <a class="pill" data-link="ig" href="#" target="_blank" rel="noopener">Instagram</a>
+      </div>
+      <div class="grid" id="gallery-grid"></div>
+    </section>
+
+    <section class="join" id="gabung">
+      <h2 class="display">Never<br>stop.</h2>
+      <p>Gabung grup WhatsApp Sumedang Walkers untuk info jadwal, rute, dan acara terbaru.</p>
+      <div class="btn-row">
+        <a class="pill pill--solid" data-link="grup" href="#" target="_blank" rel="noopener">Gabung Grup WhatsApp</a>
+        <a class="pill" data-link="ig" href="#" target="_blank" rel="noopener">Ikuti Instagram</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <img class="footer__logo" src="assets/img/logo.svg" alt="Sumedang Walkers">
+    <div class="footer__row">
+      <div><a data-link="ig" href="#" target="_blank" rel="noopener">Instagram</a><a data-link="grup" href="#" target="_blank" rel="noopener">WhatsApp</a></div>
+      <span>© <span id="year">2027</span> Sumedang Walkers · Berjalan. Berdampak.</span>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Foto dokumentasi">
+    <button class="pill" id="lightbox-close">Tutup ✕</button>
+    <figure><img alt=""><p></p></figure>
+  </div>
+</body>
+</html>

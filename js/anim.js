@@ -29,9 +29,9 @@ export function hideLoader(loader) {
   });
 }
 
-// Menu: panel melebar dari tombol (lingkaran), isi muncul berurutan; saat ditutup kebalikannya.
-const CLOSED = 'circle(0% at calc(100% - 44px) -20px)';
-const OPENED = 'circle(150% at calc(100% - 44px) -20px)';
+// Menu: panel terbuka rata dari atas ke bawah, isi muncul berurutan; saat ditutup naik kembali ke atas.
+const CLOSED = 'inset(0% 0% 100% 0% round 24px)';
+const OPENED = 'inset(0% 0% 0% 0% round 24px)';
 let menuTl;
 export function menuAnim(open, done) {
   const inner = $('.menu__inner');

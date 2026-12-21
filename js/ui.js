@@ -33,18 +33,29 @@ export function renderMenu(events, settings) {
   $$('[data-link="grup"]').forEach(a => { if (wa) a.href = wa; else a.remove(); });
 }
 
+// onToggle(open, done): animasi menu; panggil done() setelah animasi tutup selesai.
 export function setupMenu(onToggle) {
   const btn = $('#menu-btn');
   const label = $('#menu-btn-label');
   const panel = $('#menu');
+  const scrim = document.createElement('div');
+  scrim.className = 'menu__scrim';
+  panel.prepend(scrim);
+  let isOpen = false;
   const set = open => {
+    if (open === isOpen) return;
+    isOpen = open;
     document.documentElement.classList.toggle('menu-open', open);
     btn.setAttribute('aria-expanded', String(open));
     label.textContent = open ? 'Tutup' : 'Menu';
     panel.setAttribute('aria-hidden', String(!open));
-    onToggle?.(open);
+    document.body.style.overflow = open ? 'hidden' : '';
+    if (open) panel.classList.add('show');
+    const done = () => { if (!isOpen) panel.classList.remove('show'); };
+    if (onToggle) onToggle(open, done); else done();
   };
-  btn.addEventListener('click', () => set(!document.documentElement.classList.contains('menu-open')));
+  btn.addEventListener('click', () => set(!isOpen));
+  scrim.addEventListener('click', () => set(false));
   panel.addEventListener('click', e => { if (e.target.closest('a')) set(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
 }

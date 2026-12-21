@@ -4,12 +4,15 @@ import { $, $$, splitWords } from './ui.js';
 const { gsap, ScrollTrigger, Lenis } = window;
 export const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ok = () => !!gsap && !!ScrollTrigger;
+// HP / layar sentuh: animasi lebih ringan (tanpa pin, tanpa smooth scroll).
+export const light = matchMedia('(max-width: 800px), (pointer: coarse)').matches;
 
 let lenis;
 export function startScroll() {
   if (!ok()) return;
   gsap.registerPlugin(ScrollTrigger);
-  if (reduced || !Lenis) return;
+  ScrollTrigger.config({ ignoreMobileResize: true });
+  if (reduced || light || !Lenis) return;
   lenis = new Lenis({ lerp: 0.11 });
   lenis.on('scroll', ScrollTrigger.update);
   gsap.ticker.add(t => lenis.raf(t * 1000));
@@ -62,7 +65,7 @@ export function homeIntro() {
   const title = $('.hero__title');
   splitWords(title);
   gsap.timeline()
-    .from($('.hero__media'), { scale: 1.25, duration: 1.8, ease: 'power3.out' }, 0)
+    .from($('.hero__media'), { scale: light ? 1.12 : 1.25, duration: 1.8, ease: 'power3.out' }, 0)
     .from($$('.wi', title), { yPercent: 110, duration: 1.1, stagger: .08, ease: 'power4.out' }, .1)
     .from('.hero__ghost', { xPercent: 30, opacity: 0, duration: 1.4, ease: 'power3.out' }, .3)
     .from('.hero__bottom > *', { y: 20, opacity: 0, duration: .8, stagger: .1 }, .6)
@@ -72,15 +75,32 @@ export function homeIntro() {
 export function homeScroll() {
   if (!ok() || reduced) return;
 
-  // Hero: dipin, foto berganti, judul bergeser.
   const photos = $$('.hero__media .duo');
-  const tl = gsap.timeline({
-    scrollTrigger: { trigger: '.hero', start: 'top top', end: '+=140%', scrub: true, pin: true },
-  });
-  tl.to('.hero__title', { yPercent: -30, ease: 'none' }, 0)
-    .to('.hero__ghost', { xPercent: -45, ease: 'none' }, 0)
-    .to('.hero__media', { scale: 1.15, ease: 'none' }, 0);
-  photos.slice(1).forEach((p, i) => tl.to(p, { opacity: 1, ease: 'none', duration: .3 }, .25 + i * .35));
+  if (light) {
+    // HP: hero ikut tergulir biasa; hanya geser (transform) yang murah. Foto berganti otomatis.
+    gsap.timeline({ scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } })
+      .to('.hero__media', { yPercent: 12, ease: 'none' }, 0)
+      .to('.hero__title', { yPercent: -25, ease: 'none' }, 0)
+      .to('.hero__ghost', { xPercent: -35, ease: 'none' }, 0);
+    if (photos.length > 1) {
+      let i = 0;
+      setInterval(() => {
+        const next = (i + 1) % photos.length;
+        gsap.to(photos[i], { opacity: 0, duration: 1.4, ease: 'sine.inOut' });
+        gsap.to(photos[next], { opacity: 1, duration: 1.4, ease: 'sine.inOut' });
+        i = next;
+      }, 4000);
+    }
+  } else {
+    // Desktop: hero dipin, foto berganti mengikuti gulir, judul bergeser.
+    const tl = gsap.timeline({
+      scrollTrigger: { trigger: '.hero', start: 'top top', end: '+=140%', scrub: true, pin: true },
+    });
+    tl.to('.hero__title', { yPercent: -30, ease: 'none' }, 0)
+      .to('.hero__ghost', { xPercent: -45, ease: 'none' }, 0)
+      .to('.hero__media', { scale: 1.15, ease: 'none' }, 0);
+    photos.slice(1).forEach((p, i) => tl.to(p, { opacity: 1, ease: 'none', duration: .3 }, .25 + i * .35));
+  }
 
   revealWords('.statement h2', { stagger: .12 });
   fadeUp('.statement p');
@@ -99,7 +119,7 @@ export function homeScroll() {
   revealWords('.gallery__head h2');
   $$('.grid button').forEach((b, i) => {
     gsap.from(b, { y: 60 + (i % 2) * 40, opacity: 0, duration: 1.1, ease: 'power3.out', scrollTrigger: { trigger: b, start: 'top 95%' } });
-    gsap.fromTo($('img', b), { yPercent: -6, scale: 1.12 }, { yPercent: 6, ease: 'none', scrollTrigger: { trigger: b, scrub: true } });
+    if (!light) gsap.fromTo($('img', b), { yPercent: -6, scale: 1.12 }, { yPercent: 6, ease: 'none', scrollTrigger: { trigger: b, scrub: true } });
   });
 
   revealWords('.join h2', { stagger: .1 });

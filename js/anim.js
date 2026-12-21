@@ -85,13 +85,6 @@ export function homeScroll() {
   revealWords('.statement h2', { stagger: .12 });
   fadeUp('.statement p');
 
-  // Orb menyala: membesar & berputar pelan.
-  gsap.timeline({ scrollTrigger: { trigger: '.orb-sec', start: 'top top', end: '+=120%', scrub: true, pin: true } })
-    .fromTo('.orb', { scale: .45, rotate: -25 }, { scale: 1.08, rotate: 0, ease: 'none' })
-    .fromTo('.orb__rings', { rotate: 0 }, { rotate: 40, ease: 'none', transformOrigin: '50% 50%' }, 0)
-    .from('.orb__caption > *', { y: 40, opacity: 0, stagger: .1, ease: 'none', duration: .3 }, .5);
-  gsap.to('.orb', { boxShadow: '0 0 160px 50px rgba(254,65,25,.6), 0 0 320px 110px rgba(232,35,122,.32)', repeat: -1, yoyo: true, duration: 2.2, ease: 'sine.inOut' });
-
   revealWords('.events__head');
   $$('.stack li').forEach(li => gsap.from(li.children, {
     yPercent: 100, opacity: 0, duration: 1, ease: 'power4.out',

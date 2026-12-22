@@ -1,0 +1,30 @@
+/* Halaman absen panitia: dipakai di lapangan lewat HP, jadi tombolnya besar dan tanpa animasi. */
+.absen { max-width: 760px; margin: 0 auto; padding: 70px var(--pad) 40px; }
+.absen h1 { margin: 0; font-size: clamp(40px, 12vw, 76px); color: var(--orange); }
+.absen__info { margin: 14px 0 0; padding: 12px 14px; border-radius: 6px; background: var(--white); color: var(--ink); font-weight: 600; line-height: 1.35; }
+.absen__masuk { display: grid; gap: 8px; margin-top: 20px; }
+.absen__masuk label { font-weight: 600; }
+.absen__masuk small { color: #a4a4aa; font-size: 14px; }
+.absen__masuk .pill { justify-self: start; margin-top: 8px; }
+.absen :is(input, select) { width: 100%; min-height: 50px; padding: 0 14px; border: 1.5px solid #6b6b72; border-radius: 6px; background: var(--bg-2); color: var(--white); font-size: 17px; }
+.absen :is(input, select):focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
+.absen input::placeholder { color: #a4a4aa; opacity: 1; }
+#pin { letter-spacing: .12em; text-transform: uppercase; }
+.absen select { margin-top: 16px; }
+.absen__jumlah { display: flex; align-items: baseline; gap: 10px; margin: 20px 0 8px; font-size: 18px; font-weight: 600; }
+.absen__jumlah b { font-size: 64px; font-variant-numeric: tabular-nums; }
+.absen__alat { position: sticky; top: 56px; z-index: 5; display: grid; gap: 8px; padding: 8px 0; background: var(--bg); }
+.absen__pilah { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.absen__pilah button { min-height: 44px; padding: 0 6px; border: 1.5px solid #6b6b72; border-radius: 6px; background: none; color: var(--white); font-size: 14px; font-weight: 600; }
+.absen__pilah button[aria-pressed="true"] { border-color: var(--white); background: var(--white); color: var(--ink); }
+.absen__daftar { list-style: none; margin: 4px 0 0; padding: 0; }
+.absen__daftar li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.absen__daftar li > div { min-width: 0; line-height: 1.35; }
+.absen__daftar b { display: block; font-size: 18px; overflow-wrap: anywhere; }
+.absen__daftar small { display: block; font-size: 14px; color: #a4a4aa; }
+.absen__daftar em { font-style: normal; font-weight: 600; color: var(--orange); }
+.absen__daftar button { flex: none; min-width: 104px; min-height: 48px; padding: 0 14px; border: 1.5px solid var(--orange); border-radius: 999px; background: none; color: var(--orange); font-family: var(--display); font-weight: 800; font-stretch: 85%; font-size: 16px; }
+.absen__daftar button[aria-pressed="true"] { background: var(--orange); color: var(--ink); }
+.absen button:focus-visible { outline: 3px solid var(--white); outline-offset: 2px; }
+.absen__sisa { color: #a4a4aa; }
+@media (min-width: 800px) { .absen { padding-top: 88px; } .absen__alat { top: 60px; } }

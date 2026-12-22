@@ -1,12 +1,11 @@
 import { loadAll } from './store.js';
-import { driveImage, upcomingEvents, acaraUtama, eventStatus, hariLagi, isYa, todayJakarta, jamJakarta, formatDateID, formatTanggalPanjang, splitLines, sabtuBerikutnya, parseLibur, parseAngka, parseDaftar, estimasi, seasonYear } from './data.js';
-import { $, $$, esc, safeUrl, eventHref, renderMenu, setupMenu, runLoader, setupSteps, buangKalauRusak, terapkanTampilan, tanyaHtml, setupTanya } from './ui.js';
+import { upcomingEvents, acaraUtama, eventStatus, hariLagi, isYa, todayJakarta, jamJakarta, formatDateID, formatTanggalPanjang, splitLines, sabtuBerikutnya, parseLibur, parseAngka, parseDaftar, estimasi, seasonYear } from './data.js';
+import { $, $$, esc, eventHref, renderMenu, setupMenu, runLoader, setupSteps, buangKalauRusak, terapkanTampilan, tanyaHtml, setupTanya } from './ui.js';
 import { setupFit, linesHtml, maxChars } from './fit.js';
+import { photoSrc, setupGaleri } from './galeri.js';
 import { createMontage, loadImg } from './montage.js';
 
-const dataP = loadAll();
-
-function photoSrc(url, w) { return safeUrl(driveImage(url, w)); }
+const dataP = loadAll('beranda');
 
 // Foto di bawah layar pembuka baru diunduh setelah layar pembuka siap, supaya tidak berebut sinyal.
 let terbuka = false;
@@ -116,46 +115,6 @@ function renderRutin(s) {
   a.textContent = s.sabtu_rute ? 'Lihat rute' : 'Lihat lokasi';
 }
 
-function renderGallery(gallery, zoomFrom, zoomBack) {
-  if (!gallery.length) { $('#dokumentasi').remove(); $$('a[href$="#dokumentasi"]').forEach(a => a.remove()); return; }
-  const items = gallery.map(g => ({ src: photoSrc(g.foto, 900), big: photoSrc(g.foto, 1800), cap: g.keterangan || '' })).filter(g => g.src);
-  $('#gallery-grid').innerHTML = items.map((g, i) =>
-    `<button type="button" data-i="${i}" aria-label="Perbesar foto: ${esc(g.cap)}"><img data-src="${esc(g.src)}" alt="${esc(g.cap)}" loading="lazy" decoding="async"></button>`).join('');
-  const lb = $('#lightbox');
-  const strip = $('#gallery-grid');
-  const hitung = () => { const n = $$('button', strip).length; $('#g-all').textContent = n; if (!n) $('#dokumentasi').remove(); };
-  hitung();
-  $$('button', strip).forEach(b => buangKalauRusak($('img', b), b, hitung));
-  strip.addEventListener('scroll', () => {
-    const btns = $$('button', strip), end = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 4;
-    const i = end ? btns.length - 1 : btns.findIndex(b => b.offsetLeft + b.offsetWidth / 2 > strip.scrollLeft);
-    $('#g-now').textContent = Math.max(i, 0) + 1;
-  }, { passive: true });
-  strip.addEventListener('keydown', e => {
-    const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-    if (d) { e.preventDefault(); strip.scrollBy({ left: d * strip.clientWidth * .7, behavior: 'smooth' }); }
-  });
-  let from;
-  const open = i => {
-    from = $(`button[data-i="${i}"]`, strip);
-    $('img', lb).src = items[i].big; $('img', lb).alt = items[i].cap; $('p', lb).textContent = items[i].cap;
-    lb.classList.add('open'); $('#lightbox-close').focus();
-    const im = $('img', lb); if (im.complete) zoomFrom(from, im); else im.onload = () => { im.onload = null; zoomFrom(from, im); };
-  };
-  let closing = false;
-  const close = async () => {
-    if (closing || !lb.classList.contains('open')) return;
-    closing = true;
-    await zoomBack(from, $('img', lb), lb);
-    closing = false;
-    lb.classList.remove('open'); from?.focus({ preventScroll: true });
-  };
-  $('#gallery-grid').addEventListener('click', e => { const b = e.target.closest('button'); if (b) open(+b.dataset.i); });
-  $('#lightbox-close').addEventListener('click', close);
-  lb.addEventListener('click', e => { if (e.target === lb) close(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
-}
-
 async function main() {
   window.swJalan = true;
   // Tunggu script animasi (defer) siap sebelum mengimpor anim.js.
@@ -176,7 +135,8 @@ async function main() {
     renderEvents(d.events, d.source);
     renderTanya(d.tanya.filter(x => !x.acara));
     renderRutin(d.settings);
-    renderGallery(d.gallery, anim.zoomFrom, anim.zoomBack);
+    if (d.gallery.length) setupGaleri(d.gallery, anim.zoomFrom, anim.zoomBack);
+    else { $('#dokumentasi').remove(); $$('a[href$="#dokumentasi"]').forEach(a => a.remove()); }
     renderMenu(d.events, d.settings);
     startCountdown(d.settings.sabtu_jam || '06.00', d.settings.sabtu_libur, anim.flip);
     await setupFit(() => { renderHero(d.settings); renderEvents(d.events, d.source); });

@@ -6,6 +6,7 @@ import {
   isYa, jumlahKolom, namaBarang, linkDaftar, normalizePhone, acaraSabtu,
 } from './data.js';
 import { bacaFormulir } from './formulir.js';
+import { setupGaleri } from './galeri.js';
 import { formHtml, setupForm, cekHtml, setupCek } from './form.js';
 import { TEMPAT, adaPeta, petaHtml, buatPeta } from './peta.js';
 import { parseTitik, petunjukRute } from './rute.js';
@@ -33,7 +34,7 @@ function gagalMuat(ig) {
   </section>`;
 }
 
-function render(ev, settings, source, formulir, tj) {
+function render(ev, settings, source, formulir, tj, fotoAcaraIni) {
   const st = eventStatus(ev, todayJakarta(), jamJakarta());
   const rutin = st === 'RUTIN';
   const soal = bacaFormulir(formulir, ev.id);
@@ -99,6 +100,11 @@ function render(ev, settings, source, formulir, tj) {
        <a class="pill pill--line" href="index.html#acara">Acara lainnya</a></div>`;
   const ajakan = bisaDaftar || tautan ? 'Daftar' : rutin ? 'Ikut' : '';
 
+  // Foto acara ini, dari tab Dokumentasi. Setelah acaranya selesai, fotonya naik ke atas.
+  const galeri = fotoAcaraIni.length ? `<section class="gallery" id="foto-acara">
+      <div class="gallery__head"><h2 class="lead">Foto acara</h2><span class="gallery__count"><b id="g-now">1</b> dari <span id="g-all">1</span></span></div>
+      <div class="strip" id="gallery-grid" tabindex="0" aria-label="Foto acara, geser ke samping"></div>
+    </section>` : '';
   $('#event-root').innerHTML = `
     <section class="ev-head">
       <h1 class="display" aria-label="${esc(ev.nama)}" data-fit="${innerWidth < 700 ? '.2' : '.12'}">${linesHtml(splitLines(ev.nama, maxChars()))}</h1>
@@ -118,6 +124,7 @@ function render(ev, settings, source, formulir, tj) {
       </div>
       </div>
     </section>
+    ${st === 'SELESAI' ? galeri : ''}
     <div class="ev-details" style="--kolom:${jumlahKolom(detail.length, [4, 5, 3])};--kolom-sedang:${jumlahKolom(detail.length, [3, 2])}">${detail.map(([k, v]) => `<div><span class="label">${k}</span><strong>${v}</strong></div>`).join('')}</div>
     ${ev.titik_kumpul || berpeta ? `<section class="peta" id="lokasi">
       <div class="peta__head"><div><h2 class="lead">Titik kumpul</h2><strong>${esc(ev.titik_kumpul)}</strong></div>
@@ -132,6 +139,7 @@ function render(ev, settings, source, formulir, tj) {
     ${catatan.length || tanya || ig ? `<section class="tanya">${catatan.map(c => `<p>${esc(c)}</p>`).join('')}
       ${tanya || ig ? `<div class="tanya__baris"><strong>Ada yang ingin ditanyakan?</strong><a class="pill" href="${esc(tanya || ig)}" target="_blank" rel="noopener">${tanya ? 'Tanya admin' : 'Tanya di Instagram'}</a></div>` : ''}</section>` : ''}
     </div>
+    ${st === 'SELESAI' ? '' : galeri}
     ${tj.length ? `<section class="tj tj--acara"><h2 class="lead">Sering ditanya</h2><div class="tj__isi" id="tj">${tanyaHtml(tj)}</div></section>` : ''}
     <section class="reg field" id="daftar">
       <h2 class="display" data-fit="${innerWidth < 700 ? '.28' : '.14'}">${linesHtml([st === 'BUKA' || rutin ? settings.judul_daftar || 'Ikut jalan' : STATUS_TEXT[st]])}</h2>
@@ -145,7 +153,8 @@ function render(ev, settings, source, formulir, tj) {
       </div>
       <a class="pill pill--solid" href="${esc(tautan) || (ajakan ? '#daftar' : 'index.html#acara')}"${keluar}>${ajakan || 'Acara lain'}</a>
     </div>
-    ${poster ? `<dialog class="poster" id="poster" aria-label="Poster ${esc(ev.nama)}" data-lenis-prevent><img data-src="${esc(poster)}" alt="Poster ${esc(ev.nama)}"><button class="pill pill--solid" type="button">Tutup</button></dialog>` : ''}`;
+    ${poster ? `<dialog class="poster" id="poster" aria-label="Poster ${esc(ev.nama)}" data-lenis-prevent><img data-src="${esc(poster)}" alt="Poster ${esc(ev.nama)}"><button class="pill pill--solid" type="button">Tutup</button></dialog>` : ''}
+    ${galeri ? `<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Foto acara"><button class="pill" id="lightbox-close">Tutup</button><figure><img alt=""><p></p></figure></div>` : ''}`;
 
   const fotoEl = $('.ev-photo');
   if (fotoEl) buangKalauRusak($('img', fotoEl), fotoEl);
@@ -227,14 +236,15 @@ async function main() {
   anim.setupWipe();
   setupMenu(anim.menuAnim);
 
-  const data = await loadAll();
+  const id = document.documentElement.dataset.acara || new URLSearchParams(location.search).get('id');
+  const data = await loadAll(id || '');
   terapkanTampilan(data.settings);
   renderMenu(data.events, data.settings);
-  const id = document.documentElement.dataset.acara || new URLSearchParams(location.search).get('id');
   const ev = data.events.find(e => e.id === id) || (id === 'jalan-sabtu' ? acaraSabtu(data.settings) : null);
   document.documentElement.classList.add('terisi');
   if (!ev) { if (data.source === 'gagal') gagalMuat(safeUrl(data.settings.link_instagram)); else notFound(); await setupFit(); setupSteps(); anim.openCurtain(); return; }
-  const peta = render(ev, data.settings, data.source, data.formulir, data.tanya.filter(x => x.acara === ev.id));
+  const peta = render(ev, data.settings, data.source, data.formulir, data.tanya.filter(x => x.acara === ev.id), data.gallery.filter(g => g.acara === ev.id));
+  if ($('#gallery-grid')) setupGaleri(data.gallery.filter(g => g.acara === ev.id), anim.zoomFrom, anim.zoomBack, true);
   renderMenu(data.events, data.settings); // isi ulang link grup di bagian baru
   const place = () => $('#event-root').style.setProperty('--dh', $('.ev-date').offsetHeight + 'px');
   await setupFit(() => requestAnimationFrame(place));

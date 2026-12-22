@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Absen peserta — Sumedang Walkers</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b0b0c">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/img/ikon-180.png">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/panitia.css">
+  <script type="module" src="js/panitia.js"></script>
+</head>
+<body>
+  <header class="nav">
+    <a class="nav__logo" href="index.html" aria-label="Sumedang Walkers — beranda"><img src="assets/img/logo.svg" alt="Sumedang Walkers"></a>
+    <button class="pill" id="keluar" type="button" hidden>Keluar</button>
+  </header>
+
+  <main class="absen">
+    <h1 class="display">Absen peserta</h1>
+    <p class="absen__info" id="info" role="status" hidden></p>
+
+    <form class="absen__masuk" id="masuk" hidden>
+      <label for="pin">PIN panitia</label>
+      <input id="pin" name="pin" autocomplete="off" autocapitalize="characters" spellcheck="false" required aria-describedby="pin-ket">
+      <small id="pin-ket">Ada di Spreadsheet, tab Pengaturan, baris pin_panitia.</small>
+      <button class="pill pill--solid" type="submit">Masuk</button>
+    </form>
+
+    <section id="isi" hidden aria-label="Daftar peserta">
+      <select id="acara" aria-label="Pilih acara" hidden></select>
+      <p class="absen__jumlah"><b class="display" id="hadir">0</b> <span id="dari"></span></p>
+      <div class="absen__alat">
+        <input id="cari" type="search" placeholder="Cari nama, kode, atau 4 angka WA" aria-label="Cari nama, kode, atau 4 angka terakhir nomor WhatsApp" autocomplete="off" enterkeyhint="search">
+        <div class="absen__pilah" role="group" aria-label="Tampilkan">
+          <button type="button" data-pilah="" aria-pressed="true">Semua</button>
+          <button type="button" data-pilah="belum" aria-pressed="false">Belum hadir</button>
+          <button type="button" data-pilah="bayar" aria-pressed="false">Belum lunas</button>
+        </div>
+      </div>
+      <ul class="absen__daftar" id="daftar"></ul>
+      <p class="absen__sisa" id="sisa" hidden></p>
+    </section>
+    <noscript>Halaman ini memerlukan JavaScript.</noscript>
+  </main>
+</body>
+</html>

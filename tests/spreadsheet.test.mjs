@@ -52,10 +52,11 @@ function dunia({ gagalKirim = false, acara = {}, googleForm = 'https://docs.goog
   const form = {
     getItems: () => w.soal.map(item),
     addParagraphTextItem: () => { const s = ['PARAGRAPH_TEXT', '']; w.soal.push(s); const r = { setTitle: t => { s[1] = t; return r; }, setHelpText: () => r, setRequired: () => r }; return r; },
-    createResponse: () => { const x = []; const r = { withItemResponse: y => { x.push(y); return r; }, submit: () => { if (gagalKirim) throw new Error('pertanyaan wajib'); w.jawaban.push(x); } }; return r; },
+    createResponse: () => { const x = []; const r = { withItemResponse: y => { x.push(y); return r; }, submit: () => { w.kunci.saatForm.push(w.kunci.dipegang); if (gagalKirim) throw new Error('pertanyaan wajib'); w.jawaban.push(x); } }; return r; },
   };
-  const folder = { createFile: b => { w.berkas.push(b); return { getUrl: () => 'https://drive.google.com/file/d/X/view' }; }, getId: () => 'D1' };
-  const buku = { getUrl: () => 'https://docs.google.com/spreadsheets/d/S', getSheetByName: n => lembar(n) || null, insertSheet: n => { tab[n] = []; return lembar(n); }, getName: () => 'Sheet', toast() {} };
+  w.pembaca = []; w.kunci = { dipegang: false, saatUnggah: [], saatForm: [] };
+  const folder = { createFile: b => { w.kunci.saatUnggah.push(w.kunci.dipegang); w.berkas.push(b); w.saatUnggah?.(); return { getUrl: () => 'https://drive.google.com/file/d/X/view', setTrashed: () => { w.berkas.splice(w.berkas.indexOf(b), 1); } }; }, getId: () => 'D1', addViewers: x => { w.pembaca.push(...x); } };
+  const buku = { getUrl: () => 'https://docs.google.com/spreadsheets/d/S', getSheetByName: n => lembar(n) || null, insertSheet: n => { tab[n] = []; return lembar(n); }, getName: () => 'Sheet', toast: t => { w.pesan = t; }, getEditors: () => ['pemilik@contoh.id', 'panitia@contoh.id'].map(e => ({ getEmail: () => e })), getOwner: () => ({ getEmail: () => 'pemilik@contoh.id' }) };
   const ctx = vm.createContext({
     console: { log() {}, error() {} },
     SpreadsheetApp: { getActive: () => buku, newRichTextValue: () => { const o = { setText: t => { o.teks = t; return o; }, setLinkUrl: u => { o.url = u; return o; }, build: () => o }; return o; } },
@@ -63,14 +64,14 @@ function dunia({ gagalKirim = false, acara = {}, googleForm = 'https://docs.goog
     DriveApp: { createFolder: () => folder, getFolderById: () => folder },
     CacheService: { getScriptCache: () => ({ get: k => w.cache[k] ?? null, put: (k, v) => { w.cache[k] = v; }, remove: k => { delete w.cache[k]; } }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => w.prop[k] ?? null, setProperty: (k, v) => { w.prop[k] = v; } }) },
-    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
-    Utilities: { base64Decode: s => Buffer.from(s, 'base64'), newBlob: (b, tipe, nama) => ({ b, tipe, nama }), formatDate: (d, z, pola) => (pola === 'HH:mm' ? w.jam || '09:00' : w.hari || '2026-12-22') },
+    LockService: { getScriptLock: () => ({ waitLock() { if (w.kunciMacet) throw new Error('Lock timeout'); w.kunci.dipegang = true; }, releaseLock() { w.kunci.dipegang = false; } }) },
+    Utilities: { base64Decode: s => Buffer.from(s, 'base64'), getUuid: () => crypto.randomUUID(), newBlob: (b, tipe, nama) => ({ b, tipe, nama }), formatDate: (d, z, pola) => (pola === 'HH:mm' ? w.jam || '09:00' : w.hari || '2026-12-22') },
     MailApp: { sendEmail: o => { if (gagalEmail) throw new Error('jatah habis'); w.email.push(o); } },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: t => ({ setMimeType: () => t }) },
   });
   vm.runInContext(readFileSync(new URL('../spreadsheet/Kode.gs', import.meta.url), 'utf8'), ctx);
   w.siapkan = () => ctx.siapkan();
-  w.isi = () => JSON.parse(ctx.doGet({}));
+  w.isi = lihat => JSON.parse(ctx.doGet(lihat === undefined ? {} : { parameter: { lihat } }));
   w.kirim = o => JSON.parse(ctx.doPost({ postData: { contents: typeof o === 'string' ? o : JSON.stringify(o) } }));
   w.rekap = () => { ctx.rekap(); return tab.Rekap; };
   w.edit = (n, baris = 2, banyak = 1) => ctx.onEdit({ range: { getSheet: () => lembar(n), getRow: () => baris, getNumRows: () => banyak } });
@@ -176,8 +177,8 @@ test('spam: satu nomor paling banyak 5 orang, dan kiriman beruntun ditahan', () 
   const w = dunia({ googleForm: '' });
   const satu = [1, 2, 3, 4, 5, 6].map(n => w.kirim(jawab(kiriman({ kode: `SW-AAAA${n}` }), 'nama lengkap sesuai', `Nama ${n}`)));
   assert.deepEqual(satu.map(r => r.ok), [true, true, true, true, true, false]);
-  const v = dunia({ googleForm: '' }), hasil = Array.from({ length: 50 }, (_, i) => v.kirim(orang(10 + i)));
-  assert.equal(hasil.filter(r => r.ok).length, 40);
+  const v = dunia({ googleForm: '' }), hasil = Array.from({ length: 160 }, (_, i) => v.kirim(jawab(jawab(kiriman({ kode: `SW-${10000 + i}` }), 'nama lengkap sesuai', `Orang ${i}`), 'no whatsapp', `62812${1000000 + i}`)));
+  assert.equal(hasil.filter(r => r.ok).length, 150);
   assert.match(hasil.at(-1).pesan, /beberapa menit/);
 });
 
@@ -284,4 +285,84 @@ test('kolom kabari: link WhatsApp siap kirim setelah panitia mengubah status bay
   assert.equal(w.peserta()[0].kabari, '');
   w.edit('Peserta', 1); // baris judul tidak ikut berubah
   assert.equal(w.tab.Peserta[0][kolom('kabari')], 'kabari');
+});
+
+test('folder bukti transfer dibagikan ke panitia yang boleh mengubah Spreadsheet', () => {
+  const w = dunia(); w.siapkan();
+  assert.deepEqual(w.pembaca, ['panitia@contoh.id'], 'pemiliknya sendiri tidak perlu ditambahkan');
+  assert.match(w.pesan, /1 panitia/);
+});
+
+test('saat ramai: berkas diunggah dan Google Form diisi tanpa menahan pendaftar lain', () => {
+  const w = dunia(); w.siapkan(); w.kirim(kiriman());
+  assert.deepEqual([w.kunci.saatUnggah, w.kunci.saatForm], [[false], [false]]);
+  assert.equal(w.peserta()[0].google_form, 'Masuk');
+});
+
+test('saat ramai: tempat terakhir diambil orang lain selagi mengunggah, berkasnya dibuang', () => {
+  const w = dunia({ googleForm: '', acara: { kuota: '1 peserta' } }); w.siapkan();
+  w.saatUnggah = () => { w.saatUnggah = null; assert.equal(w.kirim(orang(11)).ok, true); };
+  assert.match(w.kirim(orang(12)).pesan, /penuh/);
+  assert.deepEqual([w.peserta().length, w.berkas.length], [1, 1]);
+});
+
+test('saat ramai: kiriman ulang yang berjalan bersamaan tetap tercatat sekali', () => {
+  const w = dunia({ googleForm: '' }); w.siapkan();
+  w.saatUnggah = () => { w.saatUnggah = null; w.kirim(kiriman()); };
+  assert.equal(w.kirim(kiriman()).ok, true);
+  assert.deepEqual([w.peserta().length, w.berkas.length], [1, 1]);
+});
+
+test('saat ramai: antrean terlalu panjang memberi alasan yang jelas dan tidak meninggalkan berkas', () => {
+  const w = dunia({ googleForm: '' }); w.siapkan(); w.kunciMacet = true;
+  assert.match(w.kirim(kiriman()).pesan, /ramai/);
+  assert.equal(w.berkas.length, 0);
+});
+
+const pin = w => w.tab.Pengaturan.find(r => r[0] === 'pin_panitia')?.[1];
+
+test('PIN panitia dibuat otomatis, tidak diganti lagi, dan tidak pernah tampil di website', () => {
+  const w = dunia(); w.siapkan(); const p = pin(w);
+  assert.match(p, /^[A-HJ-NP-Z2-9]{8}$/);
+  w.siapkan(); assert.equal(pin(w), p);
+  assert.ok(!JSON.stringify(w.isi()).includes(p));
+});
+
+test('absen: butuh PIN, dan hanya data yang diperlukan di lapangan', () => {
+  const w = dunia({ googleForm: '' }); w.siapkan(); w.kirim(kiriman());
+  for (const x of ['', 'SALAH123', null, {}, '1234']) assert.equal(w.kirim({ pin: x }).ok, false);
+  const d = w.kirim({ pin: ` ${pin(w).toLowerCase()} ` });
+  assert.equal(d.ok, true);
+  assert.deepEqual(d.acara, [{ id: ev.id, nama: ev.nama }]);
+  assert.equal(d.pilih, ev.id);
+  assert.deepEqual(d.peserta, [{ kode: 'SW-ABC23', nama: 'Rina', wa: '7890', status: 'Belum dicek', hadir: false, barang: 'L ×2, 2XL ×1' }]);
+  for (const x of ['6281234567890', 'Jl. Contoh', 'Budi', 'drive.google']) assert.ok(!JSON.stringify(d).includes(x), x);
+});
+
+test('absen: PIN buatan sendiri yang terlalu pendek tidak diterima', () => {
+  const w = dunia(); w.siapkan(); w.tab.Pengaturan.find(r => r[0] === 'pin_panitia')[1] = '1234';
+  assert.equal(w.kirim({ pin: '1234' }).ok, false);
+});
+
+test('absen: menandai hadir dan membatalkannya, rekap ikut berubah', () => {
+  const w = dunia({ googleForm: '' }); w.siapkan(); w.kirim(orang(11)); w.kirim(orang(12));
+  const hadir = () => { const t = w.tab.Rekap, k = t.findIndex(r => r[0] === 'Acara'); return t[k + 1][t[k].indexOf('Hadir')]; };
+  assert.deepEqual(w.kirim({ pin: pin(w), hadir: 'SW-ABC12', ya: true }), { ok: true });
+  assert.deepEqual(w.peserta().map(p => p.hadir), ['', 'ya']);
+  assert.equal(hadir(), 1);
+  w.kirim({ pin: pin(w), hadir: 'SW-ABC12', ya: false });
+  assert.deepEqual([w.peserta()[1].hadir, hadir()], ['', 0]);
+  assert.equal(w.kirim({ pin: pin(w), hadir: 'SW-ZZZZZ', ya: true }).ok, false);
+  assert.equal(w.kirim({ pin: 'SALAH123', hadir: 'SW-ABC12', ya: true }).ok, false);
+  assert.equal(w.peserta()[1].hadir, '');
+});
+
+test('kunjungan halaman dihitung dan tampil di rekap, bukan di website', () => {
+  const w = dunia({ googleForm: '' }); w.siapkan(); w.kirim(kiriman());
+  for (const x of ['beranda', 'beranda', ev.id, 'jalan-sabtu', 'halaman-palsu', '<x>', '__proto__']) assert.equal(w.isi(x).ok, true);
+  w.isi(); // dibaca alat pembuat halaman: tidak dihitung
+  const t = w.rekap(), k = t[2].indexOf('Halaman dibuka'), baris = n => t.find(r => r[0] === n)?.[k];
+  assert.deepEqual([baris(ev.nama), baris('Beranda'), baris('Jalan Sabtu')], [1, 2, 1]);
+  assert.ok(!JSON.stringify(t).includes('palsu'));
+  assert.ok(!JSON.stringify(w.isi()).includes('dibuka'));
 });

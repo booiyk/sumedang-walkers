@@ -31,8 +31,15 @@ const simpan = d => { try { localStorage.setItem(KUNCI, JSON.stringify(d)); } ca
 const ambil = () => { try { const d = JSON.parse(localStorage.getItem(KUNCI)); return d?.events && d.settings && d.formulir ? d : null; } catch { return null; } };
 
 let cache;
-export function loadAll() {
-  return (cache ??= load());
+export function loadAll(halaman = '') {
+  return (cache ??= load(halaman));
+}
+
+// Halaman yang dibuka dihitung sekali per kunjungan, menumpang pengambilan isi website. Tidak ada data pengunjung yang dikirim.
+function catat(halaman) {
+  if (!halaman) return '';
+  try { if (sessionStorage.getItem('sw-lihat-' + halaman)) return ''; sessionStorage.setItem('sw-lihat-' + halaman, 1); } catch { /* penyimpanan diblokir */ }
+  return `?lihat=${encodeURIComponent(halaman)}`;
 }
 
 // Langsung dari Spreadsheet. `mentah` = jawaban skrip apa adanya, dipakai alat/halaman.mjs untuk membuat salinan.
@@ -43,10 +50,10 @@ export async function ambilIsi(url = alamatSkrip(SCRIPT_URL)) {
   return d;
 }
 
-async function load() {
+async function load(halaman) {
   if (!SCRIPT_URL) return { events: fallbackEvents, gallery: fallbackGallery, settings: { ...fallbackSettings }, tanya: parseTanya(fallbackTanya), formulir: fallbackFormulir, source: 'contoh' };
   const lama = ambil() || (SALINAN && rapikan(SALINAN));
-  const baru = ambilIsi().then(d => { const r = rapikan(d); simpan(r); return { ...r, source: 'sheet' }; });
+  const baru = ambilIsi(alamatSkrip(SCRIPT_URL) + catat(halaman)).then(d => { const r = rapikan(d); simpan(r); return { ...r, source: 'sheet' }; });
   const cadangan = () => (lama ? { ...lama, source: 'simpanan' } : { events: [], gallery: [], settings: { ...DASAR }, tanya: [], formulir: [], source: 'gagal' });
   const aman = baru.catch(e => { console.warn('[Sumedang Walkers] Spreadsheet gagal dimuat:', e.message); return cadangan(); });
   // Sudah ada salinan: jangan menunggu lama. Isi terbaru tetap disimpan untuk kunjungan berikutnya.

@@ -70,6 +70,7 @@ kunci_nilai('Tampilan', [
 kunci_nilai('Pengaturan', [
     ('wa_admin_utama', '', 'Nomor WhatsApp admin, mis. 081234567890. Dipakai tombol Tanya admin dan Kabari admin. Kosong = tombolnya menuju Instagram.'),
     ('email_panitia', '', 'Email yang diberi tahu setiap ada pendaftar baru. Boleh lebih dari satu, dipisah koma. Tidak pernah tampil di website. Kosong = tanpa email.'),
+    ('pin_panitia', '', 'PIN untuk halaman absen (panitia.html). Terisi otomatis saat Siapkan dijalankan. Boleh diganti, minimal 8 huruf atau angka. Berikan hanya ke panitia. Tidak pernah tampil di website.'),
     ('data_dihapus', '', 'Kapan data peserta dihapus, mis. 30 hari setelah acara. Tampil di bawah formulir. Menghapusnya tetap dilakukan panitia, tidak otomatis. Kosong = tidak ditampilkan.'),
     ('link_grup_wa', s['link_grup_wa'], 'Link undangan grup WhatsApp. Ini diambil dari bio Instagram; pastikan masih berlaku.'),
     ('link_instagram', s['link_instagram'], 'Link Instagram.'),
@@ -123,7 +124,8 @@ KF = ['acara', 'pertanyaan', 'jenis', 'wajib', 'pilihan', 'harga', 'keterangan',
 w = tab('Formulir', KF, [[br(x.get(k)) for k in KF] for x in d['f']], [28, 56, 18, 9, 50, 13, 40, 34, 22, 14], range(1, 11), 120)
 pilihan(w, 'A2:A300', "Acara!$A$2:$A$200"); pilihan(w, 'C2:C300', f"Petunjuk!$A$JENIS"); pilihan(w, 'D2:D300', '"ya,tidak"')
 validasi_jenis = w.data_validations.dataValidation[1]
-tab('Dokumentasi', ['foto', 'keterangan', 'acara', 'urutan'], [], [60, 40, 26, 10], range(1, 5), 60)
+w = tab('Dokumentasi', ['foto', 'keterangan', 'acara', 'urutan'], [], [60, 40, 28, 10], range(1, 5), 60)
+pilihan(w, 'C2:C300', 'Acara!$A$2:$A$200')
 w = tab('Tanya', ['pertanyaan', 'jawaban', 'acara'], [[x['pertanyaan'], x['jawaban'], x.get('acara')] for x in d['t']], [46, 90, 28], [1, 2, 3], 40)
 pilihan(w, 'C2:C300', 'Acara!$A$2:$A$200')
 
@@ -134,7 +136,7 @@ for i, k in enumerate(KP, 1):
 w.freeze_panes = 'E2'; w.row_dimensions[1].height = 24
 pilihan(w, 'G2:G5000', '"Belum dicek,Lunas,Ditolak"'); pilihan(w, 'H2:H5000', '"ya"')
 w = wb.create_sheet('Rekap'); w.cell(1, 1, 'Terisi otomatis setelah skrip dipasang. Jangan diubah di sini.').font = abu
-for i, x in enumerate([32, 40, 20, 14, 14, 16, 18, 10], 1): w.column_dimensions[L(i)].width = x
+for i, x in enumerate([32, 40, 20, 14, 14, 16, 18, 10, 16], 1): w.column_dimensions[L(i)].width = x
 
 p = wb['Sheet']; p.title = 'Petunjuk'; p.column_dimensions['A'].width = 24; p.column_dimensions['B'].width = 112; p.sheet_view.showGridLines = False
 r = 1; sub = Font(name=F, size=13, bold=True, color='C22E0C')
@@ -150,9 +152,9 @@ def tulis(a, b=None, gaya=None):
 tulis('Spreadsheet admin Sumedang Walkers', gaya=Font(name=F, size=18, bold=True)); r += 1
 tulis('Isi tiap tab', gaya=sub)
 for a, b in [('Tampilan', 'Warna, logo, judul, tulisan, dan bagian yang disembunyikan.'), ('Pengaturan', 'Nomor admin, link, dan jalan Sabtu.'), ('Acara', 'Jadwal dan isi halaman tiap acara. Satu baris = satu acara.'),
-             ('Formulir', 'Pertanyaan pendaftaran. Satu baris = satu pertanyaan, urutannya sama dengan di website.'), ('Dokumentasi', 'Foto di galeri beranda.'), ('Tanya', 'Tanya jawab. Isinya masih draf; sesuaikan dulu. Kolom acara kosong = tampil di beranda, diisi id acara = tampil di halaman acara itu. Yang belum dijawab tidak tampil di website.'),
+             ('Formulir', 'Pertanyaan pendaftaran. Satu baris = satu pertanyaan, urutannya sama dengan di website.'), ('Dokumentasi', 'Foto di galeri beranda. Kalau kolom acara diisi, fotonya juga tampil di halaman acara itu, mis. foto peserta setelah acaranya selesai.'), ('Tanya', 'Tanya jawab. Isinya masih draf; sesuaikan dulu. Kolom acara kosong = tampil di beranda, diisi id acara = tampil di halaman acara itu. Yang belum dijawab tidak tampil di website.'),
              ('Peserta', 'Terisi otomatis dari pendaftaran di website. Yang diisi admin hanya status_bayar, dan hadir di hari acara. Setelah status_bayar diubah, kolom kabari berisi link WhatsApp yang pesannya sudah tertulis; ketuk untuk mengabari peserta. Kolom baru muncul sendiri kalau ada pertanyaan baru.'),
-             ('Rekap', 'Terisi otomatis: jumlah peserta, uang masuk, yang belum dicek, yang hadir, dan jumlah tiap ukuran jersey.')]: tulis(a, b)
+             ('Rekap', 'Terisi otomatis: jumlah peserta, uang masuk, yang belum dicek, yang hadir, jumlah tiap ukuran jersey, dan berapa kali halaman tiap acara dibuka. Jumlah dibuka itu perkiraan, dan diperbarui lewat menu Website > Perbarui rekap.')]: tulis(a, b)
 r += 1; tulis('Cara mengisi', gaya=sub)
 tulis('Sel kuning', 'Hanya sel kuning yang diisi. Nama tab dan baris judul jangan diubah. Baris boleh ditambah.')
 tulis('Lebih dari satu isi', 'Tulis satu per baris di dalam sel yang sama: Alt+Enter di komputer (Option+Enter di Mac).')
@@ -163,6 +165,9 @@ tulis('Data peserta', 'JANGAN bagikan Spreadsheet ini ke "Siapa saja yang memili
 r += 1; tulis('Memasang skrip (sekali saja, lewat komputer)', gaya=sub)
 for i, b in enumerate(['Buka file ini di Google Drive, lalu pilih File > Simpan sebagai Google Spreadsheet. Pakai file yang baru.', 'Pilih Ekstensi > Apps Script. Hapus isinya, tempel seluruh isi Kode.gs, lalu simpan.',
                        'Pilih fungsi siapkan, klik Jalankan, dan setujui izinnya.', 'Klik Terapkan > Deployment baru > Aplikasi web. Jalankan sebagai: Saya. Yang memiliki akses: Siapa saja.', 'Salin alamat yang berakhiran /exec, lalu kirim ke pembuat website.'], 1): tulis(f'Langkah {i}', b)
+r += 1; tulis('Panitia dan absen di hari acara', gaya=sub)
+tulis('Menambah panitia', 'Bagikan Spreadsheet ini ke akun Google panitia sebagai Editor, lalu pilih menu Website > Siapkan sekali lagi. Folder bukti transfer ikut dibagikan, jadi mereka bisa membuka buktinya.')
+tulis('Absen lewat HP', 'Buka website, ketuk Panitia di bagian paling bawah beranda, lalu masukkan pin_panitia dari tab Pengaturan. Cari nama atau kode peserta, lalu ketuk Hadir. Kolom hadir di tab Peserta terisi sendiri. Kalau sinyal hilang, tandanya dikirim begitu sinyal kembali selama halamannya terbuka.')
 r += 1; tulis('Jenis pertanyaan di tab Formulir', gaya=sub)
 awal = r
 for a, b in JENIS: tulis(a, b)

@@ -6,6 +6,7 @@ Website komunitas jalan kaki Sumedang Walkers: beranda beranimasi, halaman detai
 - `acara.html?id=<id-acara>`: detail acara + formulir pendaftaran
 - `acara-<id-acara>.html`: halaman yang sama, dibuat otomatis per acara supaya link yang dibagikan di WhatsApp memuat nama acaranya
 - `acara-jalan-sabtu.html`: halaman jalan Sabtu (peta, rute, bawaan)
+- `panitia.html`: absen peserta di hari acara, dibuka dengan PIN
 
 ---
 
@@ -34,10 +35,10 @@ Website komunitas jalan kaki Sumedang Walkers: beranda beranimasi, halaman detai
 | `Pengaturan` | Nomor admin, link, dan jalan Sabtu |
 | `Acara` | Jadwal dan isi halaman tiap acara |
 | `Formulir` | Pertanyaan pendaftaran, satu baris per pertanyaan |
-| `Dokumentasi` | Foto galeri. Foto yang belum dibagikan ke umum di Drive tidak tampil |
+| `Dokumentasi` | Foto galeri. Kalau kolom `acara` diisi, fotonya juga tampil di halaman acara itu. Foto yang belum dibagikan ke umum di Drive tidak tampil |
 | `Tanya` | Tanya jawab. Kolom `acara` kosong = tampil di beranda, diisi id acara = tampil di halaman acara itu. Yang belum dijawab tidak tampil |
 | `Peserta` | Terisi otomatis. Admin mengisi `status_bayar`, dan `hadir` di hari acara. Kolom `kabari` berisi link WhatsApp siap kirim begitu `status_bayar` menjadi Lunas atau Ditolak |
-| `Rekap` | Terisi otomatis: jumlah peserta, uang masuk, yang hadir, dan jersey per ukuran |
+| `Rekap` | Terisi otomatis: jumlah peserta, uang masuk, yang hadir, jersey per ukuran, dan berapa kali halaman tiap acara dibuka |
 
 Penjelasan tiap kolom dan jenis pertanyaan ada di tab **Petunjuk**. Perubahan tampil di website sekitar satu menit kemudian; menu **Website > Tampilkan perubahan sekarang** mempercepatnya.
 
@@ -61,7 +62,10 @@ Penjelasan tiap kolom dan jenis pertanyaan ada di tab **Petunjuk**. Perubahan ta
 - **Ketentuan**: isi kolom `ketentuan` di tab Acara. Kosong = tidak tampil.
 - **Menghapus data**: isi `data_dihapus` di tab Pengaturan, mis. `30 hari setelah acara`. Penghapusannya tidak otomatis: hapus baris acaranya di tab Peserta, lalu berkasnya di folder Drive "Berkas pendaftar" (nama berkas diawali kode peserta).
 - **Pendaftar ganda**: nama dan nomor WhatsApp yang sama hanya diterima sekali per acara. Satu nomor boleh mendaftarkan sampai 5 orang.
-- **Spam**: paling banyak 40 pendaftaran per 5 menit. Angkanya bisa diubah di bagian atas `Kode.gs`.
+- **Bukti transfer**: folder "Berkas pendaftar" dibagikan ke semua editor Spreadsheet saat **Website > Siapkan** dijalankan. Jalankan lagi setiap kali panitia bertambah.
+- **Absen di hari acara**: buka `panitia.html` (link "Panitia" di bagian bawah beranda), masukkan `pin_panitia` dari tab Pengaturan, cari pesertanya, lalu ketuk **Hadir**. Halaman itu hanya menampilkan nama, kode, 4 angka terakhir nomor, status bayar, dan pesanan. Tanda yang belum terkirim karena sinyal hilang dicoba lagi otomatis selama halamannya terbuka.
+- **Kunjungan**: kolom `Halaman dibuka` di tab Rekap, dihitung sekali per kunjungan tanpa data pengunjung. Angkanya perkiraan.
+- **Spam**: paling banyak 150 pendaftaran per 5 menit. Angkanya bisa diubah di bagian atas `Kode.gs`.
 - **Email**: isi `email_panitia` di tab Pengaturan. Isinya nama, nomor WhatsApp, kode, dan total; data lain hanya ada di Spreadsheet. Google membatasi jumlah email per hari; kalau habis, pendaftaran tetap tercatat.
 
 ### 5. Menyalin pendaftaran ke Google Form panitia (boleh dilewati)

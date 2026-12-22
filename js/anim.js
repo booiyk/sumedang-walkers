@@ -257,15 +257,7 @@ export function homeScroll(montage) {
   });
   else setupPeek();
 
-  // Foto dokumentasi masuk dari kanan mengikuti gulir; isi fotonya bergeser halus saat digeser.
-  const strip = $('.strip');
-  if (strip) {
-    if (light) drive(strip, [{ transform: 'translateX(110px)' }, { transform: 'none' }], $('.gallery'), ['cover 0%', 'cover 45%'], ['top bottom', 'top 45%']);
-    else drive('.strip button', i => [{ transform: `translateX(${Math.min(i, 3) * 70 + 60}px)` }, { transform: 'none' }], strip, ['cover 0%', 'cover 42%'], ['top bottom', 'top 45%']);
-    ScrollTrigger.create({ trigger: strip, start: 'top 130%', once: true, onEnter: () => $$('button', strip).forEach(b =>
-      drive($('img', b), [{ transform: 'translateX(-7%)' }, { transform: 'translateX(7%)' }], b, undefined, undefined, 'inline')) });
-  }
-  riseIn('.gallery__head > *');
+  galeriAnim();
 
   riseLetters('.tj h2');
   riseIn('.tj__i', { stagger: .06 });
@@ -334,6 +326,18 @@ export async function zoomBack(thumb, img, box) {
   await box.animate([{ opacity: 1 }, { opacity: 1, offset: .45 }, { opacity: 0 }], o).finished.catch(() => {});
 }
 
+// Foto dokumentasi masuk dari kanan mengikuti gulir; isi fotonya bergeser halus saat digeser.
+function galeriAnim() {
+  const strip = $('.strip');
+  if (strip) {
+    if (light) drive(strip, [{ transform: 'translateX(110px)' }, { transform: 'none' }], $('.gallery'), ['cover 0%', 'cover 45%'], ['top bottom', 'top 45%']);
+    else drive('.strip button', i => [{ transform: `translateX(${Math.min(i, 3) * 70 + 60}px)` }, { transform: 'none' }], strip, ['cover 0%', 'cover 42%'], ['top bottom', 'top 45%']);
+    ScrollTrigger.create({ trigger: strip, start: 'top 130%', once: true, onEnter: () => $$('button', strip).forEach(b =>
+      drive($('img', b), [{ transform: 'translateX(-7%)' }, { transform: 'translateX(7%)' }], b, undefined, undefined, 'inline')) });
+  }
+  riseIn('.gallery__head > *');
+}
+
 export function eventIntro() {
   if (!ok() || reduced) { $$('.susunan li').forEach(li => li.classList.add('on')); return; }
   riseLetters('.ev-head h1', .2, false);
@@ -355,6 +359,7 @@ export function eventIntro() {
     gsap.from(row.children, { y: 26, opacity: 0, duration: 1, stagger: .08, ease: OUT, scrollTrigger: { trigger: row, start: 'top 95%', onEnter: () => row.style.setProperty('--on', 1) } });
   });
   riseIn('.ev-copy .btn-row > *');
+  galeriAnim();
   riseIn('.peta__head > *');
   // Susunan acara: tiap kegiatan satu langkah, jejaknya menyala saat terlewati.
   riseIn('.susunan h2');

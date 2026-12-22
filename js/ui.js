@@ -62,7 +62,9 @@ export const setupTanya = el => el.addEventListener('click', e => {
   if (b) b.setAttribute('aria-expanded', String(b.getAttribute('aria-expanded') !== 'true'));
 });
 
+export const namaHalaman = {}; // alamat halaman acara → namanya, untuk layar peralihan
 export function renderMenu(events, settings) {
+  events.forEach(ev => { namaHalaman[eventHref(ev)] = ev.nama; });
   const list = $('#menu-events');
   const today = todayJakarta();
   const up = upcomingEvents(events, today);
@@ -109,12 +111,16 @@ export function setupMenu(onToggle) {
 export const printHtml = ({ x, y, r, left }) =>
   `<svg class="print" style="left:${x}%;top:${y}%;transform:rotate(${r}deg)${left ? ' scaleX(-1)' : ''}"><use href="#jejak"/></svg>`;
 
+// Layar peralihan paling sedikit tampil 1 detik sejak mulai turun, supaya langkahnya terlihat dan tidak sekadar berkedip.
+export const jedaTirai = () => new Promise(r => setTimeout(r, document.documentElement.classList.contains('from-wipe') ? Math.max(0, 1000 - (Date.now() - window.swMulai)) : 0));
+
 // Loader: kaki melangkah naik melintasi layar sampai `ready` selesai (min 1,1 detik, maks 3 detik).
 export function runLoader(ready) {
   const loader = $('#loader');
-  if (document.documentElement.classList.contains('from-wipe')) return ready.catch(() => {}).then(() => null);
+  if (document.documentElement.classList.contains('from-wipe')) return ready.catch(() => {}).then(jedaTirai).then(() => null);
   const pct = $('.loader__pct', loader);
   const N = 9;
+  $('.loader__walk', loader).classList.remove('tapak');
   $('.loader__walk', loader).innerHTML = Array.from({ length: N }, (_, i) => {
     const t = i / (N - 1), left = i % 2 === 0;
     return printHtml({ x: 34 + t * 34 + (left ? -7 : 7), y: 72 - t * 62, r: 20, left });

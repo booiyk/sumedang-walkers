@@ -1,5 +1,5 @@
 // Animasi: GSAP + ScrollTrigger + Lenis (dimuat dari vendor/ sebagai script biasa).
-import { $, $$, esc, splitWords, printHtml } from './ui.js';
+import { $, $$, esc, splitWords, printHtml, namaHalaman } from './ui.js';
 
 const { gsap, ScrollTrigger, Lenis } = window;
 export const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -43,11 +43,17 @@ function drive(els, frames, subject, range = ['cover 0%', 'cover 100%'], st = ['
 export const pauseScroll = paused => { if (lenis) paused ? lenis.stop() : lenis.start(); };
 
 // ---------- Tirai oranye antar halaman ----------
+// Turun rata dari atas ke bawah. Isinya bergeser berlawanan, jadi diam di tempat dan hanya tepi tirainya yang bergerak.
+const geserTirai = (dari, ke, opsi) => {
+  gsap.fromTo('.wipe', { y: 0, yPercent: dari }, { yPercent: ke, ...opsi });
+  gsap.fromTo('.wipe__isi', { y: 0, yPercent: -dari }, { yPercent: -ke, duration: opsi.duration, ease: opsi.ease });
+};
+const tutupTirai = () => { $('.wipe').classList.remove('jalan'); gsap.set('.wipe', { y: 0, yPercent: -101 }); };
 export function setupWipe() {
   const root = document.documentElement;
   const wipe = $('.wipe');
   const clear = () => { root.classList.remove('from-wipe'); try { sessionStorage.removeItem('wipe'); } catch { /* diblokir */ } };
-  addEventListener('pageshow', e => { if (e.persisted) { clear(); if (ok()) gsap.set(wipe, { scaleY: 0 }); } });
+  addEventListener('pageshow', e => { if (e.persisted) { clear(); if (ok()) tutupTirai(); } });
   if (!ok() || reduced) return;
   const page = u => u.pathname.replace(/index\.html$/, '') + u.search;
   document.addEventListener('click', e => {
@@ -64,8 +70,13 @@ export function setupWipe() {
       return;
     }
     e.preventDefault();
-    try { sessionStorage.setItem('wipe', '1'); } catch { /* diblokir */ }
-    gsap.fromTo(wipe, { scaleY: 0, transformOrigin: 'top' }, { scaleY: 1, duration: .6, ease: 'expo.inOut', onComplete: () => { location.href = a.href; } });
+    if (wipe.classList.contains('jalan')) return; // sudah dalam perjalanan
+    try { sessionStorage.setItem('wipe', Date.now()); } catch { /* diblokir */ }
+    const berkas = url.pathname.split('/').pop();
+    root.style.setProperty('--w', '0ms');
+    root.style.setProperty('--ke', JSON.stringify(namaHalaman[berkas + url.search] || (!berkas || berkas === 'index.html' ? 'Sumedang Walkers' : berkas === 'acara-jalan-sabtu.html' ? 'Jalan Sabtu' : '')));
+    wipe.classList.add('jalan');
+    geserTirai(-100, 0, { duration: .6, ease: 'expo.inOut', onComplete: () => { location.href = a.href; } });
   });
 }
 
@@ -79,9 +90,9 @@ export function openCurtain(loader) {
   if (loader) {
     gsap.to(loader, { yPercent: -100, duration: .95, ease: 'expo.inOut', onComplete: () => loader.remove() });
   } else if (root.classList.contains('from-wipe')) {
-    gsap.set(wipe, { scaleY: 1, transformOrigin: 'bottom' });
+    wipe.classList.add('jalan');
     root.classList.remove('from-wipe');
-    gsap.to(wipe, { scaleY: 0, duration: .8, ease: 'expo.inOut' });
+    geserTirai(0, 100, { duration: .8, ease: 'expo.inOut', onComplete: tutupTirai });
   }
 }
 

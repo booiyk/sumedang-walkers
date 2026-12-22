@@ -29,8 +29,9 @@
   <link rel="modulepreload" href="js/montage.js">
   <script>
     document.documentElement.className = 'js'; document.documentElement.dataset.page = 'home';
-    // Datang dari halaman lain di situs ini: mulai dari layar oranye, bukan loader.
-    try { if (sessionStorage.getItem('wipe')) document.documentElement.classList.add('from-wipe'); } catch {}
+    // Datang dari halaman lain di situs ini: teruskan langkah kaki dari halaman sebelumnya (--w = lama berjalan), bukan loader.
+    try { const w = +sessionStorage.getItem('wipe'); if (w) { document.documentElement.classList.add('from-wipe'); document.documentElement.style.setProperty('--w', Date.now() - w + 'ms'); window.swMulai = w; } } catch {}
+    document.documentElement.style.setProperty('--ke', JSON.stringify(document.title.replace(/ — .*/, '')));
     // Warna pilihan admin dari kunjungan sebelumnya.
     try { const w = JSON.parse(localStorage.getItem('sw-warna') || '{}'); for (const k in w) document.documentElement.style.setProperty(k, w[k]); } catch {}
     // Kalau script gagal dimuat, tampilkan isi seadanya; jangan terjebak di layar pembuka.
@@ -46,9 +47,14 @@
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="jejak" viewBox="0 0 40 100">
     <path d="M19 2c11 0 18 11 18 27 0 13-5 21-7 31-1 4-4 6-9 6s-8-2-9-6C10 50 3 42 3 29 3 13 9 2 19 2z"/><path d="M12 73h18c1 0 2 1 2 2 0 13-4 23-11 23s-11-10-11-23c0-1 1-2 2-2z"/>
   </symbol></svg>
-  <div class="wipe" aria-hidden="true"></div>
+  <div class="wipe" aria-hidden="true"><div class="wipe__isi tapak">
+    <svg style="--i:0"><use href="#jejak"/></svg><svg style="--i:1"><use href="#jejak"/></svg><svg style="--i:2"><use href="#jejak"/></svg><svg style="--i:3"><use href="#jejak"/></svg><svg style="--i:4"><use href="#jejak"/></svg><svg style="--i:5"><use href="#jejak"/></svg><svg style="--i:6"><use href="#jejak"/></svg><svg style="--i:7"><use href="#jejak"/></svg><svg style="--i:8"><use href="#jejak"/></svg>
+    <p class="wipe__ke display"></p>
+  </div></div>
   <div class="loader" id="loader" aria-hidden="true">
-    <div class="loader__walk"></div>
+    <div class="loader__walk tapak">
+    <svg style="--i:0"><use href="#jejak"/></svg><svg style="--i:1"><use href="#jejak"/></svg><svg style="--i:2"><use href="#jejak"/></svg><svg style="--i:3"><use href="#jejak"/></svg><svg style="--i:4"><use href="#jejak"/></svg><svg style="--i:5"><use href="#jejak"/></svg><svg style="--i:6"><use href="#jejak"/></svg><svg style="--i:7"><use href="#jejak"/></svg><svg style="--i:8"><use href="#jejak"/></svg>
+    </div>
     <div class="loader__pct display">0</div>
   </div>
 

@@ -10,7 +10,7 @@ import { setupGaleri } from './galeri.js';
 import { formHtml, setupForm, cekHtml, setupCek } from './form.js';
 import { TEMPAT, adaPeta, petaHtml, buatPeta } from './peta.js';
 import { parseTitik, petunjukRute } from './rute.js';
-import { $, $$, esc, safeUrl, renderMenu, setupMenu, setupSteps, fetchTemperature, buangKalauRusak, eventHref, terapkanTampilan, tanyaHtml, setupTanya } from './ui.js';
+import { $, $$, esc, safeUrl, renderMenu, setupMenu, setupSteps, fetchTemperature, buangKalauRusak, eventHref, terapkanTampilan, tanyaHtml, setupTanya, jedaTirai } from './ui.js';
 import { setupFit, linesHtml, maxChars } from './fit.js';
 
 const STATUS_TEXT = { BUKA: 'Pendaftaran dibuka', PENUH: 'Kuota penuh', SELESAI: 'Acara selesai', TUTUP: 'Pendaftaran ditutup', DITUTUP: 'Pendaftaran ditutup', RUTIN: 'Gratis, tanpa daftar' };
@@ -251,6 +251,7 @@ async function main() {
   await setupFit(() => requestAnimationFrame(place));
   place();
   setupSteps();
+  if (!anim.reduced) await jedaTirai();
   anim.eventIntro();
   setupBilah(anim.reduced);
   if (peta) setupPeta(peta, anim.reduced);

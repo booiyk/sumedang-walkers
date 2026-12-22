@@ -67,3 +67,10 @@ test('halaman 404 berfungsi dari alamat sedalam apa pun', t => {
 test('kode yang membuat HTML tidak memakai atribut on..., karena akan diblokir', () => {
   for (const f of readdirSync(join(akar, 'js'))) assert.doesNotMatch(readFileSync(join(akar, 'js', f), 'utf8'), /<\w[^>]* on\w+="/, f);
 });
+
+test('layar peralihan tidak kosong: beranda dan halaman acara memuat jejak kaki yang sama', () => {
+  const ambil = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8').match(/<div class="wipe"[\s\S]*?<\/div><\/div>/)?.[0];
+  const beranda = ambil('index.html');
+  assert.equal(beranda.match(/<use href="#jejak"/g).length, 9);
+  for (const f of ['acara.html', 'acara-jalan-sabtu.html']) assert.equal(ambil(f), beranda, f);
+});

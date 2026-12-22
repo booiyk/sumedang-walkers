@@ -275,12 +275,8 @@ export function homeScroll(montage) {
   riseIn('.sabtu__libur, .sabtu__info, .fakta li, .sabtu .btn-row > *');
   riseLetters('.join h2');
   riseIn('.join > p, .join .btn-row > *');
-  progressBar();
   ScrollTrigger.refresh();
 }
-
-// Garis tipis di header: seberapa jauh kita sudah berjalan di halaman ini.
-const progressBar = () => drive('.nav__bar', [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], null);
 
 export function homeIntro(montage, delay) {
   if (!ok() || reduced) return;
@@ -370,5 +366,4 @@ export function eventIntro() {
   riseIn('.tanya > *');
   riseLetters('.reg h2');
   riseIn('.langkah h3, .langkah li, .form > :not([hidden]), .reg .closed, .reg .btn-row > *', { stagger: .05 });
-  progressBar();
 }

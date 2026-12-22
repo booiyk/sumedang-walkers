@@ -41,6 +41,7 @@ jobs:
         run: npm run halaman
         env:
           URL: ${{ steps.pages.outputs.base_url }}
+          CHROME: google-chrome # untuk gambar pratinjau link; kalau gagal, dipakai gambar umum
 
       # Hanya berkas website. Tes, skrip Spreadsheet, dan catatan tidak ikut.
       - name: Kumpulkan berkas website

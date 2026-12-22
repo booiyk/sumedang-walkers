@@ -64,6 +64,7 @@ Penjelasan tiap kolom dan jenis pertanyaan ada di tab **Petunjuk**. Perubahan ta
 - **Bukti transfer**: folder "Berkas pendaftar" dibagikan ke semua editor Spreadsheet saat **Website > Siapkan** dijalankan. Jalankan lagi setiap kali panitia bertambah.
 - **Absen di hari acara**: buka `panitia.html` (link "Panitia" di bagian bawah beranda), masukkan `pin_panitia` dari tab Pengaturan, cari pesertanya, lalu ketuk **Hadir**. Halaman itu hanya menampilkan nama, kode, 4 angka terakhir nomor, status bayar, dan pesanan. Tanda yang belum terkirim karena sinyal hilang dicoba lagi otomatis selama halamannya terbuka.
 - **Finish**: di halaman yang sama, ketuk **Finish** di bagian atas, lalu tandai peserta yang tiba. Jamnya tercatat di kolom `finish`. Saringan **Belum finish** menunjukkan siapa yang masih di jalan.
+- **Pasang di layar utama**: di Android ada tombolnya di bawah halaman absen. Di iPhone: tombol Bagikan > Tambah ke Layar Utama.
 - **Kontak darurat**: tombol di bawah nama peserta. Dibuka satu per satu dan perlu sinyal. Isinya dari pertanyaan formulir yang memuat kata "darurat".
 - **Tanpa sinyal**: buka halaman absen sekali selagi ada sinyal di HP yang akan dipakai. Daftar terakhirnya (nama, kode, 4 angka nomor, status bayar, pesanan) disimpan di HP itu dan berlaku 24 jam. Tombol **Keluar** langsung menghapusnya.
 - **Bukti daftar**: setelah mendaftar, peserta bisa menyimpan gambar berisi nama, kode, dan acaranya. Gambar itu bukan bukti lunas.
@@ -98,7 +99,7 @@ Pengunjung melihat salinan isi terakhir. Kalau belum ada salinan, tampil pesan "
 
 - `assets/img/logo.svg`: **logo sementara**, dijiplak dari poster. Ganti lewat baris `logo` di tab Tampilan, atau ganti filenya.
 - `assets/demo/*.webp`: **foto demo dari Unsplash**, bukan foto kegiatan Sumedang Walkers (sumbernya di `assets/demo/SUMBER.md`).
-- `assets/img/og.jpg`: gambar pratinjau saat link dibagikan di WA/IG (1200×630).
+- `assets/img/og.jpg`: gambar pratinjau saat link beranda dibagikan di WA/IG (1200×630). Halaman acara punya gambarnya sendiri, dibuat otomatis saat website dipasang (`alat/gambar.mjs`).
 - `js/fallback.js`: **data sementara**, hanya dipakai selama `SCRIPT_URL` masih kosong. Jalan Panjang with Eiger berasal dari poster dan formulir panitia; acara lain ditandai contoh.
 
 ## Website di GitHub Pages (gratis)

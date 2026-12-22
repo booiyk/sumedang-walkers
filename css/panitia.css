@@ -39,3 +39,5 @@
 .absen button:focus-visible { outline: 3px solid var(--white); outline-offset: 2px; }
 .absen__sisa { color: #a4a4aa; }
 @media (min-width: 800px) { .absen { padding-top: 88px; } .absen__alat { top: 60px; } }
+.absen__pasang { margin: 22px 0 0; font-size: 14px; color: #a4a4aa; }
+.absen__pasang button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--white); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }

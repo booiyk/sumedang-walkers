@@ -72,5 +72,5 @@ test('layar peralihan tidak kosong: beranda dan halaman acara memuat jejak kaki 
   const ambil = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8').match(/<div class="wipe"[\s\S]*?<\/div><\/div>/)?.[0];
   const beranda = ambil('index.html');
   assert.equal(beranda.match(/<use href="#jejak"/g).length, 9);
-  for (const f of ['acara.html', 'acara-jalan-sabtu.html']) assert.equal(ambil(f), beranda, f);
+  for (const f of ['acara.html', 'acara-jalan-sabtu.html', 'panitia.html']) assert.equal(ambil(f), beranda, f);
 });

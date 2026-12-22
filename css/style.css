@@ -133,11 +133,11 @@ html:not(.js) [data-fit] { font-size: clamp(44px, 14vw, 150px); line-height: .88
   visibility: hidden; pointer-events: none;
 }
 .menu__inner {
-  height: 100%; overflow: auto; border-radius: 22px; background: #161618;
+  max-height: calc(100svh - 20px); overflow: auto; border-radius: 22px; background: #161618;
   padding: 66px 16px 16px; display: flex; flex-direction: column; gap: 28px;
 }
 /* Bingkai turun, isinya diam: menu terbuka rata dari atas ke bawah tanpa menggambar ulang layar. */
-.menu__clip { position: relative; height: 100%; overflow: hidden; border-radius: 22px; }
+.menu__clip { position: relative; max-height: 100%; overflow: hidden; border-radius: 22px; }
 .menu.show { visibility: visible; pointer-events: auto; }
 .menu__scrim { position: absolute; inset: 0; background: rgba(5, 5, 6, .6); opacity: 0; }
 .menu__inner { position: relative; }
@@ -527,8 +527,9 @@ section { position: relative; }
   .nav { top: 16px; padding-left: 20px; }
   .nav__logo { width: 72px; }
   .menu { padding-top: 16px; padding-bottom: 20px; }
-  .menu__inner { padding: 80px 20px 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-content: space-between; }
+  .menu__inner { max-height: calc(100svh - 36px); padding: 72px 20px 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 40px; }
   .menu__links { order: -1; }
+  .menu__links a { font-size: clamp(44px, min(6.5vw, 11.5vh), 84px); }
   .menu__foot { grid-column: 1 / -1; }
   .hero__title { top: 84px; }
   .ev-head { padding-top: 88px; }

@@ -5,7 +5,7 @@ import { alamatSkrip } from './store.js';
 import { kirim } from './kirim.js';
 import { saring, hitungHadir, denganAntrean, simpanDaftar, ambilDaftar, hapusDaftar } from './absen.js';
 import { jamJakarta } from './data.js';
-import { $, $$, esc } from './ui.js';
+import { $, $$, esc, jedaTirai } from './ui.js';
 
 const TAMPIL = 60, KUNCI_PIN = 'sw-pin', KUNCI_ANTRE = 'sw-absen', KUNCI_TIKET = 'sw-tiket', KUNCI_TAHAP = 'sw-tahap';
 const ambil = k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
@@ -186,3 +186,36 @@ if (tujuan && !pin) { $('#masuk').hidden = false; $('#pin').focus(); } else muat
 
 // Supaya halaman ini tetap terbuka saat tidak ada sinyal (sw-panitia.js). Tidak berlaku untuk halaman lain.
 try { navigator.serviceWorker?.register('sw-panitia.js', { scope: 'panitia.html' }).catch(() => {}); } catch { /* browser melarangnya, mis. di dalam pratinjau */ }
+
+// Layar oranye dari beranda membuka ke bawah, sama seperti halaman lain. Kembali ke beranda juga lewat layar yang sama.
+const akar = document.documentElement, tirai = $('.wipe'), tenang = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const geser = (dari, ke, duration) => {
+  const o = { duration, easing: 'cubic-bezier(.87, 0, .13, 1)', fill: 'forwards' };
+  tirai.firstElementChild.animate([{ transform: `translateY(${-dari}%)` }, { transform: `translateY(${-ke}%)` }], o);
+  return tirai.animate([{ transform: `translateY(${dari}%)` }, { transform: `translateY(${ke}%)` }], o).finished;
+};
+const bersihkan = () => { tirai.classList.remove('jalan'); [tirai, tirai.firstElementChild].forEach(x => x.getAnimations().forEach(a => a.cancel())); };
+if (akar.classList.contains('from-wipe')) {
+  jedaTirai().then(async () => {
+    tirai.classList.add('jalan');
+    akar.classList.remove('from-wipe');
+    if (!tenang) await geser(0, 100, 800);
+    bersihkan();
+  });
+}
+$('.nav__logo').addEventListener('click', async e => {
+  if (tenang || e.metaKey || e.ctrlKey || e.shiftKey || tirai.classList.contains('jalan')) return;
+  e.preventDefault();
+  const { href } = e.currentTarget;
+  try { sessionStorage.setItem('wipe', Date.now()); } catch { /* diblokir */ }
+  akar.style.setProperty('--w', '0ms'); akar.style.setProperty('--ke', '"Sumedang Walkers"');
+  tirai.classList.add('jalan');
+  await geser(-100, 0, 600);
+  location.href = href;
+});
+addEventListener('pageshow', e => { if (e.persisted) { bersihkan(); try { sessionStorage.removeItem('wipe'); } catch { /* diblokir */ } } });
+
+// Android menawarkan pemasangan lewat acara ini. Di iPhone: tombol Bagikan > Tambah ke Layar Utama.
+let tawaran;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); tawaran = e; $('#pasang').hidden = false; });
+$('#pasang button').addEventListener('click', () => { $('#pasang').hidden = true; tawaran?.prompt(); });

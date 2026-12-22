@@ -63,7 +63,7 @@ export const namaBarang = judul => (/jersey/i.test(judul) ? 'Jersey' : /kaos/i.t
 export function driveImage(url, w = 1600) {
   const u = (url ?? '').trim();
   if (!u) return '';
-  if (!/drive\.google\.com/.test(u)) return u;
+  if (!/drive\.google\.com/.test(u)) return w > 800 ? u : u.replace(/^assets\/demo\/(?=[\w-]+\.webp$)/, '$&kecil/'); // foto demo punya dua ukuran
   const m = u.match(/\/d\/([\w-]+)/) || u.match(/[?&]id=([\w-]+)/);
   return m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w${w}` : u;
 }

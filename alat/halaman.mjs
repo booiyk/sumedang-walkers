@@ -7,7 +7,8 @@ import { SITE_URL, SCRIPT_URL } from '../js/config.js';
 import { loadAll, ambilIsi, rapikan } from '../js/store.js';
 import { HALAMAN } from '../js/halaman.js';
 import { esc } from '../js/ui.js';
-import { acaraSabtu, driveImage, fotoAcara, eventStatus, formatTanggalPanjang, parseJam } from '../js/data.js';
+import { buatGambar } from './gambar.mjs';
+import { acaraSabtu, driveImage, fotoAcara, eventStatus, formatTanggalPanjang, isYa, parseJam } from '../js/data.js';
 
 export const idAman = id => /^[A-Za-z0-9_-]{1,80}$/.test(id);
 
@@ -31,10 +32,10 @@ function dataAcara(ev, url, img) {
   };
 }
 
-export function buatHalaman(pola, ev, { situs = '', contoh = false } = {}) {
+export function buatHalaman(pola, ev, { situs = '', contoh = false, bagikan = '' } = {}) {
   const rutin = eventStatus(ev, '') === 'RUTIN';
   const kapan = rutin ? `Setiap Sabtu${ev.jam ? `, ${ev.jam} WIB` : ''}` : formatTanggalPanjang(ev.tanggal).replace(/^\S+, /, '');
-  const file = `acara-${ev.id}.html`, url = `${situs}/${file}`, img = gambar(ev, situs);
+  const file = `acara-${ev.id}.html`, url = `${situs}/${file}`, img = bagikan ? `${situs}/${bagikan}` : gambar(ev, situs);
   const ringkas = [ev.ajakan, [ev.jarak, ev.titik_kumpul, ev.biaya].filter(Boolean).join(', ')].filter(Boolean).join(' ');
   const baris = [['Hari', rutin ? kapan : formatTanggalPanjang(ev.tanggal)], ['Jam', rutin ? '' : ev.jam], ['Jarak', ev.jarak], ['Titik kumpul', ev.titik_kumpul], ['Biaya', ev.biaya]].filter(([, v]) => v);
   // Foto Drive punya dua ukuran, foto dari folder situs hanya satu.
@@ -44,6 +45,7 @@ export function buatHalaman(pola, ev, { situs = '', contoh = false } = {}) {
     ...(!/^(https:|assets\/)/.test(besar) ? [] : besar === kecil ? [muat(besar)] : [muat(kecil, '(max-width: 699px)'), muat(besar, '(min-width: 700px)')]),
     situs && `<link rel="canonical" href="${esc(url)}">`,
     situs && `<meta property="og:url" content="${esc(url)}">`,
+    bagikan && '<meta property="og:image:width" content="1200">\n  <meta property="og:image:height" content="630">',
     contoh && '<meta name="robots" content="noindex">',
     situs && !contoh && !rutin && ev.tanggal && `<script type="application/ld+json">${JSON.stringify(dataAcara(ev, url, img)).replace(/</g, '\\u003c')}</script>`,
   ].filter(Boolean).map(x => `  ${x}\n`).join('');
@@ -118,7 +120,11 @@ async function jalankan() {
   const pola = readFileSync(di('acara.html'), 'utf8'), contoh = ev => source === 'contoh' && (ev.contoh || ev.id === 'jalan-sabtu');
   const daftar = [...events.filter(e => idAman(e.id) && e.id !== 'jalan-sabtu'), acaraSabtu(settings)];
   for (const id of HALAMAN) if (!daftar.some(e => e.id === id) && idAman(id) && existsSync(di(`acara-${id}.html`))) unlinkSync(di(`acara-${id}.html`));
-  for (const ev of daftar) writeFileSync(di(`acara-${ev.id}.html`), buatHalaman(pola, ev, { situs, contoh: !!contoh(ev) }));
+  const bergambar = !situs ? [] : await buatGambar(daftar.map(ev => {
+    const rutin = eventStatus(ev, '') === 'RUTIN';
+    return { id: ev.id, nama: ev.nama, foto: fotoAcara(ev, true), besar: rutin ? 'Setiap Sabtu' : formatTanggalPanjang(ev.tanggal).replace(/^\S+, /, ''), kecil: [isYa(ev.contoh) && 'Contoh', ev.jarak, ev.titik_kumpul].filter(Boolean).join(' · ') };
+  }), di('assets/bagikan'));
+  for (const ev of daftar) writeFileSync(di(`acara-${ev.id}.html`), buatHalaman(pola, ev, { situs, contoh: !!contoh(ev), bagikan: bergambar.includes(ev.id) ? `assets/bagikan/${ev.id}.jpg` : '' }));
   writeFileSync(di('js/halaman.js'), `// Dibuat oleh alat/halaman.mjs. Jangan diubah dengan tangan.
 // Acara yang sudah punya halaman sendiri (acara-<id>.html), supaya pratinjau link-nya memuat nama acara.
 export const HALAMAN = ${JSON.stringify(daftar.map(e => e.id))};
@@ -135,7 +141,7 @@ export const HALAMAN = ${JSON.stringify(daftar.map(e => e.id))};
     writeFileSync(di('sitemap.xml'), petaSitus(situs, daftar.filter(e => !contoh(e)).map(e => e.id)));
     writeFileSync(di('robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${situs}/sitemap.xml\n`);
   }
-  console.log(`${daftar.length} halaman acara dibuat (${source}${situs ? `, ${situs}` : ', tanpa alamat situs'}).`);
+  console.log(`${daftar.length} halaman acara dibuat (${source}${situs ? `, ${situs}` : ', tanpa alamat situs'}${situs ? `, ${bergambar.length} gambar pratinjau` : ''}).`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await jalankan();

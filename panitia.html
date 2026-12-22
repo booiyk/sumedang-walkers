@@ -8,11 +8,24 @@
   <meta name="theme-color" content="#0b0b0c">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/img/ikon-180.png">
+  <link rel="manifest" href="assets/panitia.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="Absen SW">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/panitia.css">
+  <script>
+    // Datang dari beranda: teruskan langkah kakinya sampai halaman ini siap (dibuka oleh js/panitia.js).
+    try { const w = +sessionStorage.getItem('wipe'), h = document.documentElement; if (w) { sessionStorage.removeItem('wipe'); h.classList.add('from-wipe'); h.style.setProperty('--w', Date.now() - w + 'ms'); h.style.setProperty('--ke', '"Absen peserta"'); window.swMulai = w; setTimeout(function () { h.classList.remove('from-wipe'); }, 10000); } } catch {}
+  </script>
   <script type="module" src="js/panitia.js"></script>
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="jejak" viewBox="0 0 40 100">
+    <path d="M19 2c11 0 18 11 18 27 0 13-5 21-7 31-1 4-4 6-9 6s-8-2-9-6C10 50 3 42 3 29 3 13 9 2 19 2z"/><path d="M12 73h18c1 0 2 1 2 2 0 13-4 23-11 23s-11-10-11-23c0-1 1-2 2-2z"/>
+  </symbol></svg>
+  <div class="wipe" aria-hidden="true"><div class="wipe__isi tapak">
+    <svg style="--i:0"><use href="#jejak"/></svg><svg style="--i:1"><use href="#jejak"/></svg><svg style="--i:2"><use href="#jejak"/></svg><svg style="--i:3"><use href="#jejak"/></svg><svg style="--i:4"><use href="#jejak"/></svg><svg style="--i:5"><use href="#jejak"/></svg><svg style="--i:6"><use href="#jejak"/></svg><svg style="--i:7"><use href="#jejak"/></svg><svg style="--i:8"><use href="#jejak"/></svg>
+    <p class="wipe__ke display"></p>
+  </div></div>
   <header class="nav">
     <a class="nav__logo" href="index.html" aria-label="Sumedang Walkers — beranda"><img src="assets/img/logo.svg" alt="Sumedang Walkers"></a>
     <button class="pill" id="keluar" type="button" hidden>Keluar</button>
@@ -47,6 +60,7 @@
       <ul class="absen__daftar" id="daftar"></ul>
       <p class="absen__sisa" id="sisa" hidden></p>
     </section>
+    <p class="absen__pasang" id="pasang" hidden>Dipakai di hari acara? <button type="button">Pasang di layar utama HP</button></p>
     <dialog id="kontak" aria-labelledby="kontak-nama">
       <h2 id="kontak-nama"></h2>
       <div id="kontak-isi"></div>

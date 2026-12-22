@@ -4,16 +4,26 @@ import { $, $$, esc, safeUrl, buangKalauRusak } from './ui.js';
 
 export const photoSrc = (url, w) => safeUrl(driveImage(url, w));
 
-// langsung: foto dimuat sendiri saat hampir terlihat. Di beranda, foto menunggu layar pembuka selesai.
-export function setupGaleri(gallery, zoomFrom, zoomBack, langsung = false) {
-  const items = gallery.map(g => ({ src: photoSrc(g.foto, 900), big: photoSrc(g.foto, 1800), cap: g.keterangan || '' })).filter(g => g.src);
+// Foto baru diunduh saat galerinya hampir terlihat, lalu menyusul sesuai geseran. Yang tidak dilihat tidak memakan kuota.
+export function setupGaleri(gallery, zoomFrom, zoomBack) {
+  const items = gallery.map(g => ({ src: photoSrc(g.foto, innerWidth < 800 ? 800 : 900), big: photoSrc(g.foto, 1800), cap: g.keterangan || '' })).filter(g => g.src);
   $('#gallery-grid').innerHTML = items.map((g, i) =>
-    `<button type="button" data-i="${i}" aria-label="Perbesar foto: ${esc(g.cap)}"><img ${langsung ? 'loading="lazy" src' : 'data-src'}="${esc(g.src)}" alt="${esc(g.cap)}" decoding="async"></button>`).join('');
+    `<button type="button" data-i="${i}" aria-label="Perbesar foto: ${esc(g.cap)}"><img data-src="${esc(g.src)}" alt="${esc(g.cap)}" decoding="async"></button>`).join('');
   const lb = $('#lightbox');
   const strip = $('#gallery-grid');
   const hitung = () => { const n = $$('button', strip).length; $('#g-all').textContent = n; if (!n) strip.closest('.gallery').remove(); };
   hitung();
   $$('button', strip).forEach(b => buangKalauRusak($('img', b), b, hitung));
+  const muat = () => $$('img[data-src]', strip).forEach(m => {
+    if (m.closest('button').offsetLeft > strip.scrollLeft + strip.clientWidth * 2) return;
+    m.src = m.dataset.src; delete m.dataset.src;
+  });
+  new IntersectionObserver((x, o) => {
+    if (!x.some(y => y.isIntersecting)) return;
+    o.disconnect(); muat();
+    strip.addEventListener('scroll', muat, { passive: true });
+    addEventListener('resize', muat);
+  }, { rootMargin: '700px 0px' }).observe(strip);
   strip.addEventListener('scroll', () => {
     const btns = $$('button', strip), end = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 4;
     const i = end ? btns.length - 1 : btns.findIndex(b => b.offsetLeft + b.offsetWidth / 2 > strip.scrollLeft);

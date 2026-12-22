@@ -7,12 +7,12 @@ import { createMontage, loadImg } from './montage.js';
 
 const dataP = loadAll('beranda');
 
-// Foto di bawah layar pembuka baru diunduh setelah layar pembuka siap, supaya tidak berebut sinyal.
+// Foto acara terdekat baru diunduh setelah layar pembuka siap, supaya tidak berebut sinyal.
 let terbuka = false;
-const muatFoto = () => { terbuka = true; $$('img[data-src]').forEach(i => { i.src = i.dataset.src; delete i.dataset.src; }); };
+const muatFoto = () => { terbuka = true; $$('.utama__foto img[data-src]').forEach(i => { i.src = i.dataset.src; delete i.dataset.src; }); };
 
 const kecil = innerWidth < 800;
-const heroPhotos = s => String(s.foto_pembuka || '').split(',').map(u => photoSrc(u, kecil ? 900 : 1400)).filter(Boolean).slice(0, 6);
+const heroPhotos = s => String(s.foto_pembuka || '').split(',').map(u => photoSrc(u, kecil ? 1000 : 1400)).filter(Boolean).slice(0, 6);
 
 // Judul pembuka selebar layar: satu kata per baris di HP, satu baris di layar lebar.
 function renderHero(settings) {
@@ -46,7 +46,7 @@ function renderUtama(ev) {
   if (!ev) { tombol.remove(); return; }
   const buka = eventStatus(ev, todayJakarta(), jamJakarta()) === 'BUKA', sisa = hariLagi(ev.tanggal, todayJakarta());
   const kapan = isYa(ev.contoh) ? 'Contoh, bukan jadwal resmi' : sisa === 0 ? 'Hari ini!' : sisa === 1 ? 'Besok' : `${sisa} hari lagi`;
-  const link = eventHref(ev), foto = photoSrc(ev.foto, 1400), ke = buka ? `${link}#daftar` : link;
+  const link = eventHref(ev), foto = photoSrc(ev.foto, kecil ? 800 : 1400), ke = buka ? `${link}#daftar` : link;
   if (tombol) { tombol.href = ke; tombol.textContent = buka ? 'Daftar acara terdekat' : 'Lihat acara terdekat'; }
   kotak.innerHTML = `
     <h3 class="display" aria-label="${esc(ev.nama)}" data-fit="${innerWidth < 700 ? '.2' : '.12'}">${linesHtml(splitLines(ev.nama, maxChars()))}</h3>

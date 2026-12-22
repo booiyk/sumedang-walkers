@@ -245,7 +245,7 @@ async function main() {
   document.documentElement.classList.add('terisi');
   if (!ev) { if (data.source === 'gagal') gagalMuat(safeUrl(data.settings.link_instagram)); else notFound(); await setupFit(); setupSteps(); anim.openCurtain(); return; }
   const peta = render(ev, data.settings, data.source, data.formulir, data.tanya.filter(x => x.acara === ev.id), data.gallery.filter(g => g.acara === ev.id));
-  if ($('#gallery-grid')) setupGaleri(data.gallery.filter(g => g.acara === ev.id), anim.zoomFrom, anim.zoomBack, true);
+  if ($('#gallery-grid')) setupGaleri(data.gallery.filter(g => g.acara === ev.id), anim.zoomFrom, anim.zoomBack);
   renderMenu(data.events, data.settings); // isi ulang link grup di bagian baru
   const place = () => $('#event-root').style.setProperty('--dh', $('.ev-date').offsetHeight + 'px');
   await setupFit(() => requestAnimationFrame(place));

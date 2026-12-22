@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buatHalaman, idAman, petaSitus } from '../alat/halaman.mjs';
+import { buatGambar, isiGambar } from '../alat/gambar.mjs';
 
 const pola = readFileSync(new URL('../acara.html', import.meta.url), 'utf8');
 const ev = { id: 'extreme-walk-2027', nama: 'Extreme "Walk" <12K>', tanggal: '2027-06-12', jam: '06.00', jarak: '12K', titik_kumpul: 'Jatinangor', biaya: 'Rp100.000', ajakan: 'Naik $1 bareng.', deskripsi: 'Rute menanjak.', foto: 'https://drive.google.com/file/d/abc_DEF-123456789012345/view' };
@@ -45,4 +46,22 @@ test('foto acara mulai diunduh lebih awal, ukurannya sesuai layar', () => {
   assert.match(h, /sz=w1800" media="\(min-width: 700px\)"/);
   assert.equal(buatHalaman(pola, { ...ev, foto: 'assets/a.webp' }).match(/as="image"/g).length, 1);
   assert.doesNotMatch(buatHalaman(pola, { ...ev, foto: '' }), /as="image"/);
+});
+
+test('gambar pratinjau link: buatan sendiri didahulukan, lengkap dengan ukurannya', () => {
+  const h = buatHalaman(pola, ev, { situs: 'https://contoh.id/sw', bagikan: 'assets/bagikan/x.jpg' });
+  assert.match(h, /property="og:image" content="https:\/\/contoh\.id\/sw\/assets\/bagikan\/x\.jpg"/);
+  assert.match(h, /property="og:image:width" content="1200"/);
+  assert.doesNotMatch(buatHalaman(pola, ev, { situs: 'https://contoh.id/sw' }), /og:image:width/);
+});
+
+test('isi gambar pratinjau: teks dari Sheet tidak bisa menyisipkan kode, tahun tidak dipatok', () => {
+  const h = isiGambar({ nama: '<img src=x onerror=alert(1)>', besar: '2 Januari 2027', kecil: '26K' });
+  assert.ok(!h.includes('<img src=x'));
+  assert.ok(!/© ?20/.test(h));
+});
+
+test('tanpa Chrome, gambar pratinjau dilewati dan pemasangan tetap jalan', async () => {
+  assert.deepEqual(await buatGambar([{ id: 'a', nama: 'A' }], '/tmp/tidak-dipakai', ''), []);
+  assert.deepEqual(await buatGambar([{ id: 'a', nama: 'A' }], '/tmp/tidak-dipakai', '/tidak/ada/chrome'), []);
 });

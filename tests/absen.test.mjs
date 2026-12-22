@@ -54,8 +54,17 @@ test('daftar terakhir bisa dipakai tanpa sinyal, tapi dibuang setelah sehari', (
 test('halaman absen tetap terbuka tanpa sinyal: semua berkasnya ikut disimpan', () => {
   const akar = new URL('../', import.meta.url), baca = f => readFileSync(new URL(f, akar), 'utf8'), sw = baca('sw-panitia.js');
   const simpan = JSON.parse(sw.match(/BERKAS = (\[[^\]]*\])/)[1].replaceAll("'", '"').replace(/,\s*\]/, ']')), perlu = new Set(['panitia.html']);
-  for (const [, f] of baca('panitia.html').matchAll(/(?:src|href)="([\w./-]+\.(?:js|css|svg))"/g)) perlu.add(f);
+  for (const [, f] of baca('panitia.html').matchAll(/(?:src|href)="([\w./-]+\.(?:js|css|svg|webmanifest))"/g)) perlu.add(f);
   for (const f of perlu) if (f.endsWith('.js')) for (const [, g] of baca(f).matchAll(/from '\.\/([\w-]+\.js)'/g)) perlu.add('js/' + g);
   for (const f of perlu) assert.ok(simpan.includes(f), f);
   for (const f of simpan) assert.ok(existsSync(new URL(f, akar)), f);
+});
+
+test('halaman absen bisa dipasang di layar utama HP', () => {
+  const alamat = new URL('../assets/panitia.webmanifest', import.meta.url), m = JSON.parse(readFileSync(alamat, 'utf8'));
+  const ada = f => existsSync(new URL(f, alamat));
+  assert.ok(ada(m.start_url) && m.start_url.endsWith('panitia.html'));
+  assert.equal(m.display, 'standalone');
+  for (const u of ['192x192', '512x512']) assert.ok(m.icons.some(i => i.sizes === u && ada(i.src)), u);
+  assert.ok(m.icons.some(i => /maskable/.test(i.purpose)));
 });

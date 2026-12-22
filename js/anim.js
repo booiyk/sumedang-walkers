@@ -74,7 +74,7 @@ export function setupWipe() {
     try { sessionStorage.setItem('wipe', Date.now()); } catch { /* diblokir */ }
     const berkas = url.pathname.split('/').pop();
     root.style.setProperty('--w', '0ms');
-    root.style.setProperty('--ke', JSON.stringify(namaHalaman[berkas + url.search] || (!berkas || berkas === 'index.html' ? 'Sumedang Walkers' : berkas === 'acara-jalan-sabtu.html' ? 'Jalan Sabtu' : '')));
+    root.style.setProperty('--ke', JSON.stringify(namaHalaman[berkas + url.search] || (!berkas || berkas === 'index.html' ? 'Sumedang Walkers' : { 'acara-jalan-sabtu.html': 'Jalan Sabtu', 'panitia.html': 'Absen peserta' }[berkas] || '')));
     wipe.classList.add('jalan');
     geserTirai(-100, 0, { duration: .6, ease: 'expo.inOut', onComplete: () => { location.href = a.href; } });
   });
@@ -227,10 +227,10 @@ export function homeScroll(montage) {
   addEventListener('scroll', () => { lastScroll = performance.now(); }, { passive: true });
   const cut = () => {
     const idle = performance.now() - lastScroll > 250;
-    if (!covered && !document.hidden && idle) montage.next();
-    setTimeout(cut, idle ? 2700 : 400);
+    const diam = covered || document.hidden;
+    setTimeout(cut, diam || (idle && montage.next()) ? 2700 : 400);
   };
-  montage.rest.then(() => setTimeout(cut, 1900));
+  setTimeout(cut, 1500);
   // Saat tertutup bidang oranye, pembuka ikut bergeser (di layar besar: membesar dan menggelap).
   const leave = ['entry 0%', 'exit 0%'], leaveST = ['top bottom', 'top top'];
   if (light) drive(scene, [{ transform: 'none' }, { transform: 'translateY(-14%)' }], statement, leave, leaveST);

@@ -47,6 +47,8 @@ test('driveImage converts Drive links and leaves others', () => {
   assert.equal(driveImage(`https://drive.google.com/uc?export=view&id=${id}`), out);
   assert.equal(driveImage(`https://drive.google.com/file/d/${id}/view`, 800), `https://drive.google.com/thumbnail?id=${id}&sz=w800`);
   assert.equal(driveImage('assets/img/a.jpg'), 'assets/img/a.jpg');
+  assert.equal(driveImage('assets/demo/gang.webp', 800), 'assets/demo/kecil/gang.webp', 'foto demo juga punya ukuran kecil');
+  assert.equal(driveImage('assets/demo/gang.webp', 900), 'assets/demo/gang.webp');
   assert.equal(driveImage(''), '');
   assert.equal(driveImage(undefined), '');
 });

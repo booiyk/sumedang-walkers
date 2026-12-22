@@ -1,5 +1,5 @@
 // ====== PENGATURAN WEBSITE ======
-// Alamat skrip Spreadsheet (spreadsheet/Kode.gs), berakhiran /exec. Cara membuatnya ada di README.md.
+// Alamat skrip Spreadsheet (spreadsheet/Kode.gs), berakhiran /exec. Diisi oleh Actions > Sambungkan Spreadsheet; caranya ada di README.md.
 // Selama kosong, website memakai data contoh di js/fallback.js dan formulirnya belum mengirim apa pun.
 export const SCRIPT_URL = '';
 

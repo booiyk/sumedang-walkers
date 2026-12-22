@@ -12,17 +12,27 @@ Website komunitas jalan kaki Sumedang Walkers: beranda beranimasi, halaman detai
 
 ## Panduan admin
 
-### 1. Siapkan Spreadsheet (sekali saja, lewat komputer)
+### 1. Sambungkan Spreadsheet (sekali saja, lewat komputer)
 
-1. Unggah `sheet-template/Sheet Admin Sumedang Walkers.xlsx` ke Google Drive, buka, lalu pilih **File > Simpan sebagai Google Spreadsheet**. Pakai file yang baru itu.
-2. Pilih **Ekstensi > Apps Script**. Hapus isinya, tempel seluruh isi `spreadsheet/Kode.gs`, lalu simpan.
+Pakai akun Google komunitas, bukan akun pribadi.
+
+1. Unduh [Sheet Admin Sumedang Walkers.xlsx](sheet-template/Sheet%20Admin%20Sumedang%20Walkers.xlsx), unggah ke Google Drive, buka, lalu pilih **File > Simpan sebagai Google Spreadsheet**. Pakai file yang baru itu.
+2. Pilih **Ekstensi > Apps Script**. Hapus isinya, tempel seluruh isi [Kode.gs](spreadsheet/Kode.gs) (ada tombol salin di kanan atas), lalu simpan.
 3. Pilih fungsi `siapkan`, klik **Jalankan**, dan setujui izinnya.
 4. Klik **Terapkan > Deployment baru > Aplikasi web**. Jalankan sebagai **Saya**, akses **Siapa saja**. Salin alamat yang berakhiran `/exec`.
-5. Buka `js/config.js` di GitHub, klik ikon pensil, lalu tempel alamat itu di antara tanda kutip dan tekan **Commit changes**. Website terpasang ulang sendiri dalam beberapa menit.
-   ```js
-   export const SCRIPT_URL = 'https://script.google.com/macros/s/.../exec';
-   ```
+5. Di repo ini buka **[Actions > Sambungkan Spreadsheet](../../actions/workflows/sambung.yml) > Run workflow**, tempel alamat itu, lalu klik **Run workflow**. Link-nya diperiksa dulu. Kalau benar, website dipasang ulang sendiri dalam beberapa menit; kalau salah, alasannya tertulis di hasilnya dan website tidak berubah.
 6. Coba daftar sekali, lalu hapus baris percobaannya di tab Peserta.
+
+Begitu tersambung, acara contoh hilang dan website hanya menampilkan isi Spreadsheet.
+
+**Sebelum link pendaftaran disebarkan**, periksa di Spreadsheet:
+
+- [ ] `wa_admin_utama` dan `email_panitia` di tab Pengaturan
+- [ ] nomor rekening dan nama pemiliknya di tab Formulir, baris "Total transfer"
+- [ ] `kuota`, `tutup_daftar`, `ketentuan`, dan jam acara di tab Acara
+- [ ] jam, titik kumpul, dan jarak jalan Sabtu di tab Pengaturan
+- [ ] jawaban di tab Tanya
+- [ ] foto kegiatan sendiri di tab Dokumentasi, dan logo asli di tab Tampilan
 
 > **Jangan bagikan Spreadsheet ini ke "Siapa saja yang memiliki link".** Tab Peserta berisi nomor HP dan alamat. Undang hanya akun Google panitia. Website tetap bisa membaca isinya, karena skrip hanya mengirim tab Tampilan, Pengaturan, Acara, Formulir, Dokumentasi, dan Tanya. Kolom `google_form` dan `catatan_admin` tidak ikut dikirim.
 
@@ -91,7 +101,7 @@ Pertanyaan dipasangkan dari judul yang mirip, jadi samakan tulisannya. Kalau Goo
 
 ### Kalau Google sedang lambat atau tidak bisa dibuka
 
-Pengunjung melihat salinan isi terakhir. Kalau belum ada salinan, tampil pesan "belum bisa dimuat" dan tombol ke Instagram. Acara contoh tidak pernah tampil setelah `SCRIPT_URL` diisi. Setelah mengubah isi skrip, buat **versi baru** di Kelola deployment.
+Pengunjung melihat salinan isi terakhir. Kalau belum ada salinan, tampil pesan "belum bisa dimuat" dan tombol ke Instagram. Acara contoh tidak pernah tampil setelah `SCRIPT_URL` diisi. Setelah mengubah isi skrip, buat **versi baru** di Kelola deployment; alamatnya tetap sama.
 
 ---
 
@@ -117,6 +127,14 @@ Isi yang dibaca pengunjung tetap langsung dari Spreadsheet, jadi perubahan teks 
 GitHub mematikan jadwal otomatis kalau tidak ada perubahan kode selama 60 hari. Nyalakan lagi di **Actions > Pasang website > Enable workflow**.
 
 Domain sendiri bisa ditambahkan di **Settings > Pages > Custom domain**.
+
+## Serah terima ke pemilik baru
+
+1. **Google:** pasang Spreadsheet sejak awal di akun Google komunitas, supaya data peserta tidak perlu dipindahkan.
+2. **GitHub:** pindahkan repo lewat **Settings > General > Transfer ownership**. Alamat `github.io`-nya ikut berubah mengikuti nama akun baru, jadi lakukan sebelum link disebarkan, atau pakai domain sendiri.
+3. Di akun baru, buka **Settings > Pages**, pastikan **Source** = **GitHub Actions**, lalu jalankan **Actions > Pasang website**.
+4. Kosongkan `pin_panitia`, lalu pilih **Website > Siapkan** supaya PIN lama tidak berlaku.
+5. Hapus akses akun lama dari Spreadsheet, folder "Berkas pendaftar", dan repo.
 
 ## Untuk pengembang
 

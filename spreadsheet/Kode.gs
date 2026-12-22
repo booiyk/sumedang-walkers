@@ -211,7 +211,7 @@ function kabari(s) {
 
 function bacaFormulir(id) {
   const isi = bacaTab('Formulir').filter(r => r.pertanyaan), sendiri = isi.filter(r => kecil(r.acara) === kecil(id)), pernah = {};
-  const JENIS = [[/^nama/, 'nama'], [/whatsapp/, 'wa'], [/telepon/, 'telp'], [/^angka/, 'angka'], [/^centang/, 'centang'], [/turun/, 'daftar'], [/^pilihan/, 'pilihan'], [/^pesanan/, 'pesanan'], [/^unggah/, 'berkas'], [/^(penjelasan|pembayaran)/, '']];
+  const JENIS = [[/^nama/, 'nama'], [/whatsapp/, 'wa'], [/telepon/, 'telp'], [/^angka/, 'angka'], [/^centang/, 'centang'], [/turun/, 'daftar'], [/^pilihan/, 'pilihan'], [/^pesanan/, 'pesanan'], [/^unggah/, 'berkas'], [/^(penjelasan|pembayaran|langkah)/, '']];
   return (sendiri.length ? sendiri : isi.filter(r => !kecil(r.acara))).map(r => {
     const n = pernah[r.pertanyaan] = (pernah[r.pertanyaan] || 0) + 1, pilihan = String(r.pilihan || '').split(/[|\n]/).map(x => x.trim()).filter(Boolean);
     const cocok = JENIS.find(j => j[0].test(kecil(r.jenis)));

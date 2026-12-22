@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  parseDate, formatDateID, eventStatus, upcomingEvents, driveImage, normalizePhone, splitLines, nextSaturday, seasonYear, parseKoordinat, lokasiAcara, parseDaftar, parseSusunan, estimasi, hariLagi, formatTanggalPanjang, calendarUrl, buildAskLink,
+  parseDate, formatDateID, eventStatus, upcomingEvents, driveImage, normalizePhone, splitLines, nextSaturday, seasonYear, parseKoordinat, lokasiAcara, parseDaftar, parseSusunan, estimasi, hariLagi, formatTanggalPanjang, calendarUrl, buildAskLink, jumlahKolom, namaBarang, acaraUtama,
 } from '../js/data.js';
 
 test('parseDate accepts ISO and Indonesian D/M/Y', () => {
@@ -160,4 +160,23 @@ test('eventStatus: pendaftaran tertutup setelah tutup_daftar, tapi acaranya teta
   assert.equal(eventStatus(e, '2026-12-29'), 'DITUTUP');
   assert.equal(eventStatus(e, '2027-01-03'), 'SELESAI');
   assert.equal(upcomingEvents([e], '2026-12-29').length, 1);
+});
+
+test('jumlahKolom: tidak ada kotak yang sendirian di baris terakhir', () => {
+  assert.equal(jumlahKolom(9, [4, 5, 3]), 3);
+  assert.equal(jumlahKolom(10, [4, 5, 3]), 5);
+  assert.equal(jumlahKolom(8, [4, 5, 3]), 4);
+  assert.equal(jumlahKolom(7, [4, 5, 3]), 4);
+});
+
+test('namaBarang: label pendek untuk pesanan', () => {
+  assert.equal(namaBarang('Size jersey official event (khusus yang pesan)'), 'Jersey');
+  assert.equal(namaBarang('Topi rimba (opsional)'), 'Topi rimba');
+});
+
+test('acaraUtama: acara asli terdekat didahulukan dari contoh', () => {
+  const a = { id: 'a', contoh: 'ya' }, b = { id: 'b' };
+  assert.equal(acaraUtama([a, b]), b);
+  assert.equal(acaraUtama([a]), a);
+  assert.equal(acaraUtama([]), undefined);
 });

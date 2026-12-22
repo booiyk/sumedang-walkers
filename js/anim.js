@@ -209,7 +209,7 @@ export function homeScroll(montage) {
   if (!ok() || reduced) return;
 
   // Pembuka: foto saling membuka; berhenti begitu tertutup bagian berikutnya.
-  const scene = $('#hero-scene'), statement = $('.statement');
+  const scene = $('#hero-scene'), statement = $$('main > :not(.hero)').find(e => !e.hidden);
   let covered = false;
   whenPast(statement, 'top top', on => { covered = on; $('.hero').style.visibility = on ? 'hidden' : ''; });
   let lastScroll = 0; // foto tidak diganti selagi digulir, supaya gulirnya ringan
@@ -234,19 +234,22 @@ export function homeScroll(montage) {
   // Pita: berjalan sendiri, dan ikut terdorong saat digulir.
   drive('.marquee__shift', [{ transform: 'translateX(0)' }, { transform: 'translateX(-46vw)' }], $('.marquee'));
 
+  // Acara terdekat: judul naik, fotonya terbuka dari kiri, sekali saja.
+  riseLetters('.utama h3');
+  const foto = $('.utama__foto');
+  if (foto) {
+    const o = { scrollTrigger: { trigger: foto, start: 'top 90%' } };
+    gsap.fromTo(foto, { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 1.2, clearProps: 'clipPath', ease: 'expo.inOut', ...o });
+    gsap.from($('img', foto), { scale: 1.3, duration: 1.8, clearProps: 'transform', ease: OUT, ...o });
+  }
+  riseIn('.utama__kapan > *, .utama .fakta li, .utama .btn-row > *');
+
   // Daftar acara: datang renggang, lalu merapat saat digulir. Baris di tengah layar menyala putih.
   const rows = $$('.stack li'), stack = $('.stack');
-  drive(rows, i => [{ transform: `translateY(${i * 46 + 30}px)` }, { transform: 'none' }], stack, ['cover 0%', 'cover 40%'], ['top bottom', 'top 35%']);
+  drive(rows, i => [{ transform: `translateY(${i * 22 + 20}px)` }, { transform: 'none' }], stack, ['cover 0%', 'cover 40%'], ['top bottom', 'top 35%']);
   rows.forEach(li => {
     const o = { scrollTrigger: { trigger: li, start: 'top 96%' }, ease: OUT };
-    gsap.from($$('.line > span', li), { yPercent: 110, duration: 1.1, stagger: .09, clearProps: 'transform', ...o });
-    gsap.from($$('.meta', li), { opacity: 0, duration: .9, delay: .25, ...o });
-    // Di HP foto acara terbuka dari kiri, sekali saja.
-    const foto = light && $('.foto', li);
-    if (foto) {
-      gsap.fromTo(foto, { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 1.1, delay: .12, clearProps: 'clipPath', scrollTrigger: { trigger: foto, start: 'top 92%' }, ease: 'expo.inOut' });
-      gsap.from($('img', foto), { scale: 1.35, duration: 1.7, delay: .12, clearProps: 'transform', scrollTrigger: { trigger: foto, start: 'top 92%' }, ease: OUT });
-    }
+    gsap.from($$('.display, .meta', li), { opacity: 0, x: -24, duration: .9, stagger: .1, clearProps: 'transform,opacity', ...o });
   });
   if (light) rows.forEach(li => {
     const a = $('a', li);

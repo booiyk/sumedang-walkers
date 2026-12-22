@@ -53,7 +53,8 @@ kunci_nilai('Tampilan', [
     ('angka', lokal('angka'), 'Angka besar di bawah cerita, paling banyak 4. Satu per baris: angka: keterangan.'),
     ('pengurus', '', 'Satu orang per baris: Nama: peran. Kosong = tidak tampil.'),
     ('teks_berjalan', 'Stride for health\nWalk for fun\nNever stop', 'Tulisan pada pita yang berjalan, satu per baris.'),
-    ('judul_acara', 'Acara berikutnya', 'Judul daftar acara.'),
+    ('judul_terdekat', 'Acara terdekat', 'Judul di atas acara yang paling dekat. Acaranya dipilih otomatis dari tanggalnya.'),
+    ('judul_acara', 'Acara berikutnya', 'Judul daftar acara lainnya.'),
     ('judul_dokumentasi', 'Dokumentasi', 'Judul galeri foto.'),
     ('judul_tanya', 'Baru\nikutan?', 'Judul bagian tanya jawab.'),
     ('judul_sabtu', 'Setiap\nSabtu', 'Judul bagian jalan Sabtu.'),
@@ -116,7 +117,8 @@ JENIS = [('Nama', 'Nama peserta. Dipakai sebagai nama di tab Peserta, jadi sebai
          ('Pilihan', 'Pilih satu. Isi kolom pilihan, satu per baris.'), ('Daftar turun', 'Pilih satu dari daftar yang panjang.'), ('Centang', 'Boleh pilih lebih dari satu. Dengan satu pilihan saja, menjadi kotak persetujuan.'),
          ('Pesanan', 'Peserta mengisi jumlah untuk tiap pilihan, mis. ukuran jersey. Kolom harga = harga satu barang, otomatis masuk ke total.'),
          ('Unggah berkas', 'Foto atau PDF, mis. bukti transfer. Tersimpan di Google Drive, link-nya masuk ke tab Peserta.'),
-         ('Penjelasan', 'Bukan pertanyaan. Judul dari kolom pertanyaan, poin-poinnya dari kolom pilihan, mis. pernyataan peserta.'), ('Pembayaran', 'Bukan pertanyaan. Menampilkan total otomatis dan langkah bayar dari kolom pilihan.')]
+         ('Penjelasan', 'Bukan pertanyaan. Judul dari kolom pertanyaan, poin-poinnya dari kolom pilihan, mis. pernyataan peserta.'), ('Pembayaran', 'Bukan pertanyaan. Menampilkan total otomatis dan langkah bayar dari kolom pilihan.'),
+         ('Langkah', 'Bukan pertanyaan. Membagi formulir: semua baris di bawahnya masuk ke langkah ini, mis. Data diri. Tanpa baris ini, formulir tampil sekaligus.')]
 KF = ['acara', 'pertanyaan', 'jenis', 'wajib', 'pilihan', 'harga', 'keterangan', 'foto', 'syarat', 'sampai']
 w = tab('Formulir', KF, [[br(x.get(k)) for k in KF] for x in d['f']], [28, 56, 18, 9, 50, 13, 40, 34, 22, 14], range(1, 11), 120)
 pilihan(w, 'A2:A300', "Acara!$A$2:$A$200"); pilihan(w, 'C2:C300', f"Petunjuk!$A$JENIS"); pilihan(w, 'D2:D300', '"ya,tidak"')

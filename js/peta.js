@@ -247,7 +247,7 @@ export async function buatPeta(el, { lokasi, titik = [], tenang }) {
   function muatRute() { // pandangan yang memuat seluruh rute
     let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
     garis.forEach(([x, y]) => { a = Math.min(a, x); c = Math.max(c, x); b = Math.min(b, y); d = Math.max(d, y); });
-    const [atas, bawah, kiri] = [48, 38, 30];
+    const [atas, bawah, kiri] = [76, 38, 30]; // atas: setinggi pin start (55px) ditambah sela
     const skala = kanan => Math.max((c - a) / (w - kiri - kanan), (d - b) / (h - atas - bawah));
     // Di HP, titik kumpul di ujung kanan atas bisa tertutup tombol zoom: beri ruang di kanan.
     const pojok = kumpul[0] > c - 50 * skala(34) && kumpul[1] < b + 110 * skala(34);

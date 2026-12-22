@@ -3,7 +3,7 @@ import { SCRIPT_URL } from './config.js';
 import {
   driveImage, eventStatus, parseDate, formatDateID, todayJakarta, splitLines, formatRupiah,
   lokasiAcara, parseDaftar, parseSusunan, estimasi, hariLagi, formatTanggalPanjang, calendarUrl, buildAskLink,
-  isYa, linkDaftar, normalizePhone, acaraSabtu,
+  isYa, jumlahKolom, namaBarang, linkDaftar, normalizePhone, acaraSabtu,
 } from './data.js';
 import { bacaFormulir } from './formulir.js';
 import { formHtml, setupForm, cekHtml, setupCek } from './form.js';
@@ -61,7 +61,7 @@ function render(ev, settings, source, formulir) {
     ['Perkiraan waktu jalan', est && `±${est.waktu}`],
     ['Batas waktu', esc(ev.batas_waktu)],
     ['Biaya', esc(ev.biaya)],
-    ...soal.filter(q => q.jenis === 'pesanan' && q.harga).map(q => [esc(q.judul), formatRupiah(q.harga)]),
+    ...soal.filter(q => q.jenis === 'pesanan' && q.harga).map(q => [esc(namaBarang(q.judul)), formatRupiah(q.harga)]),
     ['Kuota', esc(ev.kuota)],
     ['Finish', esc(ev.titik_finish)],
     ['Daftar paling lambat', st === 'BUKA' && ev.tutup_daftar && esc(formatTanggalPanjang(parseDate(ev.tutup_daftar) || ev.tutup_daftar))],
@@ -108,6 +108,7 @@ function render(ev, settings, source, formulir) {
     <p class="ev-status" data-s="${st}">${bisaDaftar && !tujuan ? 'Pendaftaran belum aktif' : STATUS_TEXT[st]}<span>${sisaTeks}</span></p>
     <section class="ev-copy">
       ${ev.ajakan ? `<h2>${esc(ev.ajakan)}</h2>` : ''}
+      <div>
       ${ev.deskripsi ? `<p>${esc(ev.deskripsi)}</p>` : ''}
       <div class="btn-row">
         ${ajakan ? `<a class="pill pill--solid" href="${esc(tautan) || '#daftar'}"${keluar}>${rutin ? 'Cara ikut' : esc(settings.tombol_daftar || 'Daftar sekarang')}</a>` : ''}
@@ -115,19 +116,22 @@ function render(ev, settings, source, formulir) {
         <button class="pill" type="button" id="bagikan">Bagikan</button>
         ${poster ? '<button class="pill" type="button" id="lihat-poster">Lihat poster</button>' : ''}
       </div>
+      </div>
     </section>
-    <div class="ev-details">${detail.map(([k, v]) => `<div><span class="label">${k}</span><strong>${v}</strong></div>`).join('')}</div>
+    <div class="ev-details" style="--kolom:${jumlahKolom(detail.length, [4, 5, 3])};--kolom-sedang:${jumlahKolom(detail.length, [3, 2])}">${detail.map(([k, v]) => `<div><span class="label">${k}</span><strong>${v}</strong></div>`).join('')}</div>
     ${ev.titik_kumpul || berpeta ? `<section class="peta" id="lokasi">
       <div class="peta__head"><div><h2 class="lead">Titik kumpul</h2><strong>${esc(ev.titik_kumpul)}</strong></div>
         ${rute ? `<a class="pill pill--solid" href="${esc(rute)}" target="_blank" rel="noopener">${lokasi ? 'Arah ke sini' : 'Cari di Google Maps'}</a>` : ''}</div>
       ${berpeta ? `<div class="peta__isi">${petaHtml(ev.titik_kumpul || ev.nama, titik)}</div>` : ''}
       ${semuaTitik.length ? `<a class="peta__gmaps" href="${esc(petunjukRute(semuaTitik))}" target="_blank" rel="noopener">Buka rute lengkap di Google Maps</a>` : ''}
     </section>` : ''}
+    <div class="ev-info">
     ${susunan.length ? `<section class="susunan"><h2 class="lead">Susunan acara</h2>
       <ol>${susunan.map(s => `<li><svg aria-hidden="true"><use href="#jejak"/></svg><b>${esc(s.jam)}</b><span>${esc(s.isi)}</span></li>`).join('')}</ol></section>` : ''}
     ${daftar.length ? `<section class="bekal">${daftar.map(([j, x, id]) => `<div${id ? ` id="${id}"` : ''}><h2 class="lead">${j}</h2><ul>${x.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>`).join('')}</section>` : ''}
     ${catatan.length || tanya || ig ? `<section class="tanya">${catatan.map(c => `<p>${esc(c)}</p>`).join('')}
       ${tanya || ig ? `<div class="tanya__baris"><strong>Ada yang ingin ditanyakan?</strong><a class="pill" href="${esc(tanya || ig)}" target="_blank" rel="noopener">${tanya ? 'Tanya admin' : 'Tanya di Instagram'}</a></div>` : ''}</section>` : ''}
+    </div>
     <section class="reg field" id="daftar">
       <h2 class="display" data-fit="${innerWidth < 700 ? '.28' : '.14'}">${linesHtml([st === 'BUKA' || rutin ? settings.judul_daftar || 'Ikut jalan' : STATUS_TEXT[st]])}</h2>
       ${form}
@@ -235,6 +239,8 @@ async function main() {
   anim.eventIntro();
   setupBilah(anim.reduced);
   if (peta) setupPeta(peta, anim.reduced);
+  // Datang dari tombol Daftar di beranda: langsung ke formulirnya.
+  if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView();
   anim.openCurtain();
 }
 

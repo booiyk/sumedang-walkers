@@ -73,10 +73,7 @@ const KAOS = { pilihan: 'S | M | L | XL | XXL' };
 const BAYAR_CONTOH = { pilihan: 'Transfer ke rekening yang diberikan panitia | Unggah bukti transfernya di bawah | Kirim pendaftaran' };
 export const fallbackFormulir = [
   // Isi formulir panitia Jalan Panjang.
-  soal(EIGER, 'Pernyataan peserta', 'Penjelasan', '', {
-    keterangan: 'Dengan mengisi formulir ini, saya memahami dan menyetujui bahwa:',
-    pilihan: 'Kegiatan ini merupakan aktivitas fisik ekstrem yang memiliki risiko tinggi, termasuk namun tidak terbatas pada kelelahan ekstrem, dehidrasi, cedera fisik, dan kondisi darurat lainnya. | Saya dalam kondisi kesehatan yang cukup baik untuk mengikuti kegiatan ini, dan bertanggung jawab penuh atas kondisi fisik saya sebelum, selama, dan setelah kegiatan. | Kegiatan ini diselenggarakan dengan konsep self-supported: peserta bertanggung jawab atas kebutuhan pribadi (logistik, nutrisi, perlengkapan, dll), dan panitia tidak menyediakan dukungan penuh seperti event komersial pada umumnya. | Panitia tidak bertanggung jawab atas cedera, kehilangan, atau risiko lain yang terjadi akibat kelalaian peserta, dan hanya berperan sebagai fasilitator kegiatan, bukan penjamin keselamatan individu. | Saya mengikuti kegiatan ini secara sadar, tanpa paksaan dari pihak mana pun, dengan kesiapan mental dan fisik pribadi.',
-  }),
+  soal(EIGER, 'Data diri', 'Langkah'),
   soal(EIGER, 'Nama lengkap sesuai KTP', 'Nama', 'ya'),
   soal(EIGER, 'No WhatsApp', 'Nomor WhatsApp', 'ya'),
   soal(EIGER, 'Usia', 'Angka', 'ya', { syarat: '5-99' }),
@@ -85,11 +82,17 @@ export const fallbackFormulir = [
   soal(EIGER, 'Kontak darurat: nama lengkap', 'Teks singkat', 'ya'),
   soal(EIGER, 'Kontak darurat: nomor WA', 'Nomor telepon', 'ya'),
   soal(EIGER, 'Kontak darurat: hubungan', 'Teks singkat', 'ya', { keterangan: 'Mis. istri, kakak, teman' }),
+  soal(EIGER, 'Kesiapan', 'Langkah'),
+  soal(EIGER, 'Pernyataan peserta', 'Penjelasan', '', {
+    keterangan: 'Dengan mengisi formulir ini, saya memahami dan menyetujui bahwa:',
+    pilihan: 'Kegiatan ini merupakan aktivitas fisik ekstrem yang memiliki risiko tinggi, termasuk namun tidak terbatas pada kelelahan ekstrem, dehidrasi, cedera fisik, dan kondisi darurat lainnya. | Saya dalam kondisi kesehatan yang cukup baik untuk mengikuti kegiatan ini, dan bertanggung jawab penuh atas kondisi fisik saya sebelum, selama, dan setelah kegiatan. | Kegiatan ini diselenggarakan dengan konsep self-supported: peserta bertanggung jawab atas kebutuhan pribadi (logistik, nutrisi, perlengkapan, dll), dan panitia tidak menyediakan dukungan penuh seperti event komersial pada umumnya. | Panitia tidak bertanggung jawab atas cedera, kehilangan, atau risiko lain yang terjadi akibat kelalaian peserta, dan hanya berperan sebagai fasilitator kegiatan, bukan penjamin keselamatan individu. | Saya mengikuti kegiatan ini secara sadar, tanpa paksaan dari pihak mana pun, dengan kesiapan mental dan fisik pribadi.',
+  }),
   soal(EIGER, 'Riwayat penyakit kronis selama 1 tahun terakhir (jika ada)', 'Teks singkat'),
   soal(EIGER, 'Apakah Anda pernah mengikuti aktivitas jalan kaki/lari jarak jauh sebelumnya (dengan jarak minimal 20 KM)?', 'Pilihan', 'ya', { pilihan: 'Pernah | Belum Pernah' }),
   soal(EIGER, 'Apakah Anda memahami bahwa ini adalah event self-supported?', 'Pilihan', 'ya', { pilihan: 'Ya | Belum', syarat: 'Ya' }),
   soal(EIGER, 'Jika diminta berhenti oleh panitia karena kondisi tidak memungkinkan, apakah Anda bersedia?', 'Pilihan', 'ya', { pilihan: 'Ya | Tidak', syarat: 'Ya' }),
   soal(EIGER, 'Saya mengikuti kegiatan ini secara sadar, memahami risiko yang ada, dan siap bertanggung jawab atas diri saya sendiri', 'Pilihan', 'ya', { pilihan: 'Setuju | Tidak', syarat: 'Setuju' }),
+  soal(EIGER, 'Jersey dan pembayaran', 'Langkah'),
   soal(EIGER, 'Size jersey official event (khusus yang pesan)', 'Pesanan', '', { pilihan: 'S | M | L | XL | 2XL | 3XL | 4XL', harga: 'Rp120.000' }),
   soal(EIGER, 'Total transfer', 'Pembayaran', '', { pilihan: 'Transfer ke BJB 0108078715100 a/n Mohamad Agus Taofik | Unggah foto bukti transfernya di bawah | Kirim pendaftaran' }),
   soal(EIGER, 'Upload bukti transfer HTM', 'Unggah berkas', 'ya'),
@@ -134,7 +137,7 @@ export const fallbackSettings = {
   link_grup_wa: 'https://chat.whatsapp.com/EcKV3Hh0KYqCaxmOG18KD3', // dari bio Instagram
   link_instagram: 'https://www.instagram.com/sumedang_walkers',
   tentang: 'Komunitas jalan kaki dari Sumedang. Kami jalan bareng setiap Sabtu pagi, dan sesekali membuat acara jalan yang lebih besar untuk semua orang.',
-  angka: '11,3rb: pengikut Instagram | 52: Sabtu dalam setahun | Rp0: biaya jalan Sabtu',
+  angka: '11,3rb: pengikut Instagram | 52: Sabtu dalam setahun | Gratis: ikut jalan Sabtu',
   pengurus: '',
   sabtu_jam: '06.00',
   sabtu_titik_kumpul: 'Alun-alun Sumedang',

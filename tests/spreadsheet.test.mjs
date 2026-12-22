@@ -10,7 +10,7 @@ const soal = bacaFormulir(fallbackFormulir, ev.id);
 const cari = x => soal.find(q => q.judul.toLowerCase().includes(x)).id;
 const isi = { [cari('nama lengkap sesuai')]: 'Rina', [cari('no whatsapp')]: '081234567890', [cari('usia')]: '27', [cari('kota')]: 'Sumedang', [cari('alamat')]: 'Jl. Contoh 1',
   [cari('darurat: nama')]: 'Budi', [cari('darurat: nomor')]: '081298765432', [cari('darurat: hub')]: 'Kakak', [cari('20 km')]: 'Belum Pernah', [cari('self-supp')]: 'Ya', [cari('berhenti')]: 'Ya', [cari('sadar')]: 'Setuju',
-  [cari('jersey')]: [['L', 2], ['2XL', 1]] };
+  [cari('size jersey')]: [['L', 2], ['2XL', 1]] };
 const BUKTI = soal.find(q => q.jenis === 'berkas').judul;
 const kiriman = (x = {}) => ({ kode: 'SW-ABC23', acara: ev.id, jawaban: susunJawaban(soal, isi), berkas: [[BUKTI, { tipe: 'image/jpeg', isi: Buffer.from('foto').toString('base64') }]], ...x });
 
@@ -207,7 +207,7 @@ test('tanggal terakhir pendaftaran: hari itu masih bisa, besoknya ditolak', () =
 });
 
 test('tanggal terakhir pesan jersey: pesanan ditolak, pendaftaran biasa tetap bisa', () => {
-  const w = dunia({ googleForm: '' }); atur(w, 'jersey', 'sampai', '2026-12-25');
+  const w = dunia({ googleForm: '' }); atur(w, 'size jersey', 'sampai', '2026-12-25');
   w.hari = '2026-12-25'; assert.equal(w.kirim(orang(11)).ok, true);
   w.hari = '2026-12-26';
   assert.match(w.kirim(orang(12)).pesan, /jersey.*ditutup/i);
@@ -260,6 +260,6 @@ test('rekap: peserta, uang, dan jersey per ukuran, ikut berubah saat status diub
 test('rekap: pesanan jersey tetap terhitung setelah pemesanannya ditutup, dan dibuat otomatis saat ada pendaftar', () => {
   const w = dunia({ googleForm: '' }); w.kirim(orang(11));
   assert.ok(w.tab.Rekap.some(r => r[2] === 'L' && r[3] === 2));
-  atur(w, 'jersey', 'sampai', '2026-01-01');
+  atur(w, 'size jersey', 'sampai', '2026-01-01');
   assert.ok(w.rekap().some(r => r[2] === 'L' && r[3] === 2));
 });

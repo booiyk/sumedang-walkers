@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bacaFormulir, periksaJawaban, hitungTotal, susunJawaban, rincian, cekBerkas } from '../js/formulir.js';
+import { bacaFormulir, periksaJawaban, hitungTotal, susunJawaban, rincian, cekBerkas, bagiLangkah, isiSisa } from '../js/formulir.js';
 import { fallbackEvents, fallbackFormulir } from '../js/fallback.js';
 
 const baris = [
@@ -78,4 +78,25 @@ test('pertanyaan dengan batas tanggal hilang setelah lewat', () => {
   const r = [{ pertanyaan: 'Nama', jenis: 'Nama' }, { pertanyaan: 'Jersey', jenis: 'Pesanan', pilihan: 'S', sampai: '25/12/2026' }];
   assert.equal(bacaFormulir(r, 'x', '2026-12-25')[1].sampai, '2026-12-25');
   assert.deepEqual(bacaFormulir(r, 'x', '2026-12-26').map(q => q.judul), ['Nama']);
+});
+
+test('jenis Langkah membagi formulir, pertanyaannya tetap utuh', () => {
+  const s = bacaFormulir([{ pertanyaan: 'Data diri', jenis: 'Langkah' }, { pertanyaan: 'Nama', jenis: 'Nama', wajib: 'ya' }, { pertanyaan: 'Bayar', jenis: 'Langkah' }, { pertanyaan: 'Bukti', jenis: 'Unggah berkas' }], 'x');
+  assert.deepEqual(bagiLangkah(s).map(l => [l.judul, l.soal.map(q => q.judul)]), [['Data diri', ['Nama']], ['Bayar', ['Bukti']]]);
+  assert.deepEqual(Object.keys(periksaJawaban(s, {})), [s[1].id], 'baris Langkah tidak perlu diisi');
+});
+
+test('bagiLangkah: tanpa Langkah jadi satu, yang kosong dilewati, pertanyaan sebelum Langkah pertama tetap ada', () => {
+  const buat = r => bagiLangkah(bacaFormulir(r, 'x')).map(l => l.soal.length);
+  assert.deepEqual(buat([{ pertanyaan: 'Nama', jenis: 'Nama' }]), [1]);
+  assert.deepEqual(buat([{ pertanyaan: 'Nama', jenis: 'Nama' }, { pertanyaan: 'A', jenis: 'Langkah' }, { pertanyaan: 'B', jenis: 'Langkah' }, { pertanyaan: 'Kota', jenis: 'Teks singkat' }]), [1, 1]);
+});
+
+test('formulir Eiger: tiga langkah', () => {
+  assert.deepEqual(bagiLangkah(bacaFormulir(fallbackFormulir, 'jalan-panjang-eiger-2027')).map(l => l.judul), ['Data diri', 'Kesiapan', 'Jersey dan pembayaran']);
+});
+
+test('isiSisa: isian yang sendirian di barisnya dilebarkan', () => {
+  assert.deepEqual(isiSisa([false, false, false, true, false]), [false, false, true, true, true]);
+  assert.deepEqual(isiSisa([false, false]), [false, false]);
 });

@@ -46,6 +46,7 @@ Penjelasan tiap kolom dan jenis pertanyaan ada di tab **Petunjuk**. Perubahan ta
 - Urutan baris di tab Formulir = urutan di website. Tambah, hapus, atau pindahkan baris sesukanya.
 - Kolom `acara` diisi id acaranya. Baris yang kolom `acara`-nya kosong dipakai semua acara yang tidak punya baris sendiri.
 - Kolom `syarat` membatasi jawaban: `Setuju` untuk Pilihan, atau `17-60` untuk Angka. Untuk Jalan Panjang, usia diisi `5-99` sebagai batas wajar saja; ganti dengan batas usia panitia.
+- Jenis **Langkah** membagi formulir menjadi beberapa langkah. Semua baris di bawahnya masuk ke langkah itu.
 - Kolom `sampai` = tanggal terakhir pertanyaan itu dipakai, mis. batas pesan jersey. Setelah itu hilang dari formulir.
 - Jenis **Pesanan** menghitung total otomatis: `biaya` acara + jumlah × `harga`.
 - Jenis **Unggah berkas** menerima foto atau PDF sampai 5 MB. Foto besar dikecilkan otomatis. Berkasnya masuk ke folder "Berkas pendaftar" di Google Drive pemilik skrip.

@@ -44,6 +44,15 @@ export function upcomingEvents(evs, today) {
     .sort((a, b) => parseDate(a.tanggal).localeCompare(parseDate(b.tanggal)));
 }
 
+// Acara yang ditampilkan paling besar di beranda: yang terdekat, dan bukan contoh kalau ada yang asli.
+export const acaraUtama = up => up.find(e => !isYa(e.contoh)) || up[0];
+
+// Jumlah kolom supaya baris terakhir terisi penuh, atau sisanya paling sedikit. Urutan pilihan = yang lebih disukai.
+export const jumlahKolom = (n, pilihan) => pilihan.reduce((a, b) => ((b - n % b) % b < (a - n % a) % a ? b : a));
+
+// "Size jersey official event (khusus yang pesan)" terlalu panjang untuk kotak detail.
+export const namaBarang = judul => (/jersey/i.test(judul) ? 'Jersey' : /kaos/i.test(judul) ? 'Kaos' : judul.replace(/\s*\(.*\)\s*$/, ''));
+
 export function driveImage(url, w = 1600) {
   const u = (url ?? '').trim();
   if (!u) return '';

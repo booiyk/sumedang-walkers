@@ -4,10 +4,10 @@ import { parseDaftar, parseDate, todayJakarta, normalizePhone, formatRupiah } fr
 
 const JENIS = [
   [/^nama/, 'nama'], [/whatsapp/, 'wa'], [/telepon/, 'telp'], [/panjang/, 'paragraf'], [/^angka/, 'angka'], [/^email/, 'email'], [/^tanggal/, 'tanggal'],
-  [/^centang/, 'centang'], [/turun/, 'daftar'], [/^pilihan/, 'pilihan'], [/^pesanan/, 'pesanan'], [/^unggah/, 'berkas'], [/^penjelasan/, 'penjelasan'], [/^pembayaran/, 'pembayaran'],
+  [/^centang/, 'centang'], [/turun/, 'daftar'], [/^pilihan/, 'pilihan'], [/^pesanan/, 'pesanan'], [/^unggah/, 'berkas'], [/^penjelasan/, 'penjelasan'], [/^pembayaran/, 'pembayaran'], [/^langkah/, 'langkah'],
 ];
 const BERPILIHAN = ['centang', 'daftar', 'pilihan', 'pesanan'];
-const TANPA_ISIAN = ['penjelasan', 'pembayaran'];
+const TANPA_ISIAN = ['penjelasan', 'pembayaran', 'langkah'];
 const kecil = s => String(s ?? '').trim().toLowerCase();
 const angka = s => Number(String(s ?? '').replace(/\D/g, ''));
 
@@ -26,6 +26,24 @@ export function bacaFormulir(rows, id, hari = todayJakarta()) {
     if (BERPILIHAN.includes(jenis) && !pilihan.length) jenis = 'teks';
     return { id: `q${i}`, sampai: parseDate(r.sampai) || '', judul: n > 1 ? `${judul} (${n})` : judul, jenis, wajib: /^(ya|y|wajib)$/.test(kecil(r.wajib)), pilihan, harga: angka(r.harga), syarat: String(r.syarat ?? '').trim(), bantuan: String(r.keterangan ?? '').trim(), foto: String(r.foto ?? '').trim() };
   }).filter(q => !q.sampai || q.sampai >= hari);
+}
+
+// Baris berjenis Langkah membagi formulir menjadi beberapa halaman kecil. Tanpa baris itu, semuanya di satu halaman.
+export function bagiLangkah(soal) {
+  const bagian = [{ judul: '', soal: [] }];
+  for (const q of soal) if (q.jenis === 'langkah') bagian.push({ judul: q.judul, soal: [] }); else bagian.at(-1).soal.push(q);
+  return bagian.filter(b => b.soal.length);
+}
+
+// Dua kolom di layar lebar: isian yang sendirian di barisnya dilebarkan. true = selebar formulir.
+export function isiSisa(lebar) {
+  const hasil = [...lebar];
+  let kiri = -1; // isian di kolom kiri yang belum punya pasangan
+  lebar.forEach((l, i) => {
+    if (l) { if (kiri >= 0) hasil[kiri] = true; kiri = -1; } else kiri = kiri >= 0 ? -1 : i;
+  });
+  if (kiri >= 0) hasil[kiri] = true;
+  return hasil;
 }
 
 export const rincian = pesanan => (pesanan || []).map(([p, n]) => `${p} ×${n}`).join(', ');

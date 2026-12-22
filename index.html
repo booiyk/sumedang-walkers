@@ -68,8 +68,8 @@
       <div class="menu__links">
         <a href="index.html#top"><span>Beranda</span></a>
         <a href="index.html#acara"><span>Acara</span></a>
-        <a href="index.html#dokumentasi"><span>Dokumentasi</span></a>
         <a href="index.html#rutin"><span>Jalan Sabtu</span></a>
+        <a href="index.html#dokumentasi"><span>Dokumentasi</span></a>
         <a href="index.html#tanya-jawab"><span>Tanya jawab</span></a>
         <a href="index.html#gabung"><span>Gabung</span></a>
       </div>
@@ -88,17 +88,13 @@
       <div class="hero__shade" aria-hidden="true"></div>
       <h1 class="display hero__title" id="hero-title" data-fit=".235">Sumedang Walkers</h1>
       <div class="hero__bottom">
+        <div class="btn-row">
+          <a class="pill pill--putih" id="hero-daftar" href="#acara">Lihat acara</a>
+          <a class="pill pill--garis" id="hero-sabtu" href="#rutin">Ikut jalan Sabtu</a>
+        </div>
         <p data-teks="teks_pembuka">Every Saturday morning.<br>Never stop!</p>
         <span class="season"></span>
       </div>
-    </section>
-
-    <section class="statement field">
-      <div class="trail" data-trail="1"></div>
-      <h2 class="display" data-fit=".2" data-judul="judul_tentang" data-lines="Berjalan.|Berdampak.">Berjalan. Berdampak.</h2>
-      <p class="fill" id="tentang">Komunitas jalan kaki dari Sumedang. Kami jalan bareng setiap Sabtu pagi, dan sesekali membuat acara jalan yang lebih besar untuk semua orang.</p>
-      <ul class="angka" id="angka"></ul>
-      <div class="pengurus" id="pengurus" hidden></div>
     </section>
 
     <div class="marquee" aria-hidden="true"><div class="marquee__shift"><div class="marquee__loop display">
@@ -109,9 +105,40 @@
     </div></div></div>
 
     <section class="events" id="acara">
-      <h2 class="lead" data-teks="judul_acara">Acara berikutnya</h2>
+      <h2 class="lead" id="judul-terdekat" data-teks="judul_terdekat" hidden>Acara terdekat</h2>
+      <article class="utama" id="utama" hidden></article>
+      <h2 class="lead" id="judul-acara" data-teks="judul_acara">Acara berikutnya</h2>
       <ul class="stack" id="event-stack"><li class="empty-note">Jadwal acara terbaru ada di <a href="https://www.instagram.com/sumedang_walkers">Instagram kami</a>.</li></ul>
       <div class="peek" id="peek" aria-hidden="true"><img alt=""></div>
+    </section>
+
+    <section class="sabtu" id="rutin">
+      <h2 class="display" data-fit=".25" data-wide data-judul="judul_sabtu" data-lines="Setiap|Sabtu">Setiap Sabtu</h2>
+      <p class="sabtu__libur" id="sabtu-libur" hidden></p>
+      <div class="count" id="count" role="timer" aria-label="Hitung mundur ke jalan Sabtu berikutnya">
+        <div><b class="display" data-c="d">0</b><span>hari</span></div>
+        <div><b class="display" data-c="h">00</b><span>jam</span></div>
+        <div><b class="display" data-c="m">00</b><span>menit</span></div>
+        <div><b class="display" data-c="s">00</b><span>detik</span></div>
+      </div>
+      <div class="sabtu__bawah">
+      <p class="sabtu__info"><strong><span id="sabtu-jam">06.00</span> WIB, <span id="sabtu-titik">Alun-alun Sumedang</span>.</strong> <span data-teks="teks_sabtu">Gratis dan terbuka untuk semua. Datang saja, kenalan, lalu jalan bareng.</span></p>
+      <div>
+      <ul class="fakta" id="sabtu-fakta"></ul>
+      <div class="btn-row">
+        <a class="pill pill--ink" data-link="grup" href="https://www.instagram.com/sumedang_walkers" target="_blank" rel="noopener">Ikut Sabtu ini</a>
+        <a class="pill pill--line" id="sabtu-rute" href="acara.html?id=jalan-sabtu">Lihat rute</a>
+      </div>
+      </div>
+      </div>
+    </section>
+
+    <section class="statement field">
+      <div class="trail" data-trail="1"></div>
+      <h2 class="display" data-fit=".2" data-judul="judul_tentang" data-lines="Berjalan.|Berdampak.">Berjalan. Berdampak.</h2>
+      <p class="fill" id="tentang">Komunitas jalan kaki dari Sumedang. Kami jalan bareng setiap Sabtu pagi, dan sesekali membuat acara jalan yang lebih besar untuk semua orang.</p>
+      <ul class="angka" id="angka"></ul>
+      <div class="pengurus" id="pengurus" hidden></div>
     </section>
 
     <section class="gallery" id="dokumentasi">
@@ -125,23 +152,6 @@
     <section class="tj" id="tanya-jawab">
       <h2 class="display" data-fit=".2" data-wide data-judul="judul_tanya" data-lines="Baru|ikutan?">Baru ikutan?</h2>
       <div class="tj__isi" id="tj"></div>
-    </section>
-
-    <section class="sabtu" id="rutin">
-      <h2 class="display" data-fit=".25" data-wide data-judul="judul_sabtu" data-lines="Setiap|Sabtu">Setiap Sabtu</h2>
-      <p class="sabtu__libur" id="sabtu-libur" hidden></p>
-      <div class="count" id="count" role="timer" aria-label="Hitung mundur ke jalan Sabtu berikutnya">
-        <div><b class="display" data-c="d">0</b><span>hari</span></div>
-        <div><b class="display" data-c="h">00</b><span>jam</span></div>
-        <div><b class="display" data-c="m">00</b><span>menit</span></div>
-        <div><b class="display" data-c="s">00</b><span>detik</span></div>
-      </div>
-      <p class="sabtu__info"><strong><span id="sabtu-jam">06.00</span> WIB, <span id="sabtu-titik">Alun-alun Sumedang</span>.</strong> <span data-teks="teks_sabtu">Gratis dan terbuka untuk semua. Datang saja, kenalan, lalu jalan bareng.</span></p>
-      <ul class="fakta" id="sabtu-fakta"></ul>
-      <div class="btn-row">
-        <a class="pill pill--ink" data-link="grup" href="https://www.instagram.com/sumedang_walkers" target="_blank" rel="noopener">Ikut Sabtu ini</a>
-        <a class="pill pill--line" id="sabtu-rute" href="acara.html?id=jalan-sabtu">Lihat rute</a>
-      </div>
     </section>
 
     <section class="join field" id="gabung">

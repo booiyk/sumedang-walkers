@@ -1,5 +1,5 @@
 import { loadAll } from './store.js';
-import { driveImage, upcomingEvents, todayJakarta, formatDateID, formatTanggalPanjang, splitLines, sabtuBerikutnya, parseLibur, parseAngka, parseDaftar, estimasi, seasonYear } from './data.js';
+import { driveImage, upcomingEvents, acaraUtama, eventStatus, hariLagi, isYa, todayJakarta, formatDateID, formatTanggalPanjang, splitLines, sabtuBerikutnya, parseLibur, parseAngka, parseDaftar, estimasi, seasonYear } from './data.js';
 import { $, $$, esc, safeUrl, eventHref, renderMenu, setupMenu, runLoader, setupSteps, buangKalauRusak, terapkanTampilan } from './ui.js';
 import { setupFit, linesHtml, maxChars } from './fit.js';
 import { createMontage, loadImg } from './montage.js';
@@ -44,16 +44,39 @@ function renderTanya(tanya) {
   });
 }
 
+// Acara terdekat: paling besar, dengan sisa hari dan tombol daftar.
+function renderUtama(ev) {
+  const kotak = $('#utama'), tombol = $('#hero-daftar');
+  kotak.hidden = $('#judul-terdekat').hidden = !ev;
+  if (!ev) { tombol.remove(); return; }
+  const buka = eventStatus(ev, todayJakarta()) === 'BUKA', sisa = hariLagi(ev.tanggal, todayJakarta());
+  const kapan = isYa(ev.contoh) ? 'Contoh, bukan jadwal resmi' : sisa === 0 ? 'Hari ini!' : sisa === 1 ? 'Besok' : `${sisa} hari lagi`;
+  const link = eventHref(ev), foto = photoSrc(ev.foto, 1400), ke = buka ? `${link}#daftar` : link;
+  if (tombol) { tombol.href = ke; tombol.textContent = buka ? 'Daftar acara terdekat' : 'Lihat acara terdekat'; }
+  kotak.innerHTML = `
+    <h3 class="display" aria-label="${esc(ev.nama)}" data-fit="${innerWidth < 700 ? '.2' : '.12'}">${linesHtml(splitLines(ev.nama, maxChars()))}</h3>
+    <div class="utama__isi">
+      ${foto ? `<a class="utama__foto bw" href="${link}" tabindex="-1" aria-hidden="true"><img ${terbuka ? 'src' : 'data-src'}="${esc(foto)}" alt="" decoding="async"></a>` : ''}
+      <div class="utama__info">
+        <p class="utama__kapan"><b>${esc(kapan)}</b><span>${esc(formatTanggalPanjang(ev.tanggal))}${ev.jam ? `, ${esc(ev.jam)} WIB` : ''}</span></p>
+        <ul class="fakta">${[['Jarak', ev.jarak], ['Biaya', ev.biaya], ['Titik kumpul', ev.titik_kumpul]].filter(([, v]) => v).map(([k, v]) => `<li><span>${k}</span><b>${esc(v)}</b></li>`).join('')}</ul>
+        <div class="btn-row">${buka ? `<a class="pill pill--solid" href="${ke}">Daftar sekarang</a>` : ''}<a class="pill" href="${link}">Lihat detail</a></div>
+      </div>
+    </div>`;
+  const f = $('.utama__foto', kotak);
+  if (f) buangKalauRusak($('img', f), f);
+}
+
 function renderEvents(events, source) {
-  const up = upcomingEvents(events, todayJakarta());
+  const semua = upcomingEvents(events, todayJakarta()), utama = acaraUtama(semua), up = semua.filter(e => e !== utama);
+  renderUtama(utama);
+  $('#judul-acara').hidden = $('#event-stack').hidden = !!utama && !up.length;
   $('#event-stack').innerHTML = up.length
     ? up.map(ev => `<li><a href="${eventHref(ev)}" data-foto="${esc(photoSrc(ev.foto, 600))}" aria-label="${esc(ev.nama)}">
-        <span class="display" data-fit="${innerWidth < 700 ? '.168' : '.085'}">${linesHtml(splitLines(ev.nama, maxChars()))}</span>
-        ${ev.foto ? `<span class="foto"><img ${terbuka ? 'src' : 'data-src'}="${esc(photoSrc(ev.foto, 800))}" alt="" loading="lazy" decoding="async"></span>` : ''}
-        <span class="meta"><b>${esc(formatDateID(ev.tanggal))}</b><span>${esc(ev.titik_kumpul || '')}${ev.contoh ? ' (contoh)' : ev.status?.toLowerCase() === 'penuh' ? ' (penuh)' : ''}</span><b>${esc(ev.jarak || '')}</b></span></a></li>`).join('')
+        <span class="display">${esc(ev.nama)}</span>
+        <span class="meta"><b>${esc(formatDateID(ev.tanggal))}</b><span>${esc([isYa(ev.contoh) ? 'Contoh' : ev.status?.toLowerCase() === 'penuh' ? 'Penuh' : '', ev.titik_kumpul].filter(Boolean).join(' · '))}</span><b>${esc(ev.jarak || '')}</b></span></a></li>`).join('')
     : source === 'gagal' ? '<li class="empty-note">Jadwal belum bisa dimuat. Coba muat ulang halaman ini, atau lihat Instagram kami.</li>'
       : '<li class="empty-note">Belum ada acara besar terjadwal. Sampai jumpa di jalan Sabtu pagi!</li>';
-  $$('#event-stack .foto').forEach(f => buangKalauRusak($('img', f), f));
 }
 
 function startCountdown(jam, libur, flip) {
@@ -77,7 +100,7 @@ const tanggalPendek = iso => formatTanggalPanjang(iso).replace(/ \d{4}$/, '');
 function renderRutin(s) {
   const jam = s.sabtu_jam || '06.00', b = sabtuBerikutnya(jam, s.sabtu_libur);
   const libur = parseLibur(s.sabtu_libur) === true;
-  if (libur) { $('.sabtu__info').remove(); $('#sabtu-fakta').remove(); $('#sabtu-rute').remove(); $('#rutin .btn-row a').textContent = 'Pantau di grup WhatsApp'; }
+  if (libur) { $('.sabtu__info').remove(); $('#sabtu-fakta').remove(); $('#hero-sabtu').remove(); $('#sabtu-rute').remove(); $('#rutin .btn-row a').textContent = 'Pantau di grup WhatsApp'; }
   else $('#sabtu-jam').textContent = jam;
   if (!libur) $('#sabtu-titik').textContent = s.sabtu_titik_kumpul || '';
   // Pemberitahuan libur, dan catatan bebas dari admin.

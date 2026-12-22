@@ -1,7 +1,7 @@
 // Menggambar dan menjalankan formulir pendaftaran dari baris-baris tab Formulir.
 import { $, $$, esc, safeUrl } from './ui.js';
 import { driveImage, formatRupiah, formatTanggalPanjang, normalizePhone, buildWaLink, kodeDaftar } from './data.js';
-import { adaIsian, periksaJawaban, hitungTotal, susunJawaban, barisJawaban, cekBerkas } from './formulir.js';
+import { adaIsian, bagiLangkah, isiSisa, periksaJawaban, hitungTotal, susunJawaban, barisJawaban, cekBerkas } from './formulir.js';
 import { siapkanBerkas, kirim } from './kirim.js';
 import { simpanDraf, ambilDraf, hapusDraf } from './draf.js';
 
@@ -42,12 +42,14 @@ function satuSoal(q, total) {
 }
 
 export function formHtml(ev, soal, { tujuan, tombol, dihapus }) {
-  const total = hitungTotal(ev.biaya, soal, {});
+  const total = hitungTotal(ev.biaya, soal, {}), langkah = bagiLangkah(soal), banyak = langkah.length > 1;
   return `<form class="form" id="reg-form" novalidate>
     <p class="belum lebar" id="draf" hidden><b>Isianmu yang tadi masih ada.</b>${soal.some(q => q.jenis === 'berkas') ? ' Berkasnya perlu dipilih lagi.' : ''} <button type="button">Kosongkan</button></p>
     ${tujuan ? '' : `<p class="belum lebar"><b>Belum aktif.</b> Form ini belum disambungkan ke Spreadsheet panitia, jadi pendaftaran dari sini belum terkirim.${total ? ' Jangan transfer dulu.' : ''}</p>`}
-    ${soal.map(q => satuSoal(q, total || 'Gratis')).join('')}
-    <button class="pill pill--ink lebar" type="submit">${esc(tombol)}</button>
+    ${banyak ? `<ol class="tangga lebar" tabindex="-1">${langkah.map((l, i) => `<li><b>${i + 1}</b><span>${esc(l.judul || 'Mulai')}</span></li>`).join('')}</ol>` : ''}
+    ${langkah.map((l, i) => `<div class="tahap lebar"${i ? ' hidden' : ''}>${l.soal.map(q => satuSoal(q, total || 'Gratis')).join('')}</div>`).join('')}
+    <div class="maju lebar">${banyak ? '<button class="pill pill--line" type="button" data-kembali hidden>Kembali</button><button class="pill pill--ink" type="button" data-lanjut>Lanjut</button>' : ''}
+      <button class="pill pill--ink" type="submit"${banyak ? ' hidden' : ''}>${esc(tombol)}</button></div>
     <p class="privasi lebar">Data${soal.some(q => q.jenis === 'berkas') ? ' dan berkas' : ''} hanya dilihat panitia Sumedang Walkers dan hanya dipakai untuk acara ini.${dihapus ? ` Data dihapus ${esc(dihapus.replace(/\.$/, ''))}.` : ''} Isian yang belum terkirim disimpan di perangkat ini supaya tidak hilang.${String(ev.ketentuan ?? '').trim() ? ' Dengan mendaftar, kamu menyetujui <a href="#ketentuan">ketentuan acara</a>.' : ''}</p>
     <div id="reg-notice" class="lebar" role="status" hidden></div>
   </form>`;
@@ -112,11 +114,43 @@ export function setupForm(ev, soal, { tujuan, admin }) {
     $$('input, textarea, select', f).forEach(i => (pesan ? i.setAttribute('aria-invalid', 'true') : i.removeAttribute('aria-invalid')));
   };
 
-  let terakhir = '', kode = '';
+  let terakhir = '', kode = '', kini = 0;
+
+  // Formulir bertahap: satu langkah tampil, sisanya menunggu.
+  const tahap = $$('.tahap', form), langkah = bagiLangkah(soal), anak = $$('.tangga li', form);
+  tahap.forEach(t => { const isi = [...t.children]; isiSisa(isi.map(x => x.classList.contains('lebar'))).forEach((l, i) => isi[i].classList.toggle('lebar', l)); });
+  const tampil = (n, pindah = true) => {
+    kini = Math.min(Math.max(n, 0), tahap.length - 1);
+    tahap.forEach((t, i) => { t.hidden = i !== kini; });
+    if (!anak.length) return;
+    anak.forEach((li, i) => { li.classList.toggle('lewat', i < kini); if (i === kini) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current'); });
+    $('[data-kembali]', form).hidden = !kini;
+    $('[data-lanjut]', form).hidden = kini === tahap.length - 1;
+    $('[type=submit]', form).hidden = kini < tahap.length - 1;
+    if (!pindah) return;
+    const tangga = $('.tangga', form);
+    tangga.focus({ preventScroll: true });
+    tangga.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  };
+  // Menandai yang salah dan membawa peserta ke isian salah yang pertama. true = semuanya benar.
+  const periksa = daftar => {
+    const salah = periksaJawaban(soal, baca());
+    daftar.forEach(q => tandai(q.id, salah[q.id]));
+    const pertama = daftar.find(q => salah[q.id]);
+    if (!pertama) return true;
+    const di = langkah.findIndex(l => l.soal.includes(pertama));
+    if (di !== kini) tampil(di, false);
+    $('input, textarea, select', $(`[data-f="${pertama.id}"]`, form)).focus();
+    return false;
+  };
+  const lanjut = () => { if (periksa(langkah[kini].soal.filter(adaIsian))) { tampil(kini + 1); simpan(); } };
+  $('[data-lanjut]', form)?.addEventListener('click', lanjut);
+  $('[data-kembali]', form)?.addEventListener('click', () => { tampil(kini - 1); simpan(); });
+
   // Peserta sering pindah ke aplikasi bank untuk transfer, dan HP bisa memuat ulang halamannya. Isiannya disimpan supaya tidak hilang.
   const simpan = () => {
     const data = baca(), isi = Object.fromEntries(isian.filter(q => q.jenis !== 'berkas' && data[q.id].length).map(q => [q.judul, data[q.id]]));
-    if (Object.keys(isi).length) simpanDraf(localStorage, ev.id, { isian: isi, terakhir, kode }); else hapusDraf(localStorage, ev.id);
+    if (Object.keys(isi).length) simpanDraf(localStorage, ev.id, { isian: isi, terakhir, kode, langkah: kini }); else hapusDraf(localStorage, ev.id);
   };
   const pulihkan = () => {
     const d = ambilDraf(localStorage, ev.id), kotak = $('#draf');
@@ -129,6 +163,7 @@ export function setupForm(ev, soal, { tujuan, admin }) {
       else if (q.jenis === 'pilihan' || q.jenis === 'centang') $$(`[name="${q.id}"]`, form).forEach(i => { i.checked = [].concat(v).includes(i.value); });
       else form.elements[q.id].value = v;
     }
+    tampil(d.langkah || 0, false);
     kotak.hidden = false;
     $('button', kotak).addEventListener('click', () => {
       form.reset();
@@ -137,6 +172,7 @@ export function setupForm(ev, soal, { tujuan, admin }) {
       $$('[data-berkas]', form).forEach(i => i.dispatchEvent(new Event('change')));
       isian.forEach(q => tandai(q.id));
       hitung();
+      tampil(0, false);
       kotak.hidden = true;
       $('input, textarea, select', form)?.focus();
     });
@@ -159,6 +195,7 @@ export function setupForm(ev, soal, { tujuan, admin }) {
     const f = e.target.closest('.f.invalid');
     if (f) tandai(f.dataset.f, periksaJawaban(soal, baca())[f.dataset.f]);
   });
+  tampil(0, false);
   pulihkan();
   hitung(); // browser bisa mengisi ulang jumlahnya saat halaman dimuat kembali
 
@@ -183,10 +220,9 @@ export function setupForm(ev, soal, { tujuan, admin }) {
 
   form.addEventListener('submit', async e => {
     e.preventDefault();
-    const data = baca(), salah = periksaJawaban(soal, data);
-    isian.forEach(q => tandai(q.id, salah[q.id]));
-    const pertama = isian.find(q => salah[q.id]);
-    if (pertama) { $('input, textarea, select', $(`[data-f="${pertama.id}"]`, form)).focus(); return; }
+    if (kini < tahap.length - 1) { lanjut(); return; } // Enter di langkah awal
+    if (!periksa(isian)) return;
+    const data = baca();
     if (!tujuan) { kabari('<strong>Isian sudah lengkap, tapi belum dikirim.</strong> Form ini belum disambungkan ke Spreadsheet panitia.'); return; }
 
     // Kirim ulang isian yang sama memakai kode yang sama, jadi tidak tercatat dua kali.

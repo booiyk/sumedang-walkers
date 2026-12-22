@@ -79,7 +79,7 @@ export const fallbackFormulir = [
   }),
   soal(EIGER, 'Nama lengkap sesuai KTP', 'Nama', 'ya'),
   soal(EIGER, 'No WhatsApp', 'Nomor WhatsApp', 'ya'),
-  soal(EIGER, 'Usia', 'Angka', 'ya'),
+  soal(EIGER, 'Usia', 'Angka', 'ya', { syarat: '5-99' }),
   soal(EIGER, 'Kota/Kabupaten', 'Teks singkat', 'ya'),
   soal(EIGER, 'Alamat tinggal lengkap', 'Teks panjang', 'ya'),
   soal(EIGER, 'Kontak darurat: nama lengkap', 'Teks singkat', 'ya'),
@@ -87,9 +87,9 @@ export const fallbackFormulir = [
   soal(EIGER, 'Kontak darurat: hubungan', 'Teks singkat', 'ya', { keterangan: 'Mis. istri, kakak, teman' }),
   soal(EIGER, 'Riwayat penyakit kronis selama 1 tahun terakhir (jika ada)', 'Teks singkat'),
   soal(EIGER, 'Apakah Anda pernah mengikuti aktivitas jalan kaki/lari jarak jauh sebelumnya (dengan jarak minimal 20 KM)?', 'Pilihan', 'ya', { pilihan: 'Pernah | Belum Pernah' }),
-  soal(EIGER, 'Apakah Anda memahami bahwa ini adalah event self-supported?', 'Pilihan', 'ya', { pilihan: 'Ya | Belum' }),
-  soal(EIGER, 'Jika diminta berhenti oleh panitia karena kondisi tidak memungkinkan, apakah Anda bersedia?', 'Pilihan', 'ya', { pilihan: 'Ya | Tidak' }),
-  soal(EIGER, 'Saya mengikuti kegiatan ini secara sadar, memahami risiko yang ada, dan siap bertanggung jawab atas diri saya sendiri', 'Pilihan', 'ya', { pilihan: 'Setuju | Tidak' }),
+  soal(EIGER, 'Apakah Anda memahami bahwa ini adalah event self-supported?', 'Pilihan', 'ya', { pilihan: 'Ya | Belum', syarat: 'Ya' }),
+  soal(EIGER, 'Jika diminta berhenti oleh panitia karena kondisi tidak memungkinkan, apakah Anda bersedia?', 'Pilihan', 'ya', { pilihan: 'Ya | Tidak', syarat: 'Ya' }),
+  soal(EIGER, 'Saya mengikuti kegiatan ini secara sadar, memahami risiko yang ada, dan siap bertanggung jawab atas diri saya sendiri', 'Pilihan', 'ya', { pilihan: 'Setuju | Tidak', syarat: 'Setuju' }),
   soal(EIGER, 'Size jersey official event (khusus yang pesan)', 'Pesanan', '', { pilihan: 'S | M | L | XL | 2XL | 3XL | 4XL', harga: 'Rp120.000' }),
   soal(EIGER, 'Total transfer', 'Pembayaran', '', { pilihan: 'Transfer ke BJB 0108078715100 a/n Mohamad Agus Taofik | Unggah foto bukti transfernya di bawah | Kirim pendaftaran' }),
   soal(EIGER, 'Upload bukti transfer HTM', 'Unggah berkas', 'ya'),
@@ -116,7 +116,7 @@ export const fallbackFormulir = [
 ];
 
 // Foto demo dari Unsplash (lihat assets/demo/SUMBER.md), bukan foto kegiatan asli.
-export const fallbackGallery = ['fajar', 'menyeberang', 'sahabat', 'siluet', 'gang', 'jalan-pagi', 'rangkul', 'pendaki'].map((n, i) => ({
+export const fallbackGallery = ['sahabat', 'gang', 'pendaki', 'rangkul', 'bertiga', 'siluet', 'jalan-panjang', 'menyeberang'].map((n, i) => ({
   foto: `assets/demo/${n}.webp`, keterangan: 'Foto demo (Unsplash)', acara: '', urutan: String(i + 1),
 }));
 

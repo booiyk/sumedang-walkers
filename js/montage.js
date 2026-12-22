@@ -17,9 +17,11 @@ function grade(img, crop, w, h) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   const g = c.getContext('2d');
+  // Foto tegak di layar lebar hanya terlihat separuh: pertahankan bagian atas, tempat orangnya biasanya berada.
+  const y = w > h && img.naturalHeight > img.naturalWidth ? .16 : crop.y;
   const s = Math.max(w / img.naturalWidth, h / img.naturalHeight) * crop.z;
   const iw = img.naturalWidth * s, ih = img.naturalHeight * s;
-  g.drawImage(img, (w - iw) * crop.x, (h - ih) * crop.y, iw, ih);
+  g.drawImage(img, (w - iw) * crop.x, (h - ih) * y, iw, ih);
   const paint = (op, color) => { g.globalCompositeOperation = op; g.fillStyle = color; g.fillRect(0, 0, w, h); };
   paint('saturation', '#808080');            // hitam-putih
   g.globalCompositeOperation = 'multiply';   // pekatkan bayangan

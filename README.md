@@ -44,11 +44,19 @@ Penjelasan tiap kolom dan jenis pertanyaan ada di tab **Petunjuk**. Perubahan ta
 
 - Urutan baris di tab Formulir = urutan di website. Tambah, hapus, atau pindahkan baris sesukanya.
 - Kolom `acara` diisi id acaranya. Baris yang kolom `acara`-nya kosong dipakai semua acara yang tidak punya baris sendiri.
+- Kolom `syarat` membatasi jawaban: `Setuju` untuk Pilihan, atau `17-60` untuk Angka. Untuk Jalan Panjang, usia diisi `5-99` sebagai batas wajar saja; ganti dengan batas usia panitia.
 - Jenis **Pesanan** menghitung total otomatis: `biaya` acara + jumlah × `harga`.
 - Jenis **Unggah berkas** menerima foto atau PDF sampai 5 MB. Foto besar dikecilkan otomatis. Berkasnya masuk ke folder "Berkas pendaftar" di Google Drive pemilik skrip.
 - Tulisan di kolom `pertanyaan` menjadi judul kolom di tab Peserta. Kalau diubah setelah ada pendaftar, jawaban berikutnya masuk ke kolom baru.
 
-### 4. Menyalin pendaftaran ke Google Form panitia (boleh dilewati)
+### 4. Kuota, pendaftar ganda, spam, dan pemberitahuan
+
+- **Kuota**: angka di kolom `kuota` membatasi pendaftaran. Begitu tercapai, website menampilkan "Kuota penuh". Ubah `status_bayar` menjadi `Ditolak` untuk mengosongkan tempatnya. Kolom `id_acara` di tab Peserta dipakai untuk menghitung, jadi jangan diubah.
+- **Pendaftar ganda**: nama dan nomor WhatsApp yang sama hanya diterima sekali per acara. Satu nomor boleh mendaftarkan sampai 5 orang.
+- **Spam**: paling banyak 40 pendaftaran per 5 menit. Angkanya bisa diubah di bagian atas `Kode.gs`.
+- **Email**: isi `email_panitia` di tab Pengaturan. Isinya nama, nomor WhatsApp, kode, dan total; data lain hanya ada di Spreadsheet. Google membatasi jumlah email per hari; kalau habis, pendaftaran tetap tercatat.
+
+### 5. Menyalin pendaftaran ke Google Form panitia (boleh dilewati)
 
 1. Isi kolom `google_form` di tab Acara dengan **link edit** Google Form. Pemilik skrip harus pemilik atau editor formulir itu.
 2. Di Google Form, matikan **Wajib diisi** pada pertanyaan unggah berkas. Google tidak mengizinkan skrip mengisinya, jadi selama masih wajib, salinannya ditolak.

@@ -23,7 +23,7 @@ export function bacaFormulir(rows, id) {
     const pilihan = parseDaftar(r.pilihan);
     let jenis = JENIS.find(([p]) => p.test(kecil(r.jenis)))?.[1] || 'teks';
     if (BERPILIHAN.includes(jenis) && !pilihan.length) jenis = 'teks';
-    return { id: `q${i}`, judul: n > 1 ? `${judul} (${n})` : judul, jenis, wajib: /^(ya|y|wajib)$/.test(kecil(r.wajib)), pilihan, harga: angka(r.harga), bantuan: String(r.keterangan ?? '').trim(), foto: String(r.foto ?? '').trim() };
+    return { id: `q${i}`, judul: n > 1 ? `${judul} (${n})` : judul, jenis, wajib: /^(ya|y|wajib)$/.test(kecil(r.wajib)), pilihan, harga: angka(r.harga), syarat: String(r.syarat ?? '').trim(), bantuan: String(r.keterangan ?? '').trim(), foto: String(r.foto ?? '').trim() };
   });
 }
 
@@ -40,6 +40,19 @@ export function cekBerkas(file) {
   return !foto && file.size > 5e6 ? 'PDF paling besar 5 MB.' : '';
 }
 
+// Kolom syarat: jawaban yang diterima untuk Pilihan (satu per baris), atau rentang seperti 17-60 untuk Angka.
+function salahSyarat(q, v) {
+  if (!q.syarat) return '';
+  if (q.jenis === 'angka') {
+    const m = q.syarat.match(/^(\d*)\s*[-–]\s*(\d*)$/);
+    if (!m || ((m[1] === '' || +v >= +m[1]) && (m[2] === '' || +v <= +m[2]))) return '';
+    return m[1] && m[2] ? `Harus ${m[1]} sampai ${m[2]}.` : m[1] ? `Paling sedikit ${m[1]}.` : `Paling banyak ${m[2]}.`;
+  }
+  const boleh = q.syarat.split(/[|\n]/).map(x => x.trim()).filter(Boolean);
+  if (!['pilihan', 'daftar'].includes(q.jenis) || boleh.some(b => kecil(b) === kecil(v))) return '';
+  return `Untuk ikut acara ini, jawabannya harus ${boleh.map(b => `"${q.pilihan.find(p => kecil(p) === kecil(b)) || b}"`).join(' atau ')}.`;
+}
+
 const kosong = v => (Array.isArray(v) ? !v.length : typeof v === 'string' ? !v.trim() : !v);
 
 export function periksaJawaban(soal, data) {
@@ -51,9 +64,10 @@ export function periksaJawaban(soal, data) {
     } else if (q.jenis === 'wa' || q.jenis === 'telp') {
       if (!normalizePhone(v)) e[q.id] = 'Nomornya belum benar (contoh: 0812 3456 7890).';
       else if (q !== peserta && peserta && normalizePhone(v) === normalizePhone(data[peserta.id])) e[q.id] = 'Pakai nomor yang berbeda dari nomormu.';
-    } else if (q.jenis === 'angka') { if (!/^\d{1,9}$/.test(v.trim())) e[q.id] = 'Isi dengan angka saja.'; }
+    } else if (q.jenis === 'angka') { const s = /^\d{1,9}$/.test(v.trim()) ? salahSyarat(q, v.trim()) : 'Isi dengan angka saja.'; if (s) e[q.id] = s; }
     else if (q.jenis === 'email') { if (!/^\S+@\S+\.\S+$/.test(v.trim())) e[q.id] = 'Alamat emailnya belum benar.'; }
     else if (q.jenis === 'berkas') { const s = cekBerkas(v); if (s) e[q.id] = s; }
+    else if (salahSyarat(q, v)) e[q.id] = salahSyarat(q, v);
   }
   return e;
 }

@@ -64,3 +64,12 @@ test('formulir Jalan Panjang memuat semua pertanyaan panitia', () => {
   assert.deepEqual(s.find(q => q.jenis === 'pesanan').pilihan, ['S', 'M', 'L', 'XL', '2XL', '3XL', '4XL']);
   for (const e of fallbackEvents) assert.ok(bacaFormulir(fallbackFormulir, e.id).some(q => q.jenis === 'wa'), e.id);
 });
+
+test('syarat: jawaban yang diterima untuk pilihan, rentang untuk angka', () => {
+  const s = bacaFormulir([{ pertanyaan: 'Setuju?', jenis: 'Pilihan', wajib: 'ya', pilihan: 'Ya | Tidak', syarat: 'ya' }, { pertanyaan: 'Usia', jenis: 'Angka', syarat: '17 - 60' }, { pertanyaan: 'Tinggi', jenis: 'Angka', syarat: '100-' }], 'x');
+  assert.deepEqual(periksaJawaban(s, { q0: 'Ya', q1: '17', q2: '300' }), {});
+  const e = periksaJawaban(s, { q0: 'Tidak', q1: '61', q2: '99' });
+  assert.match(e.q0, /harus "Ya"/);
+  assert.match(e.q1, /17 sampai 60/);
+  assert.match(e.q2, /paling sedikit 100/i);
+});

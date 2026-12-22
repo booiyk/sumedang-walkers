@@ -103,7 +103,7 @@ function render(ev, settings, source, formulir) {
     </section>
     ${foto ? `<figure class="ev-photo bw"><div class="ev-zoom"><img src="${esc(foto)}" alt="${esc(ev.nama)}"${posisi ? ` style="object-position: ${posisi} 50%"` : ''}></div></figure>` : ''}
     <div class="display ev-date" data-fit="${innerWidth < 700 ? '.17' : '.1'}">${linesHtml([rutin ? 'Setiap Sabtu' : formatDateID(ev.tanggal)])}</div>
-    <p class="ev-status" data-s="${st}">${STATUS_TEXT[st]}<span>${sisaTeks}</span></p>
+    <p class="ev-status" data-s="${st}">${bisaDaftar && !tujuan ? 'Pendaftaran belum aktif' : STATUS_TEXT[st]}<span>${sisaTeks}</span></p>
     <section class="ev-copy">
       ${ev.ajakan ? `<h2>${esc(ev.ajakan)}</h2>` : ''}
       ${ev.deskripsi ? `<p>${esc(ev.deskripsi)}</p>` : ''}

@@ -42,8 +42,8 @@ function satuSoal(q, total) {
 export function formHtml(ev, soal, { tujuan, tombol }) {
   const total = hitungTotal(ev.biaya, soal, {});
   return `<form class="form" id="reg-form" novalidate>
-    ${soal.map(q => satuSoal(q, total || 'Gratis')).join('')}
     ${tujuan ? '' : `<p class="belum lebar"><b>Belum aktif.</b> Form ini belum disambungkan ke Spreadsheet panitia, jadi pendaftaran dari sini belum terkirim.${total ? ' Jangan transfer dulu.' : ''}</p>`}
+    ${soal.map(q => satuSoal(q, total || 'Gratis')).join('')}
     <button class="pill pill--ink lebar" type="submit">${esc(tombol)}</button>
     <p class="privasi lebar">Data${soal.some(q => q.jenis === 'berkas') ? ' dan berkas' : ''} dikirim ke panitia Sumedang Walkers, hanya untuk pendaftaran acara ini.</p>
     <div id="reg-notice" class="lebar" role="status" hidden></div>

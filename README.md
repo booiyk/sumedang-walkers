@@ -89,15 +89,21 @@ Pengunjung melihat salinan isi terakhir. Kalau belum ada salinan, tampil pesan "
 - `assets/img/og.jpg`: gambar pratinjau saat link dibagikan di WA/IG (1200×630).
 - `js/fallback.js`: **data sementara**, hanya dipakai selama `SCRIPT_URL` masih kosong. Jalan Panjang with Eiger berasal dari poster dan formulir panitia; acara lain ditandai contoh.
 
-## Online-kan di Netlify (gratis)
+## Website di GitHub Pages (gratis)
 
-Sebelum mengunggah, jalankan `npm run halaman` di folder ini (perlu Node 18+). Perintah itu membaca Spreadsheet, lalu membuat halaman tiap acara, peta situs, gambar pratinjau link, dan salinan isi website (`js/salinan.js`) supaya halaman cepat tampil walaupun Google sedang lambat.
+**Sekali saja:** di GitHub buka **Settings > Pages**, lalu pada **Source** pilih **GitHub Actions**. Setelah itu buka tab **Actions > Pasang website > Run workflow**. Alamat websitenya muncul di hasil pemasangan itu.
 
-1. Buka app.netlify.com → daftar/masuk.
-2. **Add new site → Deploy manually**, lalu seret folder `sumedang-walkers` ini ke halaman itu.
-3. Website online di alamat `nama-acak.netlify.app` (bisa diganti di Site settings). Domain sendiri bisa ditambahkan di **Domain management**.
+Setelah itu website dipasang ulang sendiri:
 
-Kalau situsnya disambungkan ke GitHub, `npm run halaman` dijalankan Netlify sendiri setiap kali dipasang ulang.
+- setiap kali kode di `main` berubah;
+- setiap 3 jam, supaya acara baru di Spreadsheet mendapat halaman sendiri dan pratinjau link yang benar di WhatsApp;
+- kapan saja lewat **Run workflow**, mis. kalau link acara baru mau dibagikan sekarang juga.
+
+Isi yang dibaca pengunjung tetap langsung dari Spreadsheet, jadi perubahan teks tidak perlu menunggu 3 jam. Kalau Spreadsheet sedang tidak terbaca, pemasangan dibatalkan dan website yang lama tetap tampil.
+
+GitHub mematikan jadwal otomatis kalau tidak ada perubahan kode selama 60 hari. Nyalakan lagi di **Actions > Pasang website > Enable workflow**.
+
+Domain sendiri bisa ditambahkan di **Settings > Pages > Custom domain**.
 
 ## Untuk pengembang
 

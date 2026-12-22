@@ -1,0 +1,55 @@
+# Memasang website ke GitHub Pages: saat kode berubah, tiap 3 jam, atau lewat tombol Run workflow.
+name: Pasang website
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  pasang:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.pasang.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Hanya saat kode berubah, supaya jadwal berkala tidak bergantung pada tes.
+      - name: Tes
+        if: github.event_name == 'push'
+        run: npm test
+
+      # Gagal di sini berarti Settings > Pages > Source belum dipilih "GitHub Actions".
+      - name: Baca alamat website
+        id: pages
+        uses: actions/configure-pages@v6
+
+      - name: Buat halaman acara dari Spreadsheet
+        run: npm run halaman
+        env:
+          URL: ${{ steps.pages.outputs.base_url }}
+
+      # Hanya berkas website. Tes, skrip Spreadsheet, dan catatan tidak ikut.
+      - name: Kumpulkan berkas website
+        run: |
+          mkdir _site
+          cp -r *.html robots.txt sitemap.xml assets css js vendor _site/
+
+      - uses: actions/upload-pages-artifact@v5
+
+      - name: Pasang
+        id: pasang
+        uses: actions/deploy-pages@v5

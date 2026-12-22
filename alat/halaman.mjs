@@ -1,5 +1,5 @@
 // Membuat satu halaman untuk tiap acara (acara-<id>.html), supaya link yang dibagikan di WhatsApp
-// menampilkan nama dan tanggal acaranya. Jalankan: npm run halaman. Netlify menjalankannya sendiri tiap kali situs dipasang.
+// menampilkan nama dan tanggal acaranya. Jalankan: npm run halaman. GitHub menjalankannya sendiri (.github/workflows/pasang.yml).
 import { readFileSync, writeFileSync, existsSync, unlinkSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { SITE_URL, SCRIPT_URL } from '../js/config.js';
@@ -76,11 +76,22 @@ export const isiSalinan = d => `// Dibuat oleh alat/halaman.mjs. Jangan diubah d
 export const SALINAN = ${JSON.stringify(d)};
 `;
 
+// Google kadang tersendat sebentar: coba tiga kali sebelum menyerah.
+async function bacaSheet() {
+  for (let ke = 1; ; ke++) {
+    try { return await ambilIsi(); } catch (e) {
+      if (ke === 3) throw e;
+      await new Promise(r => setTimeout(r, Number(process.env.JEDA_MS) || 5000));
+    }
+  }
+}
+
 async function jalankan() {
   const akar = new URL('../', import.meta.url), di = f => fileURLToPath(new URL(f, akar));
   const situs = (SITE_URL || process.env.URL || '').replace(/\/+$/, '');
   let mentah;
-  try { if (SCRIPT_URL) mentah = await ambilIsi(); } catch (e) { console.warn(`Spreadsheet tidak terbaca (${e.message}); halaman acara dibiarkan seperti semula.`); return; }
+  // Berhenti dengan galat, supaya website yang sudah tampil tidak tertimpa isi lama.
+  try { if (SCRIPT_URL) mentah = await bacaSheet(); } catch (e) { console.error(`Spreadsheet tidak terbaca (${e.message}); tidak ada yang diubah.`); process.exitCode = 1; return; }
   const { events, settings, source } = mentah ? { ...rapikan(mentah), source: 'sheet' } : await loadAll();
   if (mentah) writeFileSync(di('js/salinan.js'), isiSalinan(mentah));
   const pola = readFileSync(di('acara.html'), 'utf8'), contoh = ev => source === 'contoh' && (ev.contoh || ev.id === 'jalan-sabtu');

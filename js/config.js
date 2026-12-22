@@ -3,7 +3,7 @@
 // Selama kosong, website memakai data contoh di js/fallback.js dan formulirnya belum mengirim apa pun.
 export const SCRIPT_URL = '';
 
-// Alamat website setelah online, mis. 'https://sumedangwalkers.netlify.app' (tanpa garis miring di akhir).
+// Boleh dibiarkan kosong: di GitHub Pages alamatnya terisi sendiri. Isi hanya kalau memasang di tempat lain (tanpa garis miring di akhir).
 // Dipakai alat/halaman.mjs untuk gambar pratinjau saat link dibagikan di WhatsApp dan Instagram.
 export const SITE_URL = '';
 

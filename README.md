@@ -59,7 +59,7 @@ Acara yang tanggalnya sudah lewat otomatis hilang dari daftar. Perubahan di Shee
 | `link_instagram` | Link Instagram |
 | `sabtu_jam`, `sabtu_titik_kumpul`, `sabtu_link_maps` | Info jalan rutin Sabtu pagi |
 | `judul_pembuka` | Judul besar di layar pembuka |
-| `foto_pembuka` | 1–3 link foto Drive, dipisah koma |
+| `foto_pembuka` | 1–6 link foto Drive, dipisah koma. Foto berganti cepat dan otomatis diwarnai hitam-oranye; pilih foto yang gelap-terangnya jelas dan ada orangnya |
 
 ### 5. Cara kerja pendaftaran
 
@@ -85,5 +85,6 @@ Pengunjung mengisi form → tekan **Daftar via WhatsApp** → WhatsApp terbuka d
 - Tanpa proses build. Jalankan lokal: `python3 -m http.server` lalu buka `http://localhost:8000` (harus lewat server, bukan klik ganda file, karena memakai ES modules).
 - Tes logika: `npm test` (Node 18+).
 - Animasi: GSAP 3.15 + ScrollTrigger + Lenis 1.3 (di `vendor/`). Pengunjung dengan pengaturan "kurangi gerakan" mendapat versi tanpa animasi besar.
+- `js/fit.js` membuat judul selebar layar, `js/montage.js` mewarnai dan mengganti foto pembuka, `js/anim.js` berisi semua animasi.
 - Suhu di halaman acara dari Open-Meteo (gratis, tanpa kunci); kalau gagal, kolom suhu disembunyikan.
 - Font: Archivo (variable) dan Inter, disimpan lokal di `assets/fonts/` (lisensi OFL).

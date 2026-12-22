@@ -117,3 +117,42 @@ export function buildWaLink(admin, ev, data) {
   if ((data.catatan || '').trim()) lines.push(`Catatan: ${data.catatan.trim()}`);
   return `https://wa.me/${normalizePhone(admin) || ''}?text=${encodeURIComponent(lines.join('\n'))}`;
 }
+
+// Bagi nama acara jadi beberapa baris yang panjangnya seimbang (untuk huruf selebar layar).
+export function splitLines(name, maxChars) {
+  const words = String(name ?? '').trim().split(/\s+/);
+  const total = words.join(' ').length;
+  const count = Math.min(words.length, Math.ceil(total / maxChars));
+  if (count <= 1) return [words.join(' ')];
+  let best = null;
+  const walk = (start, left, lines) => {
+    if (left === 1) {
+      const all = [...lines, words.slice(start).join(' ')];
+      const longest = Math.max(...all.map(l => l.length));
+      if (!best || longest < best.longest) best = { longest, all };
+      return;
+    }
+    for (let i = start + 1; i <= words.length - left + 1; i++) walk(i, left - 1, [...lines, words.slice(start, i).join(' ')]);
+  };
+  walk(0, count, []);
+  return best.all;
+}
+
+const WIB = 7 * 3600e3;
+
+// Waktu jalan Sabtu berikutnya (WIB). `jam` mis. "06.00"; null kalau tidak terbaca.
+export function nextSaturday(jam, now = new Date()) {
+  const m = String(jam ?? '').match(/(\d{1,2})[.:](\d{2})/);
+  if (!m) return null;
+  const local = new Date(now.getTime() + WIB);
+  const days = (6 - local.getUTCDay() + 7) % 7;
+  let t = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() + days, +m[1], +m[2]) - WIB;
+  if (t <= now.getTime()) t += 7 * 86400e3;
+  return new Date(t);
+}
+
+// Tahun yang ditampilkan di pembuka dan footer.
+export function seasonYear(now = new Date()) {
+  const local = new Date(now.getTime() + WIB);
+  return local.getUTCFullYear() + (local.getUTCMonth() === 11 ? 1 : 0);
+}

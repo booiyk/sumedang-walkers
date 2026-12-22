@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   parseCSV, rowsToObjects, parseSettings, parseDate, formatDateID,
   eventStatus, upcomingEvents, driveImage, normalizePhone,
-  validateRegistration, buildWaLink,
+  validateRegistration, buildWaLink, splitLines, nextSaturday, seasonYear,
 } from '../js/data.js';
 
 test('parseCSV handles quotes, commas and newlines in cells', () => {
@@ -105,4 +105,28 @@ test('buildWaLink encodes a readable message to normalized admin', () => {
   assert.match(text, /No WA: 6281333334444/);
   assert.match(text, /Ukuran kaos: M/);
   assert.doesNotMatch(text, /Catatan/);
+});
+
+test('splitLines membagi nama jadi baris seimbang', () => {
+  assert.deepEqual(splitLines('Extreme Walk', 14), ['Extreme Walk']);
+  assert.deepEqual(splitLines('Sumedang Night Walk Fest', 14), ['Sumedang Night', 'Walk Fest']);
+  assert.deepEqual(splitLines('Sumedang Night Walk Fest', 30), ['Sumedang Night Walk Fest']);
+  assert.deepEqual(splitLines('Superpanjangsekalinamanya', 14), ['Superpanjangsekalinamanya']);
+  assert.deepEqual(splitLines('', 14), ['']);
+});
+
+test('nextSaturday memakai waktu WIB', () => {
+  // Selasa 22 Des 2026 12.00 WIB -> Sabtu 26 Des 06.00 WIB
+  assert.equal(nextSaturday('06.00', new Date('2026-12-22T05:00:00Z')).toISOString(), '2026-12-25T23:00:00.000Z');
+  // Sabtu 05.59 WIB -> hari ini; Sabtu 06.00 WIB -> minggu depan
+  assert.equal(nextSaturday('06.00', new Date('2026-12-25T22:59:00Z')).toISOString(), '2026-12-25T23:00:00.000Z');
+  assert.equal(nextSaturday('06.00', new Date('2026-12-25T23:00:00Z')).toISOString(), '2027-01-01T23:00:00.000Z');
+  // Format jam lain / tidak valid
+  assert.equal(nextSaturday('5:30 WIB', new Date('2026-12-22T05:00:00Z')).toISOString(), '2026-12-25T22:30:00.000Z');
+  assert.equal(nextSaturday('pagi', new Date('2026-12-22T05:00:00Z')), null);
+});
+
+test('seasonYear: Desember sudah dihitung musim tahun depan', () => {
+  assert.equal(seasonYear(new Date('2026-12-22T05:00:00Z')), 2027);
+  assert.equal(seasonYear(new Date('2027-03-01T05:00:00Z')), 2027);
 });

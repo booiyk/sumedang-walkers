@@ -42,6 +42,7 @@ export function setupMenu(onToggle) {
   scrim.className = 'menu__scrim';
   panel.prepend(scrim);
   let isOpen = false;
+  panel.inert = true;
   const set = open => {
     if (open === isOpen) return;
     isOpen = open;
@@ -49,6 +50,8 @@ export function setupMenu(onToggle) {
     btn.setAttribute('aria-expanded', String(open));
     label.textContent = open ? 'Tutup' : 'Menu';
     panel.setAttribute('aria-hidden', String(!open));
+    panel.inert = !open;
+    const main = $('main'); if (main) main.inert = open; // Tab tetap di dalam menu
     document.body.style.overflow = open ? 'hidden' : '';
     if (open) panel.classList.add('show');
     const done = () => { if (!isOpen) panel.classList.remove('show'); };
@@ -57,39 +60,53 @@ export function setupMenu(onToggle) {
   btn.addEventListener('click', () => set(!isOpen));
   scrim.addEventListener('click', () => set(false));
   panel.addEventListener('click', e => { if (e.target.closest('a')) set(false); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen) { set(false); btn.focus(); } });
 }
 
-// Loader: jalan sampai `ready` selesai (min 900ms, maks 2.5 detik).
+// Satu jejak kaki. x,y dalam %, sudut derajat, kiri/kanan bergantian.
+export const printHtml = ({ x, y, r, left }) =>
+  `<svg class="print" style="left:${x}%;top:${y}%;transform:translate(-50%,-50%) rotate(${r}deg)${left ? ' scaleX(-1)' : ''}"><use href="#jejak"/></svg>`;
+
+// Loader: kaki melangkah naik melintasi layar sampai `ready` selesai (min 1,1 detik, maks 3 detik).
 export function runLoader(ready) {
   const loader = $('#loader');
-  const fill = $('.loader__fill', loader);
+  if (document.documentElement.classList.contains('from-wipe')) return ready.catch(() => {}).then(() => null);
   const pct = $('.loader__pct', loader);
+  const N = 9;
+  $('.loader__walk', loader).innerHTML = Array.from({ length: N }, (_, i) => {
+    const t = i / (N - 1), left = i % 2 === 0;
+    return printHtml({ x: 34 + t * 34 + (left ? -7 : 7), y: 72 - t * 62, r: 20, left });
+  }).join('');
+  const prints = $$('.print', loader);
   let p = 0, done = false;
-  const tick = setInterval(() => {
-    const target = done ? 100 : 88;
-    p += (target - p) * 0.12;
-    if (done && p > 99.5) p = 100;
-    fill.style.width = p + '%';
-    pct.textContent = Math.round(p) + '%';
-  }, 30);
-  const min = new Promise(r => setTimeout(r, 900));
-  const max = new Promise(r => setTimeout(r, 2500));
-  return Promise.race([Promise.all([ready, min]), max]).then(() => new Promise(resolve => {
-    done = true;
-    const wait = setInterval(() => {
-      if (p >= 100) { clearInterval(wait); clearInterval(tick); resolve(loader); }
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  return new Promise(resolve => {
+    const tick = setInterval(() => {
+      p = Math.min(p + (done ? 7 : 2.6 * (1 - p / 130)), done ? 100 : 90);
+      pct.textContent = Math.round(p);
+      prints.forEach((el, i) => { el.style.opacity = p >= ((i + 1) / N) * 98 ? 1 : 0; });
+      if (p >= 100) { clearInterval(tick); setTimeout(() => resolve(loader), 120); }
     }, 30);
-  }));
+    Promise.race([Promise.all([ready.catch(() => {}), wait(900)]), wait(3000)]).then(() => { done = true; });
+  });
 }
 
-export function preloadImage(src) {
-  return new Promise(res => {
-    if (!src) return res();
-    const img = new Image();
-    img.onload = img.onerror = () => res();
-    img.src = src;
-  });
+// Penghitung langkah: jarak gulir diubah jadi langkah, berlanjut antar halaman.
+export function setupSteps() {
+  const els = $$('[data-steps]');
+  let px = 0, last = scrollY, shown = -1;
+  try { px = +sessionStorage.getItem('langkah') || 0; } catch { /* penyimpanan diblokir */ }
+  let timer = 0;
+  const draw = () => {
+    timer = 0;
+    const n = Math.floor(px / 6);
+    if (n === shown) return;
+    shown = n;
+    els.forEach(e => { e.textContent = n.toLocaleString('id-ID'); });
+  };
+  addEventListener('scroll', () => { px += Math.min(Math.abs(scrollY - last), 600); last = scrollY; timer ||= setTimeout(draw, 120); }, { passive: true });
+  addEventListener('pagehide', () => { try { sessionStorage.setItem('langkah', Math.round(px)); } catch { /* diblokir */ } });
+  draw();
 }
 
 export async function fetchTemperature() {
@@ -104,31 +121,8 @@ export async function fetchTemperature() {
   } catch { return null; } finally { clearTimeout(t); }
 }
 
-// Bungkus tiap kata dalam span untuk animasi kata per kata.
+// Bungkus tiap kata untuk teks yang terisi mengikuti gulir.
 export function splitWords(el) {
-  if (el.dataset.split) return;
-  el.dataset.split = '1';
-  const walk = node => {
-    [...node.childNodes].forEach(n => {
-      if (n.nodeType === 3) {
-        const frag = document.createDocumentFragment();
-        n.textContent.split(/(\s+)/).forEach(part => {
-          if (!part) return;
-          if (/^\s+$/.test(part)) frag.append(part);
-          else {
-            const w = document.createElement('span'); w.className = 'w';
-            const wi = document.createElement('span'); wi.className = 'wi'; wi.textContent = part;
-            w.append(wi); frag.append(w);
-          }
-        });
-        n.replaceWith(frag);
-      } else if (n.nodeType === 1 && n.tagName !== 'SUP' && n.tagName !== 'BR') walk(n);
-    });
-  };
-  walk(el);
-  // Jaga superscript (mis. "5K") tetap menempel pada kata terakhir.
-  el.querySelectorAll('sup').forEach(sup => {
-    const prev = sup.previousSibling;
-    if (prev && prev.nodeType === 1 && prev.classList.contains('w')) { prev.append(sup); }
-  });
+  el.innerHTML = el.textContent.trim().split(/\s+/).map(w => `<span>${esc(w)}</span>`).join(' ');
+  return $$('span', el);
 }

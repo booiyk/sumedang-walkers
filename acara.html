@@ -11,15 +11,24 @@
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/archivo-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
-  <script>document.documentElement.className = 'js'; document.documentElement.dataset.page = 'event';</script>
+  <script>
+    document.documentElement.className = 'js'; document.documentElement.dataset.page = 'event';
+    // Datang dari halaman lain di situs ini: mulai dari layar oranye, bukan loader.
+    try { if (sessionStorage.getItem('wipe')) document.documentElement.classList.add('from-wipe'); } catch {}
+  </script>
   <script src="vendor/gsap.min.js" defer></script>
   <script src="vendor/ScrollTrigger.min.js" defer></script>
   <script src="vendor/lenis.min.js" defer></script>
   <script type="module" src="js/event.js"></script>
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="jejak" viewBox="0 0 40 100">
+    <path d="M19 2c11 0 18 11 18 27 0 13-5 21-7 31-1 4-4 6-9 6s-8-2-9-6C10 50 3 42 3 29 3 13 9 2 19 2z"/><path d="M12 73h18c1 0 2 1 2 2 0 13-4 23-11 23s-11-10-11-23c0-1 1-2 2-2z"/>
+  </symbol></svg>
+  <div class="wipe" aria-hidden="true"></div>
   <header class="nav">
     <a class="nav__logo" href="index.html" aria-label="Sumedang Walkers — beranda"><img src="assets/img/logo.svg" alt="Sumedang Walkers"></a>
+    <span class="nav__steps" aria-hidden="true"><b data-steps>0</b> langkah</span>
     <button class="pill" id="menu-btn" aria-expanded="false" aria-controls="menu">
       <span id="menu-btn-label">Menu</span><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span>
     </button>
@@ -34,8 +43,8 @@
       <div class="menu__links">
         <a href="index.html#top">Beranda</a>
         <a href="index.html#acara">Acara</a>
-        <a href="index.html#rutin">Jalan Sabtu</a>
         <a href="index.html#dokumentasi">Dokumentasi</a>
+        <a href="index.html#rutin">Jalan Sabtu</a>
         <a href="index.html#gabung">Gabung</a>
       </div>
       <div class="menu__foot">
@@ -45,16 +54,8 @@
       </div>
     </div>
   </nav>
-  <div class="glow" aria-hidden="true"></div>
 
   <main id="event-root" aria-live="polite"></main>
 
-  <footer class="footer">
-    <img class="footer__logo" src="assets/img/logo.svg" alt="Sumedang Walkers">
-    <div class="footer__row">
-      <div><a href="index.html">Beranda</a><a data-link="ig" href="#" target="_blank" rel="noopener">Instagram</a><a data-link="grup" href="#" target="_blank" rel="noopener">WhatsApp</a></div>
-      <span>© Sumedang Walkers · Berjalan. Berdampak.</span>
-    </div>
-  </footer>
 </body>
 </html>

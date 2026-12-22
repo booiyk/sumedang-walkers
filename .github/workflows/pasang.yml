@@ -46,7 +46,7 @@ jobs:
       - name: Kumpulkan berkas website
         run: |
           mkdir _site
-          cp -r *.html robots.txt sitemap.xml assets css js vendor _site/
+          cp -r *.html sw-panitia.js robots.txt sitemap.xml assets css js vendor _site/
 
       - uses: actions/upload-pages-artifact@v5
 

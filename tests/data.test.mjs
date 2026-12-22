@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  parseDate, formatDateID, eventStatus, upcomingEvents, driveImage, normalizePhone, splitLines, nextSaturday, seasonYear, parseKoordinat, lokasiAcara, parseDaftar, parseSusunan, estimasi, hariLagi, formatTanggalPanjang, calendarUrl, buildAskLink, jumlahKolom, namaBarang, acaraUtama, jamJakarta, parseTanya, fotoAcara,
+  parseDate, formatDateID, eventStatus, upcomingEvents, driveImage, normalizePhone, splitLines, nextSaturday, tahunIni, parseKoordinat, lokasiAcara, parseDaftar, parseSusunan, estimasi, hariLagi, formatTanggalPanjang, calendarUrl, buildAskLink, jumlahKolom, namaBarang, acaraUtama, jamJakarta, parseTanya, fotoAcara,
 } from '../js/data.js';
 
 test('parseDate accepts ISO and Indonesian D/M/Y', () => {
@@ -80,9 +80,9 @@ test('nextSaturday memakai waktu WIB', () => {
   assert.equal(nextSaturday('pagi', new Date('2026-12-22T05:00:00Z')), null);
 });
 
-test('seasonYear: Desember sudah dihitung musim tahun depan', () => {
-  assert.equal(seasonYear(new Date('2026-12-22T05:00:00Z')), 2027);
-  assert.equal(seasonYear(new Date('2027-03-01T05:00:00Z')), 2027);
+test('tahunIni: menurut waktu Indonesia', () => {
+  assert.equal(tahunIni(new Date('2026-12-22T05:00:00Z')), 2026);
+  assert.equal(tahunIni(new Date('2026-12-31T18:00:00Z')), 2027);
 });
 
 test('parseKoordinat: angka biasa dan link Google Maps panjang', () => {
@@ -118,7 +118,7 @@ test('parseDaftar dan parseSusunan: pisah baris baru atau garis tegak', () => {
 test('estimasi langkah dan waktu dari jarak', () => {
   assert.deepEqual(estimasi('7K'), { langkah: 9300, waktu: '1 jam 25 menit' });
   assert.deepEqual(estimasi('7,5 km'), { langkah: 10000, waktu: '1 jam 30 menit' });
-  assert.deepEqual(estimasi('45K'), { langkah: 60000, waktu: '9 jam' });
+  assert.deepEqual(estimasi('45K'), { langkah: 60000, waktu: '9–12 jam' });
   assert.deepEqual(estimasi('3K'), { langkah: 4000, waktu: '35 menit' });
   assert.equal(estimasi('jauh'), null);
   assert.equal(estimasi(''), null);

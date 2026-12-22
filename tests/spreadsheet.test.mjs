@@ -335,7 +335,7 @@ test('absen: butuh PIN, dan hanya data yang diperlukan di lapangan', () => {
   assert.equal(d.ok, true);
   assert.deepEqual(d.acara, [{ id: ev.id, nama: ev.nama }]);
   assert.equal(d.pilih, ev.id);
-  assert.deepEqual(d.peserta, [{ kode: 'SW-ABC23', nama: 'Rina', wa: '7890', status: 'Belum dicek', hadir: false, barang: 'L ×2, 2XL ×1' }]);
+  assert.deepEqual(d.peserta, [{ kode: 'SW-ABC23', nama: 'Rina', wa: '7890', status: 'Belum dicek', hadir: false, finish: '', barang: 'L ×2, 2XL ×1' }]);
   for (const x of ['6281234567890', 'Jl. Contoh', 'Budi', 'drive.google']) assert.ok(!JSON.stringify(d).includes(x), x);
 });
 
@@ -355,6 +355,43 @@ test('absen: menandai hadir dan membatalkannya, rekap ikut berubah', () => {
   assert.equal(w.kirim({ pin: pin(w), hadir: 'SW-ZZZZZ', ya: true }).ok, false);
   assert.equal(w.kirim({ pin: 'SALAH123', hadir: 'SW-ABC12', ya: true }).ok, false);
   assert.equal(w.peserta()[1].hadir, '');
+});
+
+test('finish: jamnya dicatat, ikut menandai hadir, bisa dibatalkan, dan masuk rekap', () => {
+  const w = dunia({ googleForm: '' }); w.siapkan(); w.kirim(orang(11)); w.kirim(orang(12));
+  const kirim = x => w.kirim({ pin: pin(w), ...x }), baris = () => w.peserta().map(p => [p.hadir, p.finish]);
+  const rekap = k => { const t = w.tab.Rekap, i = t.findIndex(r => r[0] === 'Acara'); return t[i + 1][t[i].indexOf(k)]; };
+  assert.equal(kirim({ finish: 'SW-ABC11', ya: true, jam: '11:42' }).ok, true);
+  assert.deepEqual(baris(), [['ya', '11.42'], ['', '']]);
+  assert.deepEqual([rekap('Hadir'), rekap('Finish')], [1, 1]);
+  assert.deepEqual(kirim({}).peserta.map(p => [p.hadir, p.finish]), [[true, '11.42'], [false, '']]);
+  w.jam = '12:05'; kirim({ finish: 'SW-ABC12', ya: true, jam: '=1+1' });
+  assert.equal(baris()[1][1], '12.05', 'jam yang aneh diganti jam sekarang');
+  kirim({ finish: 'SW-ABC11', ya: false });
+  assert.deepEqual(baris()[0], ['ya', '']);
+  kirim({ hadir: 'SW-ABC12', ya: false });
+  assert.deepEqual(baris()[1], ['', ''], 'yang batal hadir tidak mungkin finish');
+  assert.equal(w.kirim({ pin: 'SALAH123', finish: 'SW-ABC11', ya: true }).ok, false);
+});
+
+test('finish: tab Peserta lama yang belum punya kolomnya tetap bisa dipakai', () => {
+  const w = dunia({ googleForm: '' }); w.siapkan(); w.kirim(orang(11));
+  const k = w.tab.Peserta[0].indexOf('finish'); w.tab.Peserta.forEach(r => r.splice(k, 1));
+  assert.equal(w.kirim({ pin: pin(w), finish: 'SW-ABC11', ya: true, jam: '11:42' }).ok, true);
+  assert.equal(w.peserta()[0].finish, '11.42');
+});
+
+test('kontak darurat: satu peserta, hanya dengan PIN, tanpa data lain, dan tidak bisa disedot sekaligus', () => {
+  const w = dunia({ googleForm: '' }); w.siapkan(); w.kirim(kiriman());
+  const r = w.kirim({ pin: pin(w), kontak: 'SW-ABC23' });
+  assert.equal(r.ok, true);
+  assert.deepEqual([r.nama, r.wa], ['Rina', '6281234567890']);
+  assert.deepEqual(r.kontak.map(x => x[1]), ['Budi', '6281298765432', 'Kakak']);
+  assert.ok(!JSON.stringify(r).includes('Jl. Contoh'));
+  assert.equal(w.kirim({ pin: 'SALAH123', kontak: 'SW-ABC23' }).ok, false);
+  assert.match(w.kirim({ pin: pin(w), kontak: 'SW-ZZZZZ' }).pesan, /tidak ditemukan/);
+  let akhir; for (let i = 0; i < 70; i++) akhir = w.kirim({ pin: pin(w), kontak: 'SW-ABC23' });
+  assert.match(akhir.pesan, /Terlalu banyak/);
 });
 
 test('kunjungan halaman dihitung dan tampil di rekap, bukan di website', () => {

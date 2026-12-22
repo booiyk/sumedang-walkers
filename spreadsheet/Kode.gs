@@ -5,7 +5,7 @@ const TAB_WEB = ['Acara', 'Formulir', 'Dokumentasi', 'Tanya', 'Pengaturan', 'Tam
 const KOLOM_RAHASIA = ['google_form', 'catatan_admin'];
 const rahasia = kunci => /^(pin|email|sandi|password)/.test(kecil(kunci)); // baris Pengaturan yang tidak pernah dikirim ke website
 const TAB_PESERTA = 'Peserta', TAB_REKAP = 'Rekap';
-const KOLOM_PESERTA = ['kode', 'waktu', 'acara', 'nama', 'wa', 'total', 'status_bayar', 'hadir', 'kabari', 'google_form', 'id_acara'];
+const KOLOM_PESERTA = ['kode', 'waktu', 'acara', 'nama', 'wa', 'total', 'status_bayar', 'hadir', 'finish', 'kabari', 'google_form', 'id_acara'];
 const SOAL_WEBSITE = 'Data dari website (kosongkan)';
 const HALAMAN_TETAP = { beranda: 'Beranda', 'jalan-sabtu': 'Jalan Sabtu' };
 const AKHIRAN = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/heic': '.heic', 'application/pdf': '.pdf' };
@@ -14,6 +14,7 @@ const MAKS_PER_NOMOR = 5; // orang yang boleh didaftarkan dengan satu nomor What
 const MAKS_BERUNTUN = 150; // pendaftaran yang diterima dalam 5 menit, untuk menahan spam
 const MAKS_CEK = 10; // cek status untuk satu kode dalam 5 menit, supaya nomornya tidak bisa ditebak-tebak
 const MAKS_CEK_SEMUA = 300; // cek status untuk semua kode dalam 5 menit
+const MAKS_KONTAK = 60; // kontak darurat yang dibuka panitia dalam 5 menit, supaya tidak bisa disedot sekaligus
 const MAKS_PIN_SALAH = 100; // PIN salah dalam 5 menit
 const MAKS_UNGGAH = 1000; // MB yang diterima dalam 6 jam, supaya Google Drive tidak bisa dipenuhi orang iseng
 const SISA_DRIVE = 2e9; // ruang Google Drive yang selalu disisakan. Kalau Drive penuh, Gmail pemiliknya ikut berhenti
@@ -149,7 +150,7 @@ function doPost(e) {
   try {
     const kiriman = JSON.parse(e.postData.contents);
     if (kiriman && kiriman.cek !== undefined) return balas(JSON.stringify(cekStatus(kiriman)));
-    if (kiriman && kiriman.pin !== undefined) return balas(JSON.stringify(kiriman.hadir === undefined ? daftarHadir(kiriman) : tandaiHadir(kiriman)));
+    if (kiriman && kiriman.pin !== undefined) return balas(JSON.stringify((kiriman.kontak !== undefined ? kontakDarurat : kiriman.hadir !== undefined || kiriman.finish !== undefined ? tandai : daftarHadir)(kiriman)));
     const hasil = terima(kiriman), { surat, ...jawaban } = hasil;
     if (surat) kabari(surat);
     return balas(JSON.stringify(jawaban));
@@ -197,27 +198,41 @@ function daftarHadir(d) {
   const a = acara.find(x => x.id === d.acara) || acara.find(x => t(x) >= hari) || acara[acara.length - 1];
   const barang = a ? bacaFormulir(a.id).filter(q => q.jenis === 'pesanan' || /kaos|jersey|ukuran/i.test(q.judul)).map(q => kecil(q.judul)) : [];
   return { ok: true, tiket, acara: acara.map(x => ({ id: x.id, nama: x.nama })), pilih: a ? a.id : '',
-    peserta: !a ? [] : semua.filter(p => p.id_acara === a.id).map(p => ({ kode: p.kode, nama: p.nama || '', wa: String(p.wa || '').slice(-4), status: p.status_bayar || '', hadir: sudahHadir(p), barang: barang.map(k => p[k]).filter(Boolean).join(', ') })) };
+    peserta: !a ? [] : semua.filter(p => p.id_acara === a.id).map(p => ({ kode: p.kode, nama: p.nama || '', wa: String(p.wa || '').slice(-4), status: p.status_bayar || '', hadir: sudahHadir(p), finish: p.finish || '', barang: barang.map(k => p[k]).filter(Boolean).join(', ') })) };
 }
 const sudahHadir = p => /^(ya|y|hadir)$/.test(kecil(p.hadir));
 
-function tandaiHadir(d) {
+// { hadir: kode, ya } saat berangkat, { finish: kode, ya, jam } saat tiba. Jamnya dari HP panitia, karena bisa terkirim belakangan.
+function tandai(d) {
   periksaPin(d);
-  const kunci = LockService.getScriptLock();
+  const finish = d.finish !== undefined, kode = String(finish ? d.finish : d.hadir), kunci = LockService.getScriptLock();
+  const isi = (kolom, nilai) => { const sel = selPeserta(kode, kolom); if (!sel) throw tolak('Kode peserta ini tidak ditemukan.'); sel.setNumberFormat('@').setValue(nilai); };
   kunci.waitLock(20000);
   try {
-    const sel = selPeserta(String(d.hadir), 'hadir');
-    if (!sel) throw tolak('Kode peserta ini tidak ditemukan.');
-    sel.setValue(d.ya ? 'ya' : '');
+    if (finish) isi('finish', d.ya ? (/^([01]\d|2[0-3])[.:][0-5]\d$/.test(d.jam) ? d.jam : jamIni()).replace(':', '.') : '');
+    if (!finish || d.ya) isi('hadir', d.ya ? 'ya' : '');
+    if (!finish && !d.ya) isi('finish', '');
     try { rekap(); } catch (err) { console.error(err); }
     return { ok: true };
   } finally { kunci.releaseLock(); }
 }
 
+// Dibuka satu per satu saat ada peserta yang butuh pertolongan. Riwayat penyakit dan alamat tetap hanya di Spreadsheet.
+function kontakDarurat(d) {
+  periksaPin(d);
+  tahan('kontak', MAKS_KONTAK, 'Terlalu banyak kontak dibuka. Lihat tab Peserta di Spreadsheet.');
+  const p = bacaTab(TAB_PESERTA).find(x => x.kode === String(d.kontak));
+  if (!p) throw tolak('Kode peserta ini tidak ditemukan.');
+  return { ok: true, nama: p.nama || '', wa: p.wa || '', kontak: Object.keys(p).filter(k => /darurat/.test(k)).map(k => [k, p[k]]) };
+}
+
 // Dicari dari kodenya, karena barisnya bisa berpindah kalau panitia mengurutkan tabel.
 function selPeserta(kode, kolom) {
   const tab = tabPeserta(), isi = tab.getDataRange().getDisplayValues(), b = isi.findIndex((r, i) => i && r[0] === kode), k = isi[0].map(kecil).indexOf(kolom);
-  return b < 0 || k < 0 ? null : tab.getRange(b + 1, k + 1);
+  if (b < 0) return null;
+  if (k >= 0) return tab.getRange(b + 1, k + 1);
+  tab.getRange(1, isi[0].length + 1).setValue(kolom).setFontWeight('bold'); // tab lama yang belum punya kolom ini
+  return tab.getRange(b + 1, isi[0].length + 1);
 }
 
 function terima(d) {
@@ -263,7 +278,7 @@ function terima(d) {
     });
     try { kunci.waitLock(30000); dikunci = true; } catch (err) { throw tolak('Pendaftaran sedang sangat ramai. Coba kirim lagi sebentar lagi, isianmu masih ada.'); }
     if (tercatat()) return sudah; // diperiksa sekali lagi: tempatnya bisa terisi selagi mengunggah
-    const baris = { kode: d.kode, waktu: new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }), acara: acara.nama, nama, wa: milik('wa'), total, status_bayar: total ? 'Belum dicek' : '', hadir: '', google_form: acara.google_form ? 'Sedang dikirim' : '', id_acara: acara.id };
+    const baris = { kode: d.kode, waktu: new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }), acara: acara.nama, nama, wa: milik('wa'), total, status_bayar: total ? 'Belum dicek' : '', hadir: '', finish: '', google_form: acara.google_form ? 'Sedang dikirim' : '', id_acara: acara.id };
     const pertama = ['nama', 'wa'].map(j => soal.find(q => q.jenis === j));
     soal.forEach(q => { if (jawab[q.judul] && !pertama.includes(q)) baris[q.judul] = link[q.judul] || teks(q, jawab[q.judul]); });
     tulis(tabPeserta(), baris);
@@ -307,13 +322,13 @@ function tahan(nama, maks, pesan) { hitungan(nama, maks, pesan); tambah(nama); }
 // ---------- Rekap panitia ----------
 // Ditulis ulang seluruhnya setiap kali ada perubahan. Peserta yang status_bayar-nya Ditolak hanya dihitung di kolom Ditolak.
 function rekap() {
-  const LEBAR = 9, isi = (...x) => [...x, ...Array(LEBAR - x.length).fill('')], lihat = dilihat();
+  const LEBAR = 10, isi = (...x) => [...x, ...Array(LEBAR - x.length).fill('')], lihat = dilihat();
   const peserta = bacaTab(TAB_PESERTA), semuaAcara = bacaTab('Acara').filter(a => a.id), acara = semuaAcara.filter(a => peserta.some(p => p.id_acara === a.id));
   const st = p => kecil(p.status_bayar), uang = x => x.reduce((n, p) => n + angka(p.total), 0);
-  const baris = [isi('Rekap pendaftaran. Terisi otomatis, jangan diubah di sini.'), isi(), ['Acara', 'Peserta', 'Lunas', 'Belum dicek', 'Ditolak', 'Uang lunas', 'Uang belum dicek', 'Hadir', 'Halaman dibuka']], tebal = [1, 3];
+  const baris = [isi('Rekap pendaftaran. Terisi otomatis, jangan diubah di sini.'), isi(), ['Acara', 'Peserta', 'Lunas', 'Belum dicek', 'Ditolak', 'Uang lunas', 'Uang belum dicek', 'Hadir', 'Finish', 'Halaman dibuka']], tebal = [1, 3];
   semuaAcara.filter(a => acara.includes(a) || lihat[a.id]).forEach(a => {
     const semua = peserta.filter(p => p.id_acara === a.id), ikut = semua.filter(p => st(p) !== 'ditolak'), lunas = ikut.filter(p => st(p) === 'lunas'), belum = ikut.filter(p => st(p) === 'belum dicek');
-    baris.push([aman(a.nama), ikut.length, lunas.length, belum.length, semua.length - ikut.length, uang(lunas), uang(belum), ikut.filter(sudahHadir).length, lihat[a.id] || 0]);
+    baris.push([aman(a.nama), ikut.length, lunas.length, belum.length, semua.length - ikut.length, uang(lunas), uang(belum), ikut.filter(sudahHadir).length, ikut.filter(p => p.finish).length, lihat[a.id] || 0]);
   });
   Object.keys(HALAMAN_TETAP).filter(h => lihat[h]).forEach(h => { const b = isi(HALAMAN_TETAP[h]); b[LEBAR - 1] = lihat[h]; baris.push(b); });
   const uangSampai = baris.length;

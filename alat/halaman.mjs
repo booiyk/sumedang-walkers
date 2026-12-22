@@ -128,7 +128,10 @@ export const HALAMAN = ${JSON.stringify(daftar.map(e => e.id))};
       const s = readFileSync(di(f), 'utf8');
       writeFileSync(di(f), s.replace(/(<meta property="og:image" content=")[^"]*(">)/, (_, a, b) => `${a}${situs}/assets/img/og.jpg${b}`));
     }
-    for (const f of ['index.html', 'acara.html', 'panitia.html', ...daftar.map(e => `acara-${e.id}.html`)]) writeFileSync(di(f), pasangAturan(readFileSync(di(f), 'utf8')));
+    // 404.html tampil di alamat mana pun, jadi semua link-nya ditulis dari akar situs.
+    const akarSitus = new URL(situs + '/').pathname;
+    writeFileSync(di('404.html'), readFileSync(di('404.html'), 'utf8').replace(/ (src|href)="(?!https?:|[/#])/g, (_, a) => ` ${a}="${akarSitus}`));
+    for (const f of ['index.html', 'acara.html', 'panitia.html', '404.html', ...daftar.map(e => `acara-${e.id}.html`)]) writeFileSync(di(f), pasangAturan(readFileSync(di(f), 'utf8')));
     writeFileSync(di('sitemap.xml'), petaSitus(situs, daftar.filter(e => !contoh(e)).map(e => e.id)));
     writeFileSync(di('robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${situs}/sitemap.xml\n`);
   }

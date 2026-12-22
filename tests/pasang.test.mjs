@@ -14,7 +14,7 @@ const SITUS = 'https://contoh.github.io/sumedang-walkers';
 function pasang(t, google) {
   const d = mkdtempSync(join(tmpdir(), 'sw-'));
   t.after(() => rmSync(d, { recursive: true, force: true }));
-  for (const f of ['js', 'alat', 'package.json', 'index.html', 'acara.html', 'panitia.html', 'acara-jalan-sabtu.html']) cpSync(join(akar, f), join(d, f), { recursive: true });
+  for (const f of ['js', 'alat', 'package.json', 'index.html', 'acara.html', 'panitia.html', '404.html', 'acara-jalan-sabtu.html']) cpSync(join(akar, f), join(d, f), { recursive: true });
   const k = join(d, 'js/config.js');
   writeFileSync(k, readFileSync(k, 'utf8').replace(/SCRIPT_URL = '[^']*'/, "SCRIPT_URL = 'https://script.google.com/macros/s/tiruan/exec'").replace(/SITE_URL = '[^']*'/, "SITE_URL = ''"));
   writeFileSync(join(d, 'google.mjs'), `let ke = 0; globalThis.fetch = async () => { ke++; ${google} };`);
@@ -47,7 +47,7 @@ test('alamat situs di dalam subfolder dipakai utuh untuk pratinjau link dan peta
 test('halaman yang dipasang hanya menjalankan kode milik website ini', t => {
   const r = pasang(t, JAWAB), sidik = s => `'sha256-${createHash('sha256').update(s).digest('base64')}'`;
   assert.equal(r.status, 0, r.stderr);
-  for (const f of ['index.html', 'acara.html', 'panitia.html', 'acara-jalan-baru.html']) {
+  for (const f of ['index.html', 'acara.html', 'panitia.html', '404.html', 'acara-jalan-baru.html']) {
     const h = r.baca(f), aturan = h.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)">/)?.[1];
     assert.ok(aturan, f);
     assert.ok(h.indexOf('Content-Security-Policy') < h.search(/<script|<link/), 'aturannya harus sebelum script pertama');
@@ -56,6 +56,12 @@ test('halaman yang dipasang hanya menjalankan kode milik website ini', t => {
     for (const [, atribut, isi] of h.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)) if (isi && !atribut.includes('ld+json')) assert.ok(skrip.includes(sidik(isi)), f);
     for (const [, isi] of h.matchAll(/ on\w+="([^"]*)"/g)) assert.ok(skrip.includes(sidik(isi)), `${f}: ${isi}`);
   }
+});
+
+test('halaman 404 berfungsi dari alamat sedalam apa pun', t => {
+  const h = pasang(t, JAWAB).baca('404.html'), link = [...h.matchAll(/ (?:src|href)="([^"]*)"/g)].map(m => m[1]);
+  assert.ok(link.length > 3);
+  for (const l of link) assert.match(l, /^\/sumedang-walkers\/|^https:/, l);
 });
 
 test('kode yang membuat HTML tidak memakai atribut on..., karena akan diblokir', () => {

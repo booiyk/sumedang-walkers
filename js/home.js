@@ -1,5 +1,5 @@
 import { loadAll } from './store.js';
-import { upcomingEvents, acaraUtama, eventStatus, hariLagi, isYa, todayJakarta, jamJakarta, formatDateID, formatTanggalPanjang, splitLines, sabtuBerikutnya, parseLibur, parseAngka, parseDaftar, estimasi, seasonYear } from './data.js';
+import { upcomingEvents, acaraUtama, eventStatus, hariLagi, isYa, todayJakarta, jamJakarta, formatDateID, formatTanggalPanjang, splitLines, sabtuBerikutnya, parseLibur, parseAngka, parseDaftar, estimasi, tahunIni } from './data.js';
 import { $, $$, esc, eventHref, renderMenu, setupMenu, runLoader, setupSteps, buangKalauRusak, terapkanTampilan, tanyaHtml, setupTanya } from './ui.js';
 import { setupFit, linesHtml, maxChars } from './fit.js';
 import { photoSrc, setupGaleri } from './galeri.js';
@@ -19,7 +19,7 @@ function renderHero(settings) {
   const words = (settings.judul_pembuka || 'Sumedang Walkers').trim().split(/\s+/);
   $('#hero-title').setAttribute('aria-label', words.join(' '));
   $('#hero-title').innerHTML = linesHtml(innerWidth >= 700 ? [words.join(' ')] : words.length <= 3 ? words : splitLines(words.join(' '), 14));
-  $$('.season').forEach(el => { el.textContent = `© ${seasonYear()}`; });
+  $$('.season').forEach(el => { el.textContent = `© ${tahunIni()}`; });
 }
 
 // Tentang komunitas: cerita singkat, angka besar, dan pengurus (dari tab Pengaturan).

@@ -31,18 +31,27 @@
 
     <section id="isi" hidden aria-label="Daftar peserta">
       <select id="acara" aria-label="Pilih acara" hidden></select>
+      <div class="absen__tahap" role="group" aria-label="Yang dicatat">
+        <button type="button" data-tahap="hadir" aria-pressed="true">Hadir</button>
+        <button type="button" data-tahap="finish" aria-pressed="false">Finish</button>
+      </div>
       <p class="absen__jumlah"><b class="display" id="hadir">0</b> <span id="dari"></span></p>
       <div class="absen__alat">
         <input id="cari" type="search" placeholder="Cari nama, kode, atau 4 angka WA" aria-label="Cari nama, kode, atau 4 angka terakhir nomor WhatsApp" autocomplete="off" enterkeyhint="search">
         <div class="absen__pilah" role="group" aria-label="Tampilkan">
           <button type="button" data-pilah="" aria-pressed="true">Semua</button>
-          <button type="button" data-pilah="belum" aria-pressed="false">Belum hadir</button>
+          <button type="button" data-pilah="belum" aria-pressed="false" id="pilah-belum">Belum hadir</button>
           <button type="button" data-pilah="bayar" aria-pressed="false">Belum lunas</button>
         </div>
       </div>
       <ul class="absen__daftar" id="daftar"></ul>
       <p class="absen__sisa" id="sisa" hidden></p>
     </section>
+    <dialog id="kontak" aria-labelledby="kontak-nama">
+      <h2 id="kontak-nama"></h2>
+      <div id="kontak-isi"></div>
+      <button class="pill pill--solid" id="kontak-tutup" type="button">Tutup</button>
+    </dialog>
     <noscript>Halaman ini memerlukan JavaScript.</noscript>
   </main>
 </body>

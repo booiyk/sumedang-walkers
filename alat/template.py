@@ -129,14 +129,14 @@ pilihan(w, 'C2:C300', 'Acara!$A$2:$A$200')
 w = tab('Tanya', ['pertanyaan', 'jawaban', 'acara'], [[x['pertanyaan'], x['jawaban'], x.get('acara')] for x in d['t']], [46, 90, 28], [1, 2, 3], 40)
 pilihan(w, 'C2:C300', 'Acara!$A$2:$A$200')
 
-KP = ['kode', 'waktu', 'acara', 'nama', 'wa', 'total', 'status_bayar', 'hadir', 'kabari', 'google_form', 'id_acara']
+KP = ['kode', 'waktu', 'acara', 'nama', 'wa', 'total', 'status_bayar', 'hadir', 'finish', 'kabari', 'google_form', 'id_acara']
 w = wb.create_sheet('Peserta')
 for i, k in enumerate(KP, 1):
-    c = w.cell(1, i, k); c.font = judul; c.fill = kepala; w.column_dimensions[L(i)].width = [12, 20, 28, 28, 18, 14, 15, 9, 17, 18, 26][i - 1]
+    c = w.cell(1, i, k); c.font = judul; c.fill = kepala; w.column_dimensions[L(i)].width = [12, 20, 28, 28, 18, 14, 15, 9, 9, 17, 18, 26][i - 1]
 w.freeze_panes = 'E2'; w.row_dimensions[1].height = 24
 pilihan(w, 'G2:G5000', '"Belum dicek,Lunas,Ditolak"'); pilihan(w, 'H2:H5000', '"ya"')
 w = wb.create_sheet('Rekap'); w.cell(1, 1, 'Terisi otomatis setelah skrip dipasang. Jangan diubah di sini.').font = abu
-for i, x in enumerate([32, 40, 20, 14, 14, 16, 18, 10, 16], 1): w.column_dimensions[L(i)].width = x
+for i, x in enumerate([32, 40, 20, 14, 14, 16, 18, 10, 10, 16], 1): w.column_dimensions[L(i)].width = x
 
 p = wb['Sheet']; p.title = 'Petunjuk'; p.column_dimensions['A'].width = 24; p.column_dimensions['B'].width = 112; p.sheet_view.showGridLines = False
 r = 1; sub = Font(name=F, size=13, bold=True, color='C22E0C')
@@ -153,8 +153,8 @@ tulis('Spreadsheet admin Sumedang Walkers', gaya=Font(name=F, size=18, bold=True
 tulis('Isi tiap tab', gaya=sub)
 for a, b in [('Tampilan', 'Warna, logo, judul, tulisan, dan bagian yang disembunyikan.'), ('Pengaturan', 'Nomor admin, link, dan jalan Sabtu.'), ('Acara', 'Jadwal dan isi halaman tiap acara. Satu baris = satu acara.'),
              ('Formulir', 'Pertanyaan pendaftaran. Satu baris = satu pertanyaan, urutannya sama dengan di website.'), ('Dokumentasi', 'Foto di galeri beranda. Kalau kolom acara diisi, fotonya juga tampil di halaman acara itu, mis. foto peserta setelah acaranya selesai.'), ('Tanya', 'Tanya jawab. Isinya masih draf; sesuaikan dulu. Kolom acara kosong = tampil di beranda, diisi id acara = tampil di halaman acara itu. Yang belum dijawab tidak tampil di website.'),
-             ('Peserta', 'Terisi otomatis dari pendaftaran di website. Yang diisi admin hanya status_bayar, dan hadir di hari acara. Setelah status_bayar diubah, kolom kabari berisi link WhatsApp yang pesannya sudah tertulis; ketuk untuk mengabari peserta. Kolom baru muncul sendiri kalau ada pertanyaan baru.'),
-             ('Rekap', 'Terisi otomatis: jumlah peserta, uang masuk, yang belum dicek, yang hadir, jumlah tiap ukuran jersey, dan berapa kali halaman tiap acara dibuka. Jumlah dibuka itu perkiraan, dan diperbarui lewat menu Website > Perbarui rekap.')]: tulis(a, b)
+             ('Peserta', 'Terisi otomatis dari pendaftaran di website. Yang diisi admin hanya status_bayar, dan hadir di hari acara. Kolom finish berisi jam tiba, terisi dari halaman absen. Setelah status_bayar diubah, kolom kabari berisi link WhatsApp yang pesannya sudah tertulis; ketuk untuk mengabari peserta. Kolom baru muncul sendiri kalau ada pertanyaan baru.'),
+             ('Rekap', 'Terisi otomatis: jumlah peserta, uang masuk, yang belum dicek, yang hadir, yang sudah finish, jumlah tiap ukuran jersey, dan berapa kali halaman tiap acara dibuka. Jumlah dibuka itu perkiraan, dan diperbarui lewat menu Website > Perbarui rekap.')]: tulis(a, b)
 r += 1; tulis('Cara mengisi', gaya=sub)
 tulis('Sel kuning', 'Hanya sel kuning yang diisi. Nama tab dan baris judul jangan diubah. Baris boleh ditambah.')
 tulis('Lebih dari satu isi', 'Tulis satu per baris di dalam sel yang sama: Alt+Enter di komputer (Option+Enter di Mac).')
@@ -170,6 +170,9 @@ for i, b in enumerate(['Buka file ini di Google Drive, lalu pilih File > Simpan 
 r += 1; tulis('Panitia dan absen di hari acara', gaya=sub)
 tulis('Menambah panitia', 'Bagikan Spreadsheet ini ke akun Google panitia sebagai Editor, lalu pilih menu Website > Siapkan sekali lagi. Folder bukti transfer ikut dibagikan, jadi mereka bisa membuka buktinya.')
 tulis('Absen lewat HP', 'Buka website, ketuk Panitia di bagian paling bawah beranda, lalu masukkan pin_panitia dari tab Pengaturan. Cari nama atau kode peserta, lalu ketuk Hadir. Kolom hadir di tab Peserta terisi sendiri. Kalau sinyal hilang, tandanya dikirim begitu sinyal kembali selama halamannya terbuka.')
+tulis('Mencatat finish', 'Di halaman absen, ketuk Finish di bagian atas. Yang tampil hanya peserta yang berangkat; ketuk Finish saat orangnya tiba, jamnya tercatat sendiri. Pilih Belum finish untuk melihat siapa yang masih di jalan.')
+tulis('Kontak darurat', 'Di halaman absen, ketuk Kontak darurat di bawah nama peserta. Perlu sinyal. Riwayat penyakit hanya ada di tab Peserta.')
+tulis('Tanpa sinyal', 'Buka halaman absen sekali selagi ada sinyal, di HP yang akan dipakai. Setelah itu daftarnya tetap bisa dibuka dan ditandai tanpa sinyal selama 24 jam.')
 tulis('Setelah acara', 'Kosongkan pin_panitia, lalu pilih menu Website > Siapkan. PIN-nya diganti baru, dan HP yang masih memakai PIN lama tidak bisa masuk lagi. Lakukan juga kalau HP panitia hilang.')
 r += 1; tulis('Jenis pertanyaan di tab Formulir', gaya=sub)
 awal = r

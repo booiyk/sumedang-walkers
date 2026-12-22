@@ -36,8 +36,8 @@ Website komunitas jalan kaki Sumedang Walkers: beranda beranimasi, halaman detai
 | `Formulir` | Pertanyaan pendaftaran, satu baris per pertanyaan |
 | `Dokumentasi` | Foto galeri. Kalau kolom `acara` diisi, fotonya juga tampil di halaman acara itu. Foto yang belum dibagikan ke umum di Drive tidak tampil |
 | `Tanya` | Tanya jawab. Kolom `acara` kosong = tampil di beranda, diisi id acara = tampil di halaman acara itu. Yang belum dijawab tidak tampil |
-| `Peserta` | Terisi otomatis. Admin mengisi `status_bayar`, dan `hadir` di hari acara. Kolom `kabari` berisi link WhatsApp siap kirim begitu `status_bayar` menjadi Lunas atau Ditolak |
-| `Rekap` | Terisi otomatis: jumlah peserta, uang masuk, yang hadir, jersey per ukuran, dan berapa kali halaman tiap acara dibuka |
+| `Peserta` | Terisi otomatis. Admin mengisi `status_bayar`, dan `hadir` di hari acara. Kolom `finish` berisi jam tiba, terisi dari halaman absen. Kolom `kabari` berisi link WhatsApp siap kirim begitu `status_bayar` menjadi Lunas atau Ditolak |
+| `Rekap` | Terisi otomatis: jumlah peserta, uang masuk, yang hadir dan finish, jersey per ukuran, dan berapa kali halaman tiap acara dibuka |
 
 Penjelasan tiap kolom dan jenis pertanyaan ada di tab **Petunjuk**. Perubahan tampil di website sekitar satu menit kemudian; menu **Website > Tampilkan perubahan sekarang** mempercepatnya.
 
@@ -63,6 +63,10 @@ Penjelasan tiap kolom dan jenis pertanyaan ada di tab **Petunjuk**. Perubahan ta
 - **Pendaftar ganda**: nama dan nomor WhatsApp yang sama hanya diterima sekali per acara. Satu nomor boleh mendaftarkan sampai 5 orang.
 - **Bukti transfer**: folder "Berkas pendaftar" dibagikan ke semua editor Spreadsheet saat **Website > Siapkan** dijalankan. Jalankan lagi setiap kali panitia bertambah.
 - **Absen di hari acara**: buka `panitia.html` (link "Panitia" di bagian bawah beranda), masukkan `pin_panitia` dari tab Pengaturan, cari pesertanya, lalu ketuk **Hadir**. Halaman itu hanya menampilkan nama, kode, 4 angka terakhir nomor, status bayar, dan pesanan. Tanda yang belum terkirim karena sinyal hilang dicoba lagi otomatis selama halamannya terbuka.
+- **Finish**: di halaman yang sama, ketuk **Finish** di bagian atas, lalu tandai peserta yang tiba. Jamnya tercatat di kolom `finish`. Saringan **Belum finish** menunjukkan siapa yang masih di jalan.
+- **Kontak darurat**: tombol di bawah nama peserta. Dibuka satu per satu dan perlu sinyal. Isinya dari pertanyaan formulir yang memuat kata "darurat".
+- **Tanpa sinyal**: buka halaman absen sekali selagi ada sinyal di HP yang akan dipakai. Daftar terakhirnya (nama, kode, 4 angka nomor, status bayar, pesanan) disimpan di HP itu dan berlaku 24 jam. Tombol **Keluar** langsung menghapusnya.
+- **Bukti daftar**: setelah mendaftar, peserta bisa menyimpan gambar berisi nama, kode, dan acaranya. Gambar itu bukan bukti lunas.
 - **Kunjungan**: kolom `Halaman dibuka` di tab Rekap, dihitung sekali per kunjungan tanpa data pengunjung. Angkanya perkiraan.
 - **Spam**: paling banyak 150 pendaftaran per 5 menit dan 1.000 MB unggahan per 6 jam. Unggahan juga berhenti kalau ruang Google Drive tinggal 2 GB, supaya Gmail pemiliknya tetap jalan. Angkanya bisa diubah di bagian atas `Kode.gs`.
 - **Email**: isi `email_panitia` di tab Pengaturan. Isinya nama, nomor WhatsApp, kode, dan total; data lain hanya ada di Spreadsheet. Google membatasi jumlah email per hari; kalau habis, pendaftaran tetap tercatat.

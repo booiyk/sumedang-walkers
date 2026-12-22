@@ -279,7 +279,7 @@ section { position: relative; }
 .join { padding: 24px var(--pad) 18px; }
 .join p { margin: 16px 0; max-width: 24em; font-size: clamp(21px, 5.6vw, 40px); font-weight: 600; line-height: 1.15; letter-spacing: -.02em; }
 .join p b { font-variant-numeric: tabular-nums; }
-.footer a { margin-left: auto; color: inherit; text-underline-offset: 3px; }
+.footer a { margin: -12px -10px -12px auto; padding: 12px 10px; color: inherit; text-underline-offset: 3px; }
 .footer { display: flex; justify-content: space-between; gap: 16px; margin-top: 34px; font-size: 14px; font-weight: 600; }
 
 .lightbox { position: fixed; inset: 0; z-index: 90; background: rgba(5,5,6,.94); display: none; place-items: center; padding: 16px; }
@@ -507,6 +507,7 @@ section { position: relative; }
 
 .notfound { min-height: 100svh; display: grid; align-content: center; gap: 16px; padding: 120px var(--pad); }
 .notfound h1 { color: var(--orange); }
+.notfound__besar { font-size: clamp(64px, 29vw, 30svh); line-height: .86; }
 
 @media (min-width: 800px) {
   .nav { top: 16px; padding-left: 20px; }

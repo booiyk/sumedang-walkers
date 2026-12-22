@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { saring, hitungHadir, denganAntrean } from '../js/absen.js';
+import { existsSync, readFileSync } from 'node:fs';
+import { saring, hitungHadir, denganAntrean, simpanDaftar, ambilDaftar } from '../js/absen.js';
 
 const p = [
   { kode: 'SW-ABC23', nama: 'Rina Wati', wa: '7890', status: 'Lunas', hadir: false, barang: '' },
@@ -21,10 +22,40 @@ test('saring: belum hadir dan belum lunas', () => {
   assert.deepEqual(nama(saring([{ ...p[0], status: '' }], '', 'bayar')), [], 'acara gratis tidak punya status bayar');
 });
 
-test('hitungHadir: yang ditolak tidak masuk jumlah peserta', () => assert.deepEqual(hitungHadir(p), { hadir: 1, semua: 2 }));
+test('hitungHadir: yang ditolak tidak masuk jumlah peserta', () => assert.deepEqual(hitungHadir(p), { hadir: 1, finish: 0, semua: 2 }));
+
+test('tahap finish: yang tampil hanya yang berangkat, kecuali sedang dicari', () => {
+  const jalan = [{ ...p[0], hadir: true, finish: '11.42' }, p[1], p[2]];
+  assert.deepEqual(nama(saring(jalan, '', '', 'finish')), ['Budi', 'Rina Wati']);
+  assert.deepEqual(nama(saring(jalan, '', 'belum', 'finish')), ['Budi'], 'masih di jalan');
+  assert.deepEqual(nama(saring(jalan, 'asep', '', 'finish')), ['Asep'], 'terlewat diabsen saat berangkat');
+  assert.deepEqual(hitungHadir(jalan), { hadir: 2, finish: 1, semua: 2 });
+});
 
 test('denganAntrean: tanda yang belum terkirim tetap terlihat', () => {
-  const x = denganAntrean(p, { 'SW-ABC23': true, 'SW-DEF45': false });
+  const x = denganAntrean(p, { 'hadir SW-ABC23': 'ya', 'hadir SW-DEF45': '' });
   assert.deepEqual(x.map(y => [y.hadir, !!y.tunggu]), [[true, true], [false, true], [false, false]]);
   assert.equal(p[0].hadir, false);
+  const [y] = denganAntrean(p, { 'finish SW-ABC23': '11.42' });
+  assert.deepEqual([y.hadir, y.finish, y.tunggu], [true, '11.42', true], 'yang finish pasti berangkat');
+  assert.equal(denganAntrean([{ ...p[1], finish: '11.00' }], { 'finish SW-DEF45': '' })[0].finish, '');
+});
+
+test('daftar terakhir bisa dipakai tanpa sinyal, tapi dibuang setelah sehari', () => {
+  const isi = {}, toko = { getItem: k => isi[k] ?? null, setItem: (k, v) => { isi[k] = v; }, removeItem: k => { delete isi[k]; } };
+  simpanDaftar(toko, { peserta: p, acara: [], pilih: 'x' }, 1000);
+  assert.deepEqual(ambilDaftar(toko, 1000 + 23 * 3600e3), { t: 1000, d: { peserta: p, acara: [], pilih: 'x' } });
+  assert.equal(ambilDaftar(toko, 1000 + 25 * 3600e3), null);
+  assert.deepEqual(isi, {}, 'datanya benar-benar dihapus');
+  const penuh = { getItem: () => '{rusak', setItem() { throw new Error('penuh'); }, removeItem() {} };
+  simpanDaftar(penuh, {}); assert.equal(ambilDaftar(penuh), null);
+});
+
+test('halaman absen tetap terbuka tanpa sinyal: semua berkasnya ikut disimpan', () => {
+  const akar = new URL('../', import.meta.url), baca = f => readFileSync(new URL(f, akar), 'utf8'), sw = baca('sw-panitia.js');
+  const simpan = JSON.parse(sw.match(/BERKAS = (\[[^\]]*\])/)[1].replaceAll("'", '"').replace(/,\s*\]/, ']')), perlu = new Set(['panitia.html']);
+  for (const [, f] of baca('panitia.html').matchAll(/(?:src|href)="([\w./-]+\.(?:js|css|svg))"/g)) perlu.add(f);
+  for (const f of perlu) if (f.endsWith('.js')) for (const [, g] of baca(f).matchAll(/from '\.\/([\w-]+\.js)'/g)) perlu.add('js/' + g);
+  for (const f of perlu) assert.ok(simpan.includes(f), f);
+  for (const f of simpan) assert.ok(existsSync(new URL(f, akar)), f);
 });

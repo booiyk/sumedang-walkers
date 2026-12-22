@@ -196,10 +196,7 @@ export function acaraSabtu(s, now) {
 }
 
 // Tahun yang ditampilkan di pembuka dan footer.
-export function seasonYear(now = new Date()) {
-  const local = new Date(now.getTime() + WIB);
-  return local.getUTCFullYear() + (local.getUTCMonth() === 11 ? 1 : 0);
-}
+export const tahunIni = (now = new Date()) => new Date(now.getTime() + WIB).getUTCFullYear();
 
 // ---------- Informasi lengkap acara ----------
 
@@ -235,13 +232,15 @@ const kmOf = jarak => {
   return m ? parseFloat(m[1].replace(',', '.')) : 0;
 };
 
-// Perkiraan: 1 langkah = 75 cm, jalan santai 5 km/jam.
+// Perkiraan: 1 langkah = 75 cm, jalan santai 5 km/jam. Mulai 10 km ditulis sebagai rentang, karena ada istirahat dan tanjakan (4 km/jam).
 export function estimasi(jarak) {
   const km = kmOf(jarak);
   if (!km) return null;
   const menit = Math.round(km / 5 * 60 / 5) * 5;
   const j = Math.floor(menit / 60), m = menit % 60;
-  return { langkah: Math.round(km * 1000 / 0.75 / 100) * 100, waktu: [j && `${j} jam`, m && `${m} menit`].filter(Boolean).join(' ') };
+  const langkah = Math.round(km * 1000 / 0.75 / 100) * 100;
+  if (km >= 10) return { langkah, waktu: `${Math.floor(km / 5)}–${Math.ceil(km / 4)} jam` };
+  return { langkah, waktu: [j && `${j} jam`, m && `${m} menit`].filter(Boolean).join(' ') };
 }
 
 const utcDay = iso => { const p = parseDate(iso); return p ? Date.parse(p + 'T00:00:00Z') : NaN; };

@@ -3,6 +3,7 @@ import { $, $$, esc, safeUrl, buangKalauRusak } from './ui.js';
 import { driveImage, formatRupiah, formatTanggalPanjang, normalizePhone, buildWaLink, kodeDaftar } from './data.js';
 import { adaIsian, bagiLangkah, isiSisa, periksaJawaban, hitungTotal, susunJawaban, barisJawaban, cekBerkas, nomorSalin } from './formulir.js';
 import { siapkanBerkas, kirim } from './kirim.js';
+import { gambarBukti } from './tiket.js';
 import { simpanDraf, ambilDraf, hapusDraf } from './draf.js';
 
 const MAKS_PESAN = 20;
@@ -88,6 +89,23 @@ export function setupCek(ev, { tujuan }) {
       kabar(err.tampil ? esc(err.message) : 'Belum bisa dicek. Periksa koneksimu, lalu coba lagi.');
     }
     tombol.disabled = false;
+  });
+}
+
+// Gambarnya disiapkan lebih dulu, karena iPhone hanya mau membagikan berkas tepat saat tombolnya ditekan.
+function setupBukti(ev, kode, nama) {
+  const b = $('#simpan-bukti'), berkas = `${kode}.png`;
+  const gambar = gambarBukti({ nama, kode, acara: ev.nama, kapan: `${formatTanggalPanjang(ev.tanggal)}${ev.jam ? `, ${ev.jam} WIB` : ''}`, tempat: ev.titik_kumpul || '', catatan: 'Tunjukkan kode ini ke panitia. Status pembayaran dicek di halaman acaranya.' }).catch(() => null);
+  let siap; gambar.then(g => { siap = g; if (!g) b.remove(); });
+  b.addEventListener('click', async () => {
+    const g = siap || await gambar, f = g && new File([g], berkas, { type: 'image/png' });
+    if (!f) return;
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [f] })) {
+      try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } // tidak jadi dibagikan
+    }
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(f), download: berkas });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   });
 }
 
@@ -255,7 +273,8 @@ export function setupForm(ev, soal, { tujuan, admin }) {
       const tampak = $$(':scope > :not(#reg-notice)', form).filter(x => !x.hidden);
       tampak.forEach(x => { x.hidden = true; });
       const wa = admin && buildWaLink(admin, ev, kode, barisJawaban(soal, data));
-      kabari(`<strong>Pendaftaranmu sudah diterima.</strong> Kode pendaftaranmu <b>${kode}</b>. Simpan kode ini untuk mengecek status pembayaranmu di bawah.${wa ? ` <a href="${esc(wa)}" target="_blank" rel="noopener">Kabari admin di WhatsApp</a>` : ''}<br><button class="pill pill--ink" type="button" id="orang-lain">Daftarkan orang lain</button>`);
+      kabari(`<strong>Pendaftaranmu sudah diterima.</strong> Kode pendaftaranmu <b>${kode}</b>. Simpan kode ini untuk mengecek status pembayaranmu di bawah.${wa ? ` <a href="${esc(wa)}" target="_blank" rel="noopener">Kabari admin di WhatsApp</a>` : ''}<br><span class="btn-row"><button class="pill pill--ink" type="button" id="simpan-bukti">Simpan bukti daftar</button><button class="pill" type="button" id="orang-lain">Daftarkan orang lain</button></span>`);
+      setupBukti(ev, kode, data[soal.find(q => q.jenis === 'nama')?.id] || '');
       // Sekeluarga biasanya memakai satu nomor: nomornya tetap terisi, sisanya kosong.
       $('#orang-lain').addEventListener('click', () => {
         const nomor = soal.find(q => q.jenis === 'wa');

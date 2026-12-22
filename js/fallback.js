@@ -152,7 +152,7 @@ export const fallbackSettings = {
   sabtu_titik_kumpul: 'Alun-alun Sumedang',
   sabtu_link_maps: '',
   sabtu_jarak: '3K',
-  sabtu_libur: '',
+  sabtu_libur: '2027-01-02', // bersamaan dengan Jalan Panjang with Eiger
   sabtu_catatan: '',
   sabtu_foto: 'assets/demo/jalan-pagi.webp',
   sabtu_rute: 'Start Alun-alun: -6.8597, 107.92074 | Griya Plaza: -6.85638, 107.92174 | Masjid Al-Furqan: -6.8537, 107.92411 | SMPN 1 Sumedang: -6.85721, 107.92419 | -6.8634, 107.9222 | Gedung Negara: -6.86122, 107.92016 | Finish Alun-alun: -6.8597, 107.92074',

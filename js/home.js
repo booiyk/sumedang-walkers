@@ -104,6 +104,7 @@ function renderRutin(s) {
       : b?.dilewati.length ? `${b.dilewati.map(tanggalPendek).join(' dan ')} libur. Jalan lagi ${tanggalPendek(b.tanggal)}.` : '',
     s.sabtu_catatan,
   ].filter(Boolean);
+  if (b?.dilewati.length) $('#rutin .btn-row a').textContent = 'Ikut Sabtu berikutnya';
   $('#sabtu-libur').hidden = !kabar.length;
   $('#sabtu-libur').textContent = kabar.join(' ');
   if (libur) return;

@@ -42,6 +42,11 @@ test('acaraSabtu: halaman jalan Sabtu dari tab Pengaturan', () => {
   assert.equal(ev.titik_rute, 'A: -6.8, 107.9 | B: -6.81, 107.9');
   assert.match(calendarUrl(ev), /recur=RRULE%3AFREQ%3DWEEKLY%3BBYDAY%3DSA/);
   assert.equal(acaraSabtu({ sabtu_libur: 'ya' }).tanggal, '');
+  const s = { sabtu_deskripsi: 'Gratis.', sabtu_libur: '2027-01-02, 2027-01-09' }, pada = t => acaraSabtu(s, new Date(t + 'T05:00:00Z'));
+  assert.equal(pada('2026-12-22').deskripsi, 'Gratis. Libur: Sabtu, 2 Januari 2027 dan Sabtu, 9 Januari 2027.');
+  assert.ok(decodeURIComponent(calendarUrl(pada('2026-12-22'))).replaceAll('+', ' ').includes('Libur: Sabtu, 2 Januari 2027'), 'pengingat tiap Sabtu ikut menyebut liburnya');
+  assert.equal(pada('2027-01-05').deskripsi, 'Gratis. Libur: Sabtu, 9 Januari 2027.', 'yang sudah lewat tidak disebut lagi');
+  assert.equal(pada('2027-01-10').deskripsi, 'Gratis.');
 });
 
 test('parseAngka dan parseTanya', () => {

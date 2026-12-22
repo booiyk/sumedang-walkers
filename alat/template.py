@@ -82,7 +82,7 @@ kunci_nilai('Pengaturan', [
     ('sabtu_bawaan', lokal('sabtu_bawaan'), 'Yang perlu dibawa, satu per baris.'),
     ('sabtu_deskripsi', '', 'Penjelasan di halaman jalan Sabtu.'),
     ('sabtu_foto', '', 'Link foto Google Drive untuk halaman jalan Sabtu.'),
-    ('sabtu_libur', '', 'Tanggal libur dipisah koma, mis. 2027-03-20, 2027-03-27. Isi ya kalau libur sampai ada kabar. Hitung mundur ikut menyesuaikan.'),
+    ('sabtu_libur', s['sabtu_libur'], 'Tanggal libur dipisah koma, mis. 2027-03-20, 2027-03-27. Isi ya kalau libur sampai ada kabar. Hitung mundur ikut menyesuaikan.'),
     ('sabtu_catatan', '', 'Pengumuman singkat untuk Sabtu ini. Kosongkan lagi kalau sudah lewat.'),
     ('sabtu_link_maps', '', 'Link Google Maps titik kumpul.'),
 ])

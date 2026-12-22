@@ -184,13 +184,14 @@ export function sabtuBerikutnya(jam, libur, now = new Date()) {
 }
 
 // Jalan Sabtu punya halaman sendiri (peta, rute, bawaan) yang isinya dari tab Pengaturan.
-export function acaraSabtu(s, now) {
+export function acaraSabtu(s, now = new Date()) {
+  const libur = [parseLibur(s.sabtu_libur)].flat().filter(t => t !== true && t >= todayJakarta(now)).map(formatTanggalPanjang).join(' dan ');
   return {
     id: 'jalan-sabtu', nama: 'Jalan Sabtu', status: 'Rutin', biaya: 'Gratis',
     tanggal: sabtuBerikutnya(s.sabtu_jam || '06.00', s.sabtu_libur, now)?.tanggal || '',
     jam: s.sabtu_jam || '06.00', jarak: s.sabtu_jarak || '', titik_kumpul: s.sabtu_titik_kumpul || '',
     link_maps: s.sabtu_link_maps || '', koordinat: s.sabtu_koordinat || '', titik_rute: s.sabtu_rute || '',
-    foto: s.sabtu_foto || '', ajakan: parseLibur(s.sabtu_libur) === true ? 'Sedang libur dulu.' : 'Datang saja, lalu jalan bareng.', deskripsi: s.sabtu_deskripsi || 'Gratis dan terbuka untuk semua, tidak perlu daftar.',
+    foto: s.sabtu_foto || '', ajakan: parseLibur(s.sabtu_libur) === true ? 'Sedang libur dulu.' : 'Datang saja, lalu jalan bareng.', deskripsi: (s.sabtu_deskripsi || 'Gratis dan terbuka untuk semua, tidak perlu daftar.') + (libur && ` Libur: ${libur}.`),
     susunan_acara: s.sabtu_susunan || '', bawaan: s.sabtu_bawaan || '', info_tambahan: s.sabtu_catatan || '',
   };
 }

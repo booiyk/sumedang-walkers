@@ -96,11 +96,33 @@ export function normalizePhone(str) {
   return d;
 }
 
-export function validateRegistration(data, { adaKaos, darurat }) {
+// Pertanyaan khusus acara, satu per baris. "Kota*" = wajib. "Pernah ikut?* = Ya / Tidak" = pilihan.
+export const parsePertanyaan = str => parseDaftar(str).map((b, i) => {
+  const [, kiri, kanan] = b.match(/^(.*?)\s+=\s+(.+)$/) || [null, b, ''];
+  return { id: `q${i}`, label: kiri.replace(/\s*\*$/, ''), wajib: /\*$/.test(kiri), pilihan: kanan.split(/\s+\/\s+/).map(x => x.trim()).filter(Boolean) };
+});
+
+const rupiah = str => Number(String(str ?? '').replace(/\D/g, ''));
+export const formatRupiah = n => `Rp${String(n).replace(/\B(?=(\d{3})+$)/g, '.')}`;
+
+// Jersey yang bisa dipesan bersama pendaftaran. Tanpa harga = tidak ada.
+export function parseJersey(ev) {
+  const harga = rupiah(ev.harga_jersey);
+  if (!harga) return null;
+  const ukuran = String(ev.ukuran_jersey ?? '').split(/[,|\n]/).map(x => x.trim()).filter(Boolean);
+  return { harga, ukuran: ukuran.length ? ukuran : ['S', 'M', 'L', 'XL', 'XXL'] };
+}
+
+export function totalBayar(ev, jersey) {
+  const total = rupiah(ev.biaya) + (jersey ? parseJersey(ev)?.harga || 0 : 0);
+  return total ? formatRupiah(total) : '';
+}
+
+export function validateRegistration(data, { adaKaos, darurat, tanya = [] }) {
   const e = {};
   if (!(data.nama || '').trim()) e.nama = 'Nama wajib diisi.';
   if (!normalizePhone(data.wa)) e.wa = 'Nomor WhatsApp tidak valid (contoh: 0812 3456 7890).';
-  if (!data.gender) e.gender = 'Pilih jenis kelamin.';
+  if (!tanya.length && !data.gender) e.gender = 'Pilih jenis kelamin.';
   if (adaKaos && !data.kaos) e.kaos = 'Pilih ukuran kaos.';
   if (darurat) {
     const usia = Number(data.usia);
@@ -109,10 +131,16 @@ export function validateRegistration(data, { adaKaos, darurat }) {
     const no = normalizePhone(data.darurat_wa);
     if (!no) e.darurat_wa = 'Nomor kontak darurat tidak valid.';
     else if (no === normalizePhone(data.wa)) e.darurat_wa = 'Pakai nomor yang berbeda dari nomormu.';
-    if (!data.sehat) e.sehat = 'Centang dulu kalau kamu sehat dan siap ikut.';
+    if (tanya.length && !(data.darurat_hub || '').trim()) e.darurat_hub = 'Isi hubungannya denganmu.';
+    if (!tanya.length && !data.sehat) e.sehat = 'Centang dulu kalau kamu sehat dan siap ikut.';
   }
+  for (const q of tanya) if (q.wajib && !(data[q.id] || '').trim()) e[q.id] = q.pilihan.length ? 'Pilih salah satu.' : 'Wajib diisi.';
   return e;
 }
+
+export const kontakDarurat = d => (d.darurat_nama ? [d.darurat_nama.trim(), normalizePhone(d.darurat_wa), (d.darurat_hub || '').trim()].filter(Boolean).join(', ') : '');
+export const jawabanAcara = (ev, d) => parsePertanyaan(ev.pertanyaan).filter(q => (d[q.id] || '').trim())
+  .map(q => `${q.label}${/[?:]$/.test(q.label) ? '' : ':'} ${d[q.id].trim()}`);
 
 export function buildWaLink(admin, ev, data) {
   const lines = [
@@ -122,11 +150,13 @@ export function buildWaLink(admin, ev, data) {
     ...(data.kode ? [`Kode: ${data.kode}`] : []),
     `Nama: ${data.nama.trim()}`,
     `No WA: ${normalizePhone(data.wa)}`,
-    `Jenis kelamin: ${data.gender}`,
   ];
+  if (data.gender) lines.push(`Jenis kelamin: ${data.gender}`);
   if (data.usia) lines.push(`Usia: ${data.usia}`);
   if (data.kaos) lines.push(`Ukuran kaos: ${data.kaos}`);
-  if (data.darurat_nama) lines.push(`Kontak darurat: ${data.darurat_nama.trim()}, ${normalizePhone(data.darurat_wa)}`);
+  if (data.darurat_nama) lines.push(`Kontak darurat: ${kontakDarurat(data)}`);
+  lines.push(...jawabanAcara(ev, data));
+  if (parseJersey(ev)) lines.push(`Jersey: ${data.jersey || 'tidak pesan'}`, `Total transfer: ${totalBayar(ev, data.jersey)}`);
   if ((data.catatan || '').trim()) lines.push(`Catatan: ${data.catatan.trim()}`);
   return `https://wa.me/${normalizePhone(admin) || ''}?text=${encodeURIComponent(lines.join('\n'))}`;
 }

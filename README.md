@@ -44,6 +44,11 @@ Nama tab (`Acara`, `Dokumentasi`, `Pengaturan`, `Tanya`) dan baris judul jangan 
 | `link_daftar` | Link Google Form pendaftaran. Kalau diisi, tombol Daftar membuka formulir itu. Kosong = pendaftaran lewat form website ke WhatsApp admin |
 | `cara_bayar` | Langkah pembayaran, satu per baris (Alt+Enter) atau dipisah `\|`. Tampil bersama `biaya` di atas form. Kosongkan untuk acara gratis |
 | `ada_kaos` | `ya` / `tidak`. Kalau `ya`, form menanyakan ukuran kaos (tabel ukurannya di `tabel_kaos`, tab Pengaturan) |
+| `pertanyaan` | Pertanyaan khusus acara ini, satu per baris. Tanda `*` di akhir = wajib diisi. Pilihan ditulis setelah ` = `, dipisah ` / `, mis. `Pernah ikut jalan 20 km?* = Pernah / Belum`. Kalau diisi, pertanyaan ini menggantikan jenis kelamin, catatan, dan centang sehat |
+| `pernyataan` | Pernyataan atau disclaimer peserta, satu poin per baris. Tampil di atas form |
+| `harga_jersey` | mis. `Rp120.000`. Kalau diisi, form menawarkan jersey (opsional) dan total transfer dihitung otomatis |
+| `ukuran_jersey` | mis. `S, M, L, XL, 2XL` |
+| `foto_jersey` | Link foto jersey |
 | `data_darurat` | `ya` = form menanyakan usia, kontak darurat, dan pernyataan sehat. `tidak` = tidak ditanyakan. Kosong = otomatis untuk acara 10K ke atas |
 | `status` | `Buka` (bisa daftar), `Penuh` (tampil, tidak bisa daftar), `Tutup` (disembunyikan) |
 | `foto` | Link foto Google Drive |

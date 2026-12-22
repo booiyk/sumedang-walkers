@@ -10,11 +10,16 @@ export const fallbackEvents = [
     koordinat: '-6.84446, 107.92467', link_maps: '', biaya: 'Rp50.000', ada_kaos: 'tidak', status: 'Buka',
     foto: 'assets/acara/jalan-panjang-eiger.webp', posisi_foto: 'kiri', poster: 'assets/acara/jalan-panjang-eiger-poster.jpg',
     ajakan: 'Menyiasati elevasi & polusi.',
-    deskripsi: 'Jalan kaki 26 km dari Eiger Store Sumedang Kota ke Eiger Store Jatinangor, dengan batas waktu 7 jam.',
+    deskripsi: 'Jalan kaki 26 km dari Eiger Store Sumedang Kota ke Eiger Store Jatinangor, dengan batas waktu 7 jam. Perjalanan ini tidak untuk semua orang. Tapi mungkin… ini untukmu.',
     titik_rute: 'Start Eiger Store Sumedang Kota: -6.84446, 107.92467 | Cadas Pangeran: -6.87932, 107.86511 | Alun-alun Tanjungsari: -6.9035, 107.80129 | Finish Eiger Store Jatinangor: -6.93556, 107.76611',
     susunan_acara: '05.30 Flag off dari Eiger Store Sumedang Kota | 12.30 Batas waktu tiba di Eiger Store Jatinangor',
     fasilitas: 'Nomor peserta (BIB) | Slayer finisher | Makan | Water station | Refreshment | Medicine',
-    info_tambahan: 'Garis rute di peta adalah perkiraan lewat jalan utama. Ikuti arahan panitia di lapangan. | Didukung oleh Eiger dan Cerita Bakery.',
+    info_tambahan: 'Kegiatan ini self-supported: logistik, nutrisi, dan perlengkapan pribadi disiapkan sendiri oleh peserta. | Garis rute di peta adalah perkiraan lewat jalan utama. Ikuti arahan panitia di lapangan. | Didukung oleh Eiger dan Cerita Bakery.',
+    // Isi di bawah ini dari formulir pendaftaran panitia.
+    cara_bayar: 'Transfer ke BJB 0108078715100 a/n Mohamad Agus Taofik | Tekan Daftar via WhatsApp, lalu kirim pesannya | Kirim foto bukti transfer di chat yang sama',
+    harga_jersey: 'Rp120.000', ukuran_jersey: 'S, M, L, XL, 2XL, 3XL, 4XL', foto_jersey: 'assets/acara/jalan-panjang-eiger-jersey.webp',
+    pernyataan: 'Kegiatan ini merupakan aktivitas fisik ekstrem yang memiliki risiko tinggi, termasuk namun tidak terbatas pada kelelahan ekstrem, dehidrasi, cedera fisik, dan kondisi darurat lainnya. | Saya dalam kondisi kesehatan yang cukup baik untuk mengikuti kegiatan ini, dan bertanggung jawab penuh atas kondisi fisik saya sebelum, selama, dan setelah kegiatan. | Kegiatan ini diselenggarakan dengan konsep self-supported: peserta bertanggung jawab atas kebutuhan pribadi (logistik, nutrisi, perlengkapan, dll), dan panitia tidak menyediakan dukungan penuh seperti event komersial pada umumnya. | Panitia tidak bertanggung jawab atas cedera, kehilangan, atau risiko lain yang terjadi akibat kelalaian peserta, dan hanya berperan sebagai fasilitator kegiatan, bukan penjamin keselamatan individu. | Saya mengikuti kegiatan ini secara sadar, tanpa paksaan dari pihak mana pun, dengan kesiapan mental dan fisik pribadi.',
+    pertanyaan: 'Kota/Kabupaten* | Alamat tinggal lengkap* | Riwayat penyakit kronis selama 1 tahun terakhir (jika ada) | Apakah Anda pernah mengikuti aktivitas jalan kaki/lari jarak jauh sebelumnya (dengan jarak minimal 20 KM)?* = Pernah / Belum Pernah | Apakah Anda memahami bahwa ini adalah event self-supported?* = Ya / Belum | Jika diminta berhenti oleh panitia karena kondisi tidak memungkinkan, apakah Anda bersedia?* = Ya / Tidak | Saya mengikuti kegiatan ini secara sadar, memahami risiko yang ada, dan siap bertanggung jawab atas diri saya sendiri* = Setuju / Tidak',
   },
   {
     id: 'night-walk-fest-2027', contoh: 'ya', nama: 'Sumedang Night Walk Fest', tanggal: '2027-08-21', jam: '18.00',

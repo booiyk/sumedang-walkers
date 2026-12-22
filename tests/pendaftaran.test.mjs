@@ -87,12 +87,13 @@ test('Rekap.gs: mencatat baris, menolak isian kosong, dan menjinakkan rumus', ()
   vm.createContext(ctx);
   vm.runInContext(readFileSync(new URL('../rekap/Rekap.gs', import.meta.url), 'utf8'), ctx);
   const kirim = o => ctx.doPost({ postData: { contents: typeof o === 'string' ? o : JSON.stringify(o) } });
-  const data = { kode: 'SW-ABC23', acara: 'Extreme Walk', nama: '=IMPORTXML("x")', wa: '6281234567890', catatan: 'a'.repeat(900) };
+  const data = { kode: 'SW-ABC23', acara: 'Extreme Walk', nama: '=IMPORTXML("x")', wa: '6281234567890', catatan: 'a'.repeat(900), jawaban: 'b'.repeat(900) };
   assert.equal(kirim(data), 'ok');
   assert.equal(baris.length, 2); // judul + 1 peserta
   assert.equal(baris[1][1], 'SW-ABC23');
   assert.equal(baris[1].find(x => /IMPORTXML/.test(x)), `'=IMPORTXML("x")`);
-  assert.ok(baris[1].every(x => String(x).length <= 301));
+  assert.ok(baris[1].every(x => String(x).length <= 301 || /^b+$/.test(x)));
+  assert.ok(baris[1].includes(data.jawaban), 'jawaban pertanyaan acara tercatat utuh');
   kirim(data); assert.equal(baris.length, 2, 'kode yang sama tidak dicatat dua kali');
   kirim({ nama: '' }); kirim('bukan json'); assert.equal(baris.length, 2);
 });

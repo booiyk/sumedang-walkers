@@ -1,7 +1,7 @@
 // Mencatat pendaftar dari website ke Google Sheet KHUSUS PENDAFTAR (jangan dibagikan ke umum).
 // Cara pasang ada di README.md, bagian "Rekap pendaftar otomatis".
 const NAMA_TAB = 'Pendaftar';
-const KOLOM = ['waktu', 'kode', 'acara', 'tanggal_acara', 'nama', 'wa', 'jenis_kelamin', 'usia', 'kaos', 'kontak_darurat', 'catatan'];
+const KOLOM = ['waktu', 'kode', 'acara', 'tanggal_acara', 'nama', 'wa', 'jenis_kelamin', 'usia', 'kaos', 'kontak_darurat', 'catatan', 'jersey', 'total', 'jawaban'];
 
 function doPost(e) {
   let d;
@@ -20,7 +20,7 @@ function doPost(e) {
     // Tombol kirim ditekan dua kali: cukup dicatat sekali.
     if (tab.getRange(1, 2, tab.getMaxRows(), 1).createTextFinder(d.kode).matchEntireCell(true).findNext()) return ContentService.createTextOutput('sudah ada');
     d.waktu = new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });
-    tab.appendRow(KOLOM.map(k => aman(d[k])));
+    tab.appendRow(KOLOM.map(k => aman(d[k], k === 'jawaban' ? 2000 : 300)));
     return ContentService.createTextOutput('ok');
   } finally {
     kunci.releaseLock();
@@ -28,7 +28,7 @@ function doPost(e) {
 }
 
 // Isian yang diawali =, +, -, @ bisa dianggap rumus oleh Sheet; beri tanda kutip di depannya.
-function aman(v) {
-  const s = String(v === undefined || v === null ? '' : v).slice(0, 300);
+function aman(v, batas) {
+  const s = String(v === undefined || v === null ? '' : v).slice(0, batas);
   return /^[=+\-@\t]/.test(s) ? "'" + s : s;
 }

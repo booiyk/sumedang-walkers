@@ -29,6 +29,7 @@ test('link yang salah ditolak dengan alasan yang bisa diikuti, tanpa menghubungi
 
 test('akses belum "Siapa saja", tab hilang, atau Google mati: tidak disambungkan', async () => {
   assert.match((await periksa(URL_BENAR, google('<!DOCTYPE html><title>Sign in</title>'), HARI)).galat, /Siapa saja/);
+  assert.match((await periksa(URL_BENAR, async () => new Response('<html>', { status: 404 }), HARI)).galat, /tidak ditemukan/);
   assert.match((await periksa(URL_BENAR, google({ ok: false }), HARI)).galat, /siapkan/);
   assert.match((await periksa(URL_BENAR, google({ ...ISI, acara: [] }), HARI)).galat, /tab Acara/);
   assert.match((await periksa(URL_BENAR, async () => { throw new Error('putus'); }, HARI)).galat, /putus/);

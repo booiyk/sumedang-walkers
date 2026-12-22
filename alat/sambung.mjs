@@ -6,7 +6,8 @@ import { alamatSkrip, rapikan } from '../js/store.js';
 import { linkDaftar, normalizePhone, todayJakarta, upcomingEvents } from '../js/data.js';
 import { bacaFormulir } from '../js/formulir.js';
 
-const AKSES = 'Google meminta masuk dulu. Di Apps Script: Terapkan > Kelola deployment > ikon pensil, ubah "Yang memiliki akses" menjadi "Siapa saja" (bukan "Siapa saja yang memiliki Akun Google"), lalu Terapkan.';
+const HILANG = 'Skripnya tidak ditemukan di Google. Salin ulang link-nya sampai lengkap dari Terapkan > Kelola deployment, bagian Aplikasi web.';
+const AKSES = 'Google tidak mengizinkan website membaca skrip ini. Di Apps Script: Terapkan > Kelola deployment > ikon pensil, ubah "Yang memiliki akses" menjadi "Siapa saja" (bukan "Siapa saja yang memiliki Akun Google"), lalu Terapkan. Pastikan juga fungsi siapkan sudah pernah dijalankan dan izinnya disetujui.';
 
 export async function periksa(mentah, ambil = fetch, hariIni = todayJakarta()) {
   const teks = String(mentah ?? '').trim(), url = alamatSkrip(teks), hasil = (galat, catatan = []) => ({ url, galat, catatan });
@@ -16,10 +17,11 @@ export async function periksa(mentah, ambil = fetch, hariIni = todayJakarta()) {
 
   const tanya = async o => {
     const res = await ambil(url, { signal: AbortSignal.timeout(40000), ...o }), isi = await res.text();
+    if (res.status === 404) throw new Error(HILANG);
     try { return JSON.parse(isi); } catch { throw new Error(AKSES); }
   };
   let d;
-  try { d = await tanya(); } catch (e) { return hasil(e.message === AKSES ? AKSES : `Google tidak menjawab (${e.message}). Coba lagi sebentar lagi.`); }
+  try { d = await tanya(); } catch (e) { return hasil([AKSES, HILANG].includes(e.message) ? e.message : `Google tidak menjawab (${e.message}). Coba lagi sebentar lagi.`); }
   if (!d?.ok) return hasil('Skripnya terpasang, tetapi gagal membaca Spreadsheet. Pasang skrip dari menu Ekstensi > Apps Script di Spreadsheet-nya, lalu jalankan fungsi siapkan sekali dan setujui izinnya.');
   const { events, settings, formulir } = rapikan(d);
   if (!events.length) return hasil('Belum ada acara yang terbaca. Pakai Spreadsheet dari sheet-template/, dan jangan mengubah nama tab Acara maupun baris judulnya.');

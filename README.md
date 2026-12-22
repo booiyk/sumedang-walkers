@@ -36,14 +36,19 @@ Nama tab (`Acara`, `Dokumentasi`, `Pengaturan`, `Tanya`) dan baris judul jangan 
 | `tanggal` | `2027-08-21` atau `21/08/2027` |
 | `jam` | mis. `18.00` |
 | `jarak` | mis. `5K` |
-| `titik_kumpul` | Nama tempat |
+| `batas_waktu` | mis. `7 jam` |
+| `titik_kumpul` | Nama tempat start |
+| `titik_finish` | Nama tempat finish, kalau berbeda dari titik kumpul |
 | `link_maps` | Link Google Maps (boleh kosong; kalau kosong, website mencari nama tempat otomatis) |
 | `biaya` | mis. `Gratis` atau `Rp50.000` |
+| `link_daftar` | Link Google Form pendaftaran. Kalau diisi, tombol Daftar membuka formulir itu. Kosong = pendaftaran lewat form website ke WhatsApp admin |
 | `cara_bayar` | Langkah pembayaran, satu per baris (Alt+Enter) atau dipisah `\|`. Tampil bersama `biaya` di atas form. Kosongkan untuk acara gratis |
 | `ada_kaos` | `ya` / `tidak`. Kalau `ya`, form menanyakan ukuran kaos (tabel ukurannya di `tabel_kaos`, tab Pengaturan) |
 | `data_darurat` | `ya` = form menanyakan usia, kontak darurat, dan pernyataan sehat. `tidak` = tidak ditanyakan. Kosong = otomatis untuk acara 10K ke atas |
 | `status` | `Buka` (bisa daftar), `Penuh` (tampil, tidak bisa daftar), `Tutup` (disembunyikan) |
 | `foto` | Link foto Google Drive |
+| `posisi_foto` | `kiri`, `tengah`, atau `kanan`: bagian foto yang tetap terlihat di layar HP |
+| `poster` | Link gambar poster. Kalau diisi, muncul tombol Lihat poster, dan pratinjau link memakai gambar ini |
 | `ajakan` | Kalimat besar di halaman acara |
 | `deskripsi` | Penjelasan acara |
 | `wa_admin` | Nomor WA khusus acara ini (boleh kosong, nanti memakai nomor utama) |
@@ -116,10 +121,10 @@ Pengunjung yang pernah membuka website melihat salinan terakhir. Pengunjung baru
 
 ## Yang masih perlu diganti (aset sementara)
 
-- `assets/img/logo.svg`: **logo sementara**. Ganti dengan file logo asli (SVG, atau PNG transparan bernama `logo.png`, lalu ubah `logo.svg` → `logo.png` di `index.html` dan `acara.html`).
+- `assets/img/logo.svg`: **logo sementara**, dijiplak dari poster. Ganti dengan file logo asli (SVG, atau PNG transparan bernama `logo.png`, lalu ubah `logo.svg` → `logo.png` di `index.html` dan `acara.html`).
 - `assets/demo/*.webp`: **foto demo dari Unsplash**, bukan foto kegiatan Sumedang Walkers (daftar sumbernya di `assets/demo/SUMBER.md`). Ganti dengan foto asli lewat Sheet sebelum website dibuka untuk umum.
 - `assets/img/og.jpg`: gambar pratinjau saat link dibagikan di WA/IG (1200×630).
-- `js/fallback.js`: **data contoh**, hanya dipakai selama `SHEET_ID` masih kosong.
+- `js/fallback.js`: **data sementara**, hanya dipakai selama `SHEET_ID` masih kosong. Jalan Panjang with Eiger berasal dari poster resmi; acara lain ditandai contoh.
 
 ## Online-kan di Netlify (gratis)
 

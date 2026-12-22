@@ -10,9 +10,10 @@ import { acaraSabtu, driveImage, eventStatus, formatTanggalPanjang, parseJam } f
 
 export const idAman = id => /^[A-Za-z0-9_-]{1,80}$/.test(id);
 
-const gambar = (foto, situs) => {
-  const g = driveImage(foto, 1200);
-  return /^https:/.test(g || '') ? g : `${situs ? situs + '/' : ''}assets/img/og.jpg`;
+const gambar = (ev, situs) => {
+  const g = driveImage(ev.poster || ev.foto, 1200) || '';
+  if (/^[\w./-]+\.(jpe?g|png)$/i.test(g)) return `${situs ? situs + '/' : ''}${g}`; // WebP tidak selalu tampil di pratinjau link
+  return /^https:/.test(g) ? g : `${situs ? situs + '/' : ''}assets/img/og.jpg`;
 };
 
 function dataAcara(ev, url, img) {
@@ -32,7 +33,7 @@ function dataAcara(ev, url, img) {
 export function buatHalaman(pola, ev, { situs = '', contoh = false } = {}) {
   const rutin = eventStatus(ev, '') === 'RUTIN';
   const kapan = rutin ? `Setiap Sabtu${ev.jam ? `, ${ev.jam} WIB` : ''}` : formatTanggalPanjang(ev.tanggal).replace(/^\S+, /, '');
-  const file = `acara-${ev.id}.html`, url = `${situs}/${file}`, img = gambar(ev.foto, situs);
+  const file = `acara-${ev.id}.html`, url = `${situs}/${file}`, img = gambar(ev, situs);
   const ringkas = [ev.ajakan, [ev.jarak, ev.titik_kumpul, ev.biaya].filter(Boolean).join(', ')].filter(Boolean).join(' ');
   const baris = [['Hari', rutin ? kapan : formatTanggalPanjang(ev.tanggal)], ['Jam', rutin ? '' : ev.jam], ['Jarak', ev.jarak], ['Titik kumpul', ev.titik_kumpul], ['Biaya', ev.biaya]].filter(([, v]) => v);
   const kepala = [
@@ -71,10 +72,10 @@ async function jalankan() {
   const situs = (SITE_URL || process.env.URL || '').replace(/\/+$/, '');
   const { events, settings, source } = await loadAll();
   if (source === 'gagal') { console.warn('Google Sheet tidak terbaca; halaman acara dibiarkan seperti semula.'); return; }
-  const pola = readFileSync(di('acara.html'), 'utf8'), contoh = source === 'contoh';
+  const pola = readFileSync(di('acara.html'), 'utf8'), contoh = ev => source === 'contoh' && (ev.contoh || ev.id === 'jalan-sabtu');
   const daftar = [...events.filter(e => idAman(e.id) && e.id !== 'jalan-sabtu'), acaraSabtu(settings)];
   for (const id of HALAMAN) if (!daftar.some(e => e.id === id) && idAman(id) && existsSync(di(`acara-${id}.html`))) unlinkSync(di(`acara-${id}.html`));
-  for (const ev of daftar) writeFileSync(di(`acara-${ev.id}.html`), buatHalaman(pola, ev, { situs, contoh }));
+  for (const ev of daftar) writeFileSync(di(`acara-${ev.id}.html`), buatHalaman(pola, ev, { situs, contoh: !!contoh(ev) }));
   writeFileSync(di('js/halaman.js'), `// Dibuat oleh alat/halaman.mjs. Jangan diubah dengan tangan.
 // Acara yang sudah punya halaman sendiri (acara-<id>.html), supaya pratinjau link-nya memuat nama acara.
 export const HALAMAN = ${JSON.stringify(daftar.map(e => e.id))};
@@ -84,7 +85,7 @@ export const HALAMAN = ${JSON.stringify(daftar.map(e => e.id))};
       const s = readFileSync(di(f), 'utf8');
       writeFileSync(di(f), s.replace(/(<meta property="og:image" content=")[^"]*(">)/, (_, a, b) => `${a}${situs}/assets/img/og.jpg${b}`));
     }
-    writeFileSync(di('sitemap.xml'), petaSitus(situs, contoh ? [] : daftar.map(e => e.id)));
+    writeFileSync(di('sitemap.xml'), petaSitus(situs, daftar.filter(e => !contoh(e)).map(e => e.id)));
     writeFileSync(di('robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${situs}/sitemap.xml\n`);
   }
   console.log(`${daftar.length} halaman acara dibuat (${source}${situs ? `, ${situs}` : ', tanpa alamat situs'}).`);

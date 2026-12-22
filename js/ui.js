@@ -29,7 +29,7 @@ export function renderMenu(events, settings) {
   const today = todayJakarta();
   const up = upcomingEvents(events, today);
   list.innerHTML = up.length
-    ? up.map(ev => `<li><a href="${eventHref(ev)}"><span>${esc(ev.nama)}</span><small>${esc(formatDateID(ev.tanggal))}</small><span>${esc(ev.jarak)}</span></a></li>`).join('')
+    ? up.map(ev => `<li><a href="${eventHref(ev)}"><span>${esc(ev.nama)}</span><small>${ev.contoh ? 'Contoh' : esc(formatDateID(ev.tanggal))}</small><span>${esc(ev.jarak)}</span></a></li>`).join('')
     : '<li><a href="index.html#rutin"><span>Jalan rutin setiap Sabtu</span><small></small><span></span></a></li>';
   const ig = safeUrl(settings.link_instagram);
   const wa = safeUrl(settings.link_grup_wa);

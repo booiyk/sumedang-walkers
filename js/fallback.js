@@ -1,10 +1,24 @@
 // DATA CONTOH / CADANGAN.
 // Hanya dipakai selama SHEET_ID di js/config.js masih kosong. Setelah Sheet tersambung, tidak pernah tampil.
-// Semua tanggal, nomor, teks, rute, dan titik pos di bawah adalah CONTOH.
+// Selain acara yang ditandai ASLI, semua tanggal, nomor, teks, rute, dan titik pos di bawah adalah CONTOH.
 
 export const fallbackEvents = [
+  // ACARA ASLI, dari poster resmi. Letak toko Sumedang diperkirakan dari nomor rumah (No. 77).
   {
-    id: 'night-walk-fest-2027', nama: 'Sumedang Night Walk Fest', tanggal: '2027-08-21', jam: '18.00',
+    id: 'jalan-panjang-eiger-2027', nama: 'Jalan Panjang with Eiger', tanggal: '2027-01-02', jam: '05.30',
+    jarak: '26K', batas_waktu: '7 jam', titik_kumpul: 'Eiger Store Sumedang Kota', titik_finish: 'Eiger Store Jatinangor',
+    koordinat: '-6.84446, 107.92467', link_maps: '', biaya: 'Rp50.000', ada_kaos: 'tidak', status: 'Buka',
+    link_daftar: 'https://docs.google.com/forms/d/e/1FAIpQLSfy6f2pdwhV_9Yo7sfG59Xuce16z-FAdN4KQLzvrnxxHDhJjg/viewform',
+    foto: 'assets/acara/jalan-panjang-eiger.webp', posisi_foto: 'kiri', poster: 'assets/acara/jalan-panjang-eiger-poster.jpg',
+    ajakan: 'Menyiasati elevasi & polusi.',
+    deskripsi: 'Jalan kaki 26 km dari Eiger Store Sumedang Kota ke Eiger Store Jatinangor, dengan batas waktu 7 jam.',
+    titik_rute: 'Start Eiger Store Sumedang Kota: -6.84446, 107.92467 | Cadas Pangeran: -6.87932, 107.86511 | Alun-alun Tanjungsari: -6.9035, 107.80129 | Finish Eiger Store Jatinangor: -6.93556, 107.76611',
+    susunan_acara: '05.30 Flag off dari Eiger Store Sumedang Kota | 12.30 Batas waktu tiba di Eiger Store Jatinangor',
+    fasilitas: 'Nomor peserta (BIB) | Slayer finisher | Makan | Water station | Refreshment | Medicine',
+    info_tambahan: 'Garis rute di peta adalah perkiraan lewat jalan utama. Ikuti arahan panitia di lapangan. | Didukung oleh Eiger dan Cerita Bakery.',
+  },
+  {
+    id: 'night-walk-fest-2027', contoh: 'ya', nama: 'Sumedang Night Walk Fest', tanggal: '2027-08-21', jam: '18.00',
     jarak: '5K', titik_kumpul: 'Alun-alun Sumedang', link_maps: '', biaya: 'Rp75.000', ada_kaos: 'ya', status: 'Buka',
     foto: 'assets/demo/malam-siluet.webp', ajakan: 'Satu malam. Satu kota. Ribuan langkah.',
     deskripsi: 'Jalan malam keliling pusat kota Sumedang bersama ribuan walkers. Lampu kota, musik, dan langkah yang sama menuju garis akhir.',
@@ -17,7 +31,7 @@ export const fallbackEvents = [
     info_tambahan: 'Datang paling lambat 30 menit sebelum start.',
   },
   {
-    id: 'extreme-walk-2027', nama: 'Extreme Walk', tanggal: '2027-06-12', jam: '05.30',
+    id: 'extreme-walk-2027', contoh: 'ya', nama: 'Extreme Walk', tanggal: '2027-06-12', jam: '05.30',
     jarak: '12K', titik_kumpul: 'Kampus IPDN Jatinangor', link_maps: '', biaya: 'Rp50.000', ada_kaos: 'ya', status: 'Buka',
     foto: 'assets/demo/pendaki.webp', ajakan: 'Tanjakan bukan alasan untuk berhenti.',
     deskripsi: 'Rute menanjak dan menurun melewati perbukitan Sumedang. Untuk walkers yang ingin menantang diri.',
@@ -30,7 +44,7 @@ export const fallbackEvents = [
     info_tambahan: 'Rute menanjak. Pastikan badan sehat dan sudah biasa berjalan jauh.',
   },
   {
-    id: 'ultra-walking-smd-bdg-2027', nama: 'Ultra Walking SMD–BDG', tanggal: '2027-10-09', jam: '00.00',
+    id: 'ultra-walking-smd-bdg-2027', contoh: 'ya', nama: 'Ultra Walking SMD–BDG', tanggal: '2027-10-09', jam: '00.00',
     jarak: '45K', titik_kumpul: '0 KM Sumedang', link_maps: '', biaya: 'Gratis', ada_kaos: 'tidak', status: 'Buka',
     foto: 'assets/demo/jalan-panjang.webp', ajakan: 'From zero to zero. Sumedang ke Bandung.',
     deskripsi: 'Berjalan dari titik 0 KM Sumedang ke titik 0 KM Bandung. Jarak jauh, langkah bersama.',
@@ -41,7 +55,7 @@ export const fallbackEvents = [
     info_tambahan: 'Start di depan Tugu 0 KM, Jl. Mayor Abdurrachman, sebelah utara jembatan Cipeles.',
   },
   {
-    id: 'hut-sumedang-walk-2027', nama: 'Hari Jadi Sumedang Walk', tanggal: '2027-04-24', jam: '06.00',
+    id: 'hut-sumedang-walk-2027', contoh: 'ya', nama: 'Hari Jadi Sumedang Walk', tanggal: '2027-04-24', jam: '06.00',
     jarak: '7K', titik_kumpul: 'Gedung Negara Sumedang', link_maps: '', biaya: 'Gratis', ada_kaos: 'tidak', status: 'Penuh',
     foto: 'assets/demo/menyeberang.webp', ajakan: 'Merayakan kota dengan berjalan.',
     deskripsi: 'Jalan sehat memperingati Hari Jadi Sumedang.',
@@ -83,6 +97,7 @@ export const fallbackSettings = {
   sabtu_catatan: '',
   sabtu_foto: 'assets/demo/jalan-pagi.webp',
   sabtu_rute: 'Start Alun-alun: -6.8597, 107.92074 | Griya Plaza: -6.85638, 107.92174 | Masjid Al-Furqan: -6.8537, 107.92411 | SMPN 1 Sumedang: -6.85721, 107.92419 | -6.8634, 107.9222 | Gedung Negara: -6.86122, 107.92016 | Finish Alun-alun: -6.8597, 107.92074',
+  sabtu_deskripsi: 'Gratis dan terbuka untuk semua, tidak perlu daftar. Rute dan jam di halaman ini masih contoh.',
   sabtu_susunan: '05.45 Kumpul dan kenalan | 06.00 Mulai jalan | 07.00 Kembali ke Alun-alun',
   sabtu_bawaan: 'Sepatu yang nyaman | Botol minum sendiri',
   tabel_kaos: 'S: 48 x 68 | M: 50 x 70 | L: 52 x 72 | XL: 54 x 74 | XXL: 56 x 76',

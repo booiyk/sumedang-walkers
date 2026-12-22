@@ -2,7 +2,7 @@ import { loadAll } from './store.js';
 import {
   driveImage, eventStatus, formatDateID, todayJakarta, validateRegistration, buildWaLink, splitLines,
   lokasiAcara, parseDaftar, parseSusunan, estimasi, hariLagi, formatTanggalPanjang, calendarUrl, buildAskLink,
-  isYa, parseKaos, perluDarurat, kodeDaftar, rekapUrl, normalizePhone, acaraSabtu,
+  isYa, parseKaos, perluDarurat, kodeDaftar, rekapUrl, linkDaftar, normalizePhone, acaraSabtu,
 } from './data.js';
 import { TEMPAT, adaPeta, petaHtml, buatPeta } from './peta.js';
 import { parseTitik, petunjukRute } from './rute.js';
@@ -30,16 +30,20 @@ function gagalMuat(ig) {
   </section>`;
 }
 
-function render(ev, settings, source) {
+function render(ev, settings) {
   const st = eventStatus(ev, todayJakarta());
   const rutin = st === 'RUTIN';
   const adaKaos = isYa(ev.ada_kaos);
   const darurat = perluDarurat(ev);
   const admin = normalizePhone(ev.wa_admin || settings.wa_admin_utama);
-  // Tanpa nomor admin, WhatsApp terbuka tanpa penerima. Hanya boleh di mode contoh.
-  const bisaDaftar = st === 'BUKA' && (admin || source === 'contoh');
+  const contoh = isYa(ev.contoh);
+  const tautan = st === 'BUKA' ? linkDaftar(ev) : '';
+  // Tanpa nomor admin, WhatsApp terbuka tanpa penerima. Hanya boleh untuk acara contoh.
+  const bisaDaftar = st === 'BUKA' && !tautan && (admin || contoh);
+  const poster = safeUrl(driveImage(ev.poster, 1600));
   const ig = safeUrl(settings.link_instagram);
   const foto = safeUrl(driveImage(ev.foto, 1800));
+  const posisi = { kiri: '28%', kanan: '72%' }[String(ev.posisi_foto || '').trim().toLowerCase()]; // bagian foto yang tetap terlihat di layar HP
   const maps = safeUrl(ev.link_maps) ||
     (ev.titik_kumpul ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.titik_kumpul + ', Sumedang')}` : '');
   document.title = `${ev.nama} — Sumedang Walkers`;
@@ -52,9 +56,11 @@ function render(ev, settings, source) {
     ['Jarak', esc(ev.jarak)],
     ['Perkiraan langkah', est && `±${est.langkah.toLocaleString('id-ID')}`],
     ['Perkiraan waktu jalan', est && `±${est.waktu}`],
+    ['Batas waktu', esc(ev.batas_waktu)],
     ['Biaya', esc(ev.biaya)],
     ['Kaos peserta', adaKaos && 'Ada'],
     ['Kuota', esc(ev.kuota)],
+    ['Finish', esc(ev.titik_finish)],
   ].filter(([, v]) => v);
 
   const titikSheet = parseTitik(ev.titik_rute);
@@ -70,7 +76,7 @@ function render(ev, settings, source) {
   const tanya = buildAskLink(ev.wa_admin || settings.wa_admin_utama, ev);
   const kalender = st === 'SELESAI' ? '' : calendarUrl(ev);
   const sisa = st === 'SELESAI' ? null : hariLagi(ev.tanggal, todayJakarta());
-  const sisaTeks = rutin ? (ev.tanggal ? ` · Berikutnya ${formatTanggalPanjang(ev.tanggal).replace(/^\S+, | \d{4}$/g, '')}` : ' · Sedang libur') : sisa === null ? '' : sisa === 0 ? ' · Hari ini!' : sisa === 1 ? ' · Besok' : ` · ${sisa} hari lagi`;
+  const sisaTeks = contoh ? ' · Contoh, bukan jadwal resmi' : rutin ? (ev.tanggal ? ` · Berikutnya ${formatTanggalPanjang(ev.tanggal).replace(/^\S+, | \d{4}$/g, '')}` : ' · Sedang libur') : sisa === null ? '' : sisa === 0 ? ' · Hari ini!' : sisa === 1 ? ' · Besok' : ` · ${sisa} hari lagi`;
 
   const f = (nama, label, isian, kelas = '') => `<div class="f ${kelas}" data-f="${nama}"><label class="label" for="f-${nama}">${label}</label>${isian}<div class="err" id="err-${nama}"></div></div>`;
   const input = (nama, atribut) => `<input id="f-${nama}" name="${nama}" aria-describedby="err-${nama}" ${atribut}>`;
@@ -78,8 +84,14 @@ function render(ev, settings, source) {
   const ukuran = parseKaos(settings.tabel_kaos);
   const bayar = parseDaftar(ev.cara_bayar);
 
-  const form = bisaDaftar ? `
-    ${bayar.length ? `<div class="langkah"><h3>Cara daftar dan bayar${ev.biaya ? ` <b>${esc(ev.biaya)}</b>` : ''}</h3><ol>${bayar.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>` : ''}
+  const caraBayar = bayar.length ? `<div class="langkah"><h3>Cara daftar dan bayar${ev.biaya ? ` <b>${esc(ev.biaya)}</b>` : ''}</h3><ol>${bayar.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>` : '';
+  const keluar = tautan ? ' target="_blank" rel="noopener"' : '';
+
+  const form = tautan ? `${caraBayar}
+    <p class="closed">${ev.biaya ? `Biaya ${esc(ev.biaya)}. ` : ''}Pendaftaran lewat formulir resmi panitia${/^https:\/\/(docs\.google\.com\/forms|forms\.gle)\//.test(tautan) ? ' di Google Form' : ''}.</p>
+    <div class="btn-row"><a class="pill pill--ink" href="${esc(tautan)}"${keluar}>Isi formulir pendaftaran</a>
+    ${ig ? '<a class="pill pill--line" data-link="ig" href="#" target="_blank" rel="noopener">Tanya di Instagram</a>' : ''}</div>`
+    : bisaDaftar ? `${caraBayar}
     <form class="form" id="reg-form" novalidate>
       ${f('nama', 'Nama lengkap', input('nama', 'type="text" autocomplete="name" required'))}
       ${f('wa', 'No. WhatsApp', input('wa', 'type="tel" inputmode="tel" autocomplete="tel" placeholder="0812 3456 7890" required'))}
@@ -101,22 +113,23 @@ function render(ev, settings, source) {
         : `${st === 'PENUH' ? 'Kuota acara ini sudah penuh.' : st === 'SELESAI' ? 'Acara ini sudah selesai. Terima kasih untuk semua yang ikut melangkah!' : 'Pendaftaran acara ini ditutup.'} Pantau acara berikutnya di grup WhatsApp.`}</p>
        <div class="btn-row">${st === 'BUKA' ? `<a class="pill pill--ink" data-link="ig" href="#" target="_blank" rel="noopener">Buka Instagram</a>` : `<a class="pill pill--ink" data-link="grup" href="#" target="_blank" rel="noopener">Gabung Grup WhatsApp</a>`}
        <a class="pill pill--line" href="index.html#acara">Acara lainnya</a></div>`;
-  const ajakan = bisaDaftar ? 'Daftar' : rutin ? 'Ikut' : '';
+  const ajakan = bisaDaftar || tautan ? 'Daftar' : rutin ? 'Ikut' : '';
 
   $('#event-root').innerHTML = `
     <section class="ev-head">
       <h1 class="display" aria-label="${esc(ev.nama)}" data-fit="${innerWidth < 700 ? '.2' : '.12'}">${linesHtml(splitLines(ev.nama, maxChars()))}</h1>
     </section>
-    ${foto ? `<figure class="ev-photo bw"><div class="ev-zoom"><img src="${esc(foto)}" alt="${esc(ev.nama)}"></div></figure>` : ''}
+    ${foto ? `<figure class="ev-photo bw"><div class="ev-zoom"><img src="${esc(foto)}" alt="${esc(ev.nama)}"${posisi ? ` style="object-position: ${posisi} 50%"` : ''}></div></figure>` : ''}
     <div class="display ev-date" data-fit="${innerWidth < 700 ? '.17' : '.1'}">${linesHtml([rutin ? 'Setiap Sabtu' : formatDateID(ev.tanggal)])}</div>
     <p class="ev-status" data-s="${st}">${STATUS_TEXT[st]}<span>${sisaTeks}</span></p>
     <section class="ev-copy">
       ${ev.ajakan ? `<h2>${esc(ev.ajakan)}</h2>` : ''}
       ${ev.deskripsi ? `<p>${esc(ev.deskripsi)}</p>` : ''}
       <div class="btn-row">
-        ${ajakan ? `<a class="pill pill--solid" href="#daftar">${bisaDaftar ? 'Daftar sekarang' : 'Cara ikut'}</a>` : ''}
+        ${ajakan ? `<a class="pill pill--solid" href="${esc(tautan) || '#daftar'}"${keluar}>${rutin ? 'Cara ikut' : 'Daftar sekarang'}</a>` : ''}
         ${kalender ? `<a class="pill" href="${esc(kalender)}" target="_blank" rel="noopener">Simpan ke kalender</a>` : ''}
         <button class="pill" type="button" id="bagikan">Bagikan</button>
+        ${poster ? '<button class="pill" type="button" id="lihat-poster">Lihat poster</button>' : ''}
       </div>
     </section>
     <div class="ev-details">${detail.map(([k, v]) => `<div><span class="label">${k}</span><strong>${v}</strong></div>`).join('')}</div>
@@ -140,8 +153,9 @@ function render(ev, settings, source) {
         <div><span class="label">Acara</span><strong>${esc(ev.nama)}</strong></div>
         <div><span class="label">${rutin ? 'Hari' : 'Tanggal'}</span><strong>${rutin ? 'Setiap Sabtu' : esc(formatDateID(ev.tanggal))}</strong></div>
       </div>
-      <a class="pill pill--solid" href="${ajakan ? '#daftar' : 'index.html#acara'}">${ajakan || 'Acara lain'}</a>
-    </div>`;
+      <a class="pill pill--solid" href="${esc(tautan) || (ajakan ? '#daftar' : 'index.html#acara')}"${keluar}>${ajakan || 'Acara lain'}</a>
+    </div>
+    ${poster ? `<dialog class="poster" id="poster" aria-label="Poster ${esc(ev.nama)}" data-lenis-prevent><img data-src="${esc(poster)}" alt="Poster ${esc(ev.nama)}"><button class="pill pill--solid" type="button">Tutup</button></dialog>` : ''}`;
 
   const fotoEl = $('.ev-photo');
   if (fotoEl) buangKalauRusak($('img', fotoEl), fotoEl);
@@ -152,6 +166,7 @@ function render(ev, settings, source) {
 
   if (bisaDaftar) setupForm(ev, { admin, adaKaos, darurat, rekap: rekapUrl(settings.rekap_url) });
   setupBagikan(ev);
+  setupPoster();
   return berpeta ? { lokasi, titik } : null;
 }
 
@@ -163,6 +178,21 @@ function setupBilah(tenang) {
   const atur = () => { const pergi = daftar || !siap; bar.classList.toggle('pergi', pergi); bar.inert = pergi; };
   new IntersectionObserver(([e]) => { daftar = e.isIntersecting || e.boundingClientRect.top < 0; atur(); }, { rootMargin: '0px 0px -110px 0px' }).observe($('#daftar'));
   setTimeout(() => { siap = true; atur(); }, tenang ? 0 : 900);
+}
+
+// Poster baru diunduh saat dibuka. Ditutup dengan tombol, Esc, atau mengetuk di luar gambar.
+function setupPoster() {
+  const btn = $('#lihat-poster'), box = $('#poster');
+  if (!btn) return;
+  const img = $('img', box);
+  btn.addEventListener('click', () => {
+    if (img.dataset.src) { img.src = img.dataset.src; delete img.dataset.src; }
+    box.showModal();
+    document.body.style.overflow = 'hidden';
+  });
+  box.addEventListener('click', e => { if (e.target !== img) box.close(); });
+  box.addEventListener('close', () => { document.body.style.overflow = ''; });
+  img.addEventListener('error', () => { box.close(); btn.remove(); });
 }
 
 function setupBagikan(ev) {
@@ -266,7 +296,7 @@ async function main() {
   const ev = data.events.find(e => e.id === id) || (id === 'jalan-sabtu' ? acaraSabtu(data.settings) : null);
   document.documentElement.classList.add('terisi');
   if (!ev) { if (data.source === 'gagal') gagalMuat(safeUrl(data.settings.link_instagram)); else notFound(); await setupFit(); setupSteps(); anim.openCurtain(); return; }
-  const peta = render(ev, data.settings, data.source);
+  const peta = render(ev, data.settings);
   renderMenu(data.events, data.settings); // isi ulang link grup di bagian baru
   const place = () => $('#event-root').style.setProperty('--dh', $('.ev-date').offsetHeight + 'px');
   await setupFit(() => requestAnimationFrame(place));

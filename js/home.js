@@ -50,7 +50,7 @@ function renderEvents(events, source) {
     ? up.map(ev => `<li><a href="${eventHref(ev)}" data-foto="${esc(photoSrc(ev.foto, 600))}" aria-label="${esc(ev.nama)}">
         <span class="display" data-fit="${innerWidth < 700 ? '.168' : '.085'}">${linesHtml(splitLines(ev.nama, maxChars()))}</span>
         ${ev.foto ? `<span class="foto"><img ${terbuka ? 'src' : 'data-src'}="${esc(photoSrc(ev.foto, 800))}" alt="" loading="lazy" decoding="async"></span>` : ''}
-        <span class="meta"><b>${esc(formatDateID(ev.tanggal))}</b><span>${esc(ev.titik_kumpul || '')}${ev.status?.toLowerCase() === 'penuh' ? ' (penuh)' : ''}</span><b>${esc(ev.jarak || '')}</b></span></a></li>`).join('')
+        <span class="meta"><b>${esc(formatDateID(ev.tanggal))}</b><span>${esc(ev.titik_kumpul || '')}${ev.contoh ? ' (contoh)' : ev.status?.toLowerCase() === 'penuh' ? ' (penuh)' : ''}</span><b>${esc(ev.jarak || '')}</b></span></a></li>`).join('')
     : source === 'gagal' ? '<li class="empty-note">Jadwal belum bisa dimuat. Coba muat ulang halaman ini, atau lihat Instagram kami.</li>'
       : '<li class="empty-note">Belum ada acara besar terjadwal. Sampai jumpa di jalan Sabtu pagi!</li>';
   $$('#event-stack .foto').forEach(f => buangKalauRusak($('img', f), f));

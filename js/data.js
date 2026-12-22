@@ -157,6 +157,12 @@ export function kodeDaftar() {
   return 'SW-' + [...a].map(n => HURUF[n % HURUF.length]).join('');
 }
 
+// Formulir pendaftaran di luar website (mis. Google Form). Kalau diisi, tombol Daftar menuju ke sana.
+export const linkDaftar = ev => {
+  const u = String(ev.link_daftar ?? '').trim();
+  return /^https:\/\/[^\s"'<>]+$/i.test(u) ? u : '';
+};
+
 export const rekapUrl = str => (/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.exec(String(str ?? '').trim()) || [''])[0];
 
 // "11,3rb: pengikut Instagram | 52: Sabtu setahun"

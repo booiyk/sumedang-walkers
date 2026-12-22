@@ -1,5 +1,5 @@
 // Menggambar dan menjalankan formulir pendaftaran dari baris-baris tab Formulir.
-import { $, $$, esc, safeUrl } from './ui.js';
+import { $, $$, esc, safeUrl, buangKalauRusak } from './ui.js';
 import { driveImage, formatRupiah, formatTanggalPanjang, normalizePhone, buildWaLink, kodeDaftar } from './data.js';
 import { adaIsian, bagiLangkah, isiSisa, periksaJawaban, hitungTotal, susunJawaban, barisJawaban, cekBerkas, nomorSalin } from './formulir.js';
 import { siapkanBerkas, kirim } from './kirim.js';
@@ -13,7 +13,7 @@ const KETIK = {
 
 function satuSoal(q, total) {
   const foto = safeUrl(driveImage(q.foto, 1000)), id = `f-${q.id}`, ket = `aria-describedby="err-${q.id}"`;
-  const gambar = foto ? `<img class="f__foto" src="${esc(foto)}" alt="" loading="lazy" onerror="this.remove()">` : '';
+  const gambar = foto ? `<img class="f__foto" src="${esc(foto)}" alt="" loading="lazy">` : '';
   if (q.sampai && adaIsian(q)) q = { ...q, bantuan: [q.bantuan, `Paling lambat ${formatTanggalPanjang(q.sampai)}.`].filter(Boolean).join(' ') };
   const bantuan = q.bantuan ? `<small class="bantuan">${esc(q.bantuan)}</small>` : '';
   if (q.jenis === 'penjelasan' || q.jenis === 'pembayaran') {
@@ -212,6 +212,7 @@ export function setupForm(ev, soal, { tujuan, admin }) {
   pulihkan();
   hitung(); // browser bisa mengisi ulang jumlahnya saat halaman dimuat kembali
 
+  $$('.f__foto', form).forEach(i => buangKalauRusak(i, i));
   $$('[data-berkas]', form).forEach(input => {
     const kotak = input.parentElement, img = $('img', kotak), judul = $('b', kotak), ket = $('small', kotak), awal = [judul.textContent, ket.textContent];
     let gambar = '';

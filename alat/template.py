@@ -70,7 +70,7 @@ kunci_nilai('Tampilan', [
 kunci_nilai('Pengaturan', [
     ('wa_admin_utama', '', 'Nomor WhatsApp admin, mis. 081234567890. Dipakai tombol Tanya admin dan Kabari admin. Kosong = tombolnya menuju Instagram.'),
     ('email_panitia', '', 'Email yang diberi tahu setiap ada pendaftar baru. Boleh lebih dari satu, dipisah koma. Tidak pernah tampil di website. Kosong = tanpa email.'),
-    ('pin_panitia', '', 'PIN untuk halaman absen (panitia.html). Terisi otomatis saat Siapkan dijalankan. Boleh diganti, minimal 8 huruf atau angka. Berikan hanya ke panitia. Tidak pernah tampil di website.'),
+    ('pin_panitia', '', 'PIN untuk halaman absen (panitia.html). Terisi otomatis saat Siapkan dijalankan. Kalau diganti sendiri: minimal 8, campuran huruf dan angka, dan tidak mudah ditebak. Berikan hanya ke panitia. Tidak pernah tampil di website.'),
     ('data_dihapus', '', 'Kapan data peserta dihapus, mis. 30 hari setelah acara. Tampil di bawah formulir. Menghapusnya tetap dilakukan panitia, tidak otomatis. Kosong = tidak ditampilkan.'),
     ('link_grup_wa', s['link_grup_wa'], 'Link undangan grup WhatsApp. Ini diambil dari bio Instagram; pastikan masih berlaku.'),
     ('link_instagram', s['link_instagram'], 'Link Instagram.'),
@@ -162,12 +162,15 @@ tulis('Baris contoh', 'Baris pertama tab Acara adalah Jalan Panjang with Eiger. 
 tulis('Foto', 'Unggah ke folder Google Drive yang dibagikan ke "Siapa saja yang memiliki link", lalu tempel link fotonya.')
 tulis('Kapan berubah', 'Perubahan tampil di website sekitar satu menit kemudian. Pengunjung yang halamannya sudah terbuka perlu memuat ulang.')
 tulis('Data peserta', 'JANGAN bagikan Spreadsheet ini ke "Siapa saja yang memiliki link", karena tab Peserta berisi nomor HP dan alamat. Undang hanya akun Google panitia. Website tetap bisa membaca isinya lewat skrip.')
+tulis('Yang terbaca umum', 'Semua isi tab Tampilan, Pengaturan, Acara, Formulir, Dokumentasi, dan Tanya bisa dibaca siapa saja, termasuk kolom yang ditambah sendiri. Pengecualiannya: email_panitia, pin_panitia, google_form, dan catatan_admin. Catatan rahasia ditulis di catatan_admin atau di tab baru.')
+tulis('Akun Google', 'Pasang di akun Google khusus komunitas, bukan akun pribadi, dan nyalakan verifikasi 2 langkah. Editor Spreadsheet ini juga bisa mengubah skripnya, jadi undang hanya panitia yang dipercaya.')
 r += 1; tulis('Memasang skrip (sekali saja, lewat komputer)', gaya=sub)
 for i, b in enumerate(['Buka file ini di Google Drive, lalu pilih File > Simpan sebagai Google Spreadsheet. Pakai file yang baru.', 'Pilih Ekstensi > Apps Script. Hapus isinya, tempel seluruh isi Kode.gs, lalu simpan.',
                        'Pilih fungsi siapkan, klik Jalankan, dan setujui izinnya.', 'Klik Terapkan > Deployment baru > Aplikasi web. Jalankan sebagai: Saya. Yang memiliki akses: Siapa saja.', 'Salin alamat yang berakhiran /exec, lalu kirim ke pembuat website.'], 1): tulis(f'Langkah {i}', b)
 r += 1; tulis('Panitia dan absen di hari acara', gaya=sub)
 tulis('Menambah panitia', 'Bagikan Spreadsheet ini ke akun Google panitia sebagai Editor, lalu pilih menu Website > Siapkan sekali lagi. Folder bukti transfer ikut dibagikan, jadi mereka bisa membuka buktinya.')
 tulis('Absen lewat HP', 'Buka website, ketuk Panitia di bagian paling bawah beranda, lalu masukkan pin_panitia dari tab Pengaturan. Cari nama atau kode peserta, lalu ketuk Hadir. Kolom hadir di tab Peserta terisi sendiri. Kalau sinyal hilang, tandanya dikirim begitu sinyal kembali selama halamannya terbuka.')
+tulis('Setelah acara', 'Kosongkan pin_panitia, lalu pilih menu Website > Siapkan. PIN-nya diganti baru, dan HP yang masih memakai PIN lama tidak bisa masuk lagi. Lakukan juga kalau HP panitia hilang.')
 r += 1; tulis('Jenis pertanyaan di tab Formulir', gaya=sub)
 awal = r
 for a, b in JENIS: tulis(a, b)

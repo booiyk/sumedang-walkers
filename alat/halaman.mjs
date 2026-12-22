@@ -1,5 +1,6 @@
 // Membuat satu halaman untuk tiap acara (acara-<id>.html), supaya link yang dibagikan di WhatsApp
 // menampilkan nama dan tanggal acaranya. Jalankan: npm run halaman. GitHub menjalankannya sendiri (.github/workflows/pasang.yml).
+import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync, unlinkSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { SITE_URL, SCRIPT_URL } from '../js/config.js';
@@ -65,7 +66,27 @@ export function buatHalaman(pola, ev, { situs = '', contoh = false } = {}) {
   </main>`);
 }
 
-export const petaSitus = (situs, ids) => `<?xml version="1.0" encoding="UTF-8"?>
+// Aturan keamanan (CSP): browser hanya menjalankan kode milik website ini, dan hanya menghubungi Google serta Open-Meteo.
+// Ditulis saat website dipasang, karena sidik kode di dalam halaman harus dihitung ulang setiap kali kodenya berubah.
+export function pasangAturan(h) {
+  const sidik = s => `'sha256-${createHash('sha256').update(s).digest('base64')}'`;
+  const kode = [...h.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)].filter(([, a, isi]) => isi && !a.includes('ld+json')).map(m => sidik(m[2]));
+  const atribut = [...h.matchAll(/ on\w+="([^"]*)"/g)].map(m => sidik(m[1]));
+  const aturan = [
+    "default-src 'self'",
+    ['script-src', "'self'", ...kode, ...(atribut.length ? ["'unsafe-hashes'", ...atribut] : [])].join(' '),
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' https: data: blob:",
+    "connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.open-meteo.com",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+  ].join('; ');
+  const bersih = h.replace(/\n  <meta http-equiv="Content-Security-Policy"[^>]*>/, '');
+  return bersih.replace('<meta charset="utf-8">', () => `<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="${aturan}">`);
+}
+
+export const petaSitus =(situs, ids) => `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${['', ...ids.map(i => `acara-${i}.html`)].map(f => `  <url><loc>${situs}/${f}</loc></url>`).join('\n')}
 </urlset>
@@ -107,6 +128,7 @@ export const HALAMAN = ${JSON.stringify(daftar.map(e => e.id))};
       const s = readFileSync(di(f), 'utf8');
       writeFileSync(di(f), s.replace(/(<meta property="og:image" content=")[^"]*(">)/, (_, a, b) => `${a}${situs}/assets/img/og.jpg${b}`));
     }
+    for (const f of ['index.html', 'acara.html', 'panitia.html', ...daftar.map(e => `acara-${e.id}.html`)]) writeFileSync(di(f), pasangAturan(readFileSync(di(f), 'utf8')));
     writeFileSync(di('sitemap.xml'), petaSitus(situs, daftar.filter(e => !contoh(e)).map(e => e.id)));
     writeFileSync(di('robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${situs}/sitemap.xml\n`);
   }

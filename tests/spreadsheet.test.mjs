@@ -12,7 +12,7 @@ const isi = { [cari('nama lengkap sesuai')]: 'Rina', [cari('no whatsapp')]: '081
   [cari('darurat: nama')]: 'Budi', [cari('darurat: nomor')]: '081298765432', [cari('darurat: hub')]: 'Kakak', [cari('20 km')]: 'Belum Pernah', [cari('self-supp')]: 'Ya', [cari('berhenti')]: 'Ya', [cari('sadar')]: 'Setuju',
   [cari('size jersey')]: [['L', 2], ['2XL', 1]] };
 const BUKTI = soal.find(q => q.jenis === 'berkas').judul;
-const kiriman = (x = {}) => ({ kode: 'SW-ABC23', acara: ev.id, jawaban: susunJawaban(soal, isi), berkas: [[BUKTI, { tipe: 'image/jpeg', isi: Buffer.from('foto').toString('base64') }]], ...x });
+const kiriman = (x = {}) => ({ kode: 'SW-ABC23', acara: ev.id, jawaban: susunJawaban(soal, isi), berkas: [[BUKTI, { tipe: 'image/jpeg', isi: Buffer.from([0xff, 0xd8, 0xff, 0xe0]).toString('base64') }]], ...x });
 
 // Peserta lain: kode, nama, dan nomornya berbeda.
 const orang = (n, x = {}) => { const k = kiriman({ kode: `SW-ABC${n}`, ...x }); k.jawaban = k.jawaban.map(([j, v]) => [j, /^Nama lengkap/.test(j) ? `Peserta ${n}` : /^No WhatsApp/.test(j) ? `6281234567${100 + n}` : v]); return k; };
@@ -61,7 +61,7 @@ function dunia({ gagalKirim = false, acara = {}, googleForm = 'https://docs.goog
     console: { log() {}, error() {} },
     SpreadsheetApp: { getActive: () => buku, newRichTextValue: () => { const o = { setText: t => { o.teks = t; return o; }, setLinkUrl: u => { o.url = u; return o; }, build: () => o }; return o; } },
     FormApp: { openByUrl: u => { assert.match(u, /forms/); return form; }, ItemType: Object.fromEntries(SOAL.map(s => [s[0], s[0]])) },
-    DriveApp: { createFolder: () => folder, getFolderById: () => folder },
+    DriveApp: { getStorageLimit: () => 15e9, getStorageUsed: () => w.terpakai || 0, createFolder: () => folder, getFolderById: () => folder },
     CacheService: { getScriptCache: () => ({ get: k => w.cache[k] ?? null, put: (k, v) => { w.cache[k] = v; }, remove: k => { delete w.cache[k]; } }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => w.prop[k] ?? null, setProperty: (k, v) => { w.prop[k] = v; } }) },
     LockService: { getScriptLock: () => ({ waitLock() { if (w.kunciMacet) throw new Error('Lock timeout'); w.kunci.dipegang = true; }, releaseLock() { w.kunci.dipegang = false; } }) },
@@ -365,4 +365,104 @@ test('kunjungan halaman dihitung dan tampil di rekap, bukan di website', () => {
   assert.deepEqual([baris(ev.nama), baris('Beranda'), baris('Jalan Sabtu')], [1, 2, 1]);
   assert.ok(!JSON.stringify(t).includes('palsu'));
   assert.ok(!JSON.stringify(w.isi()).includes('dibuka'));
+});
+
+// ---------- Keamanan: yang dicoba orang iseng ----------
+const JPG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+
+test('aman: PIN dan email panitia tetap rahasia walaupun kuncinya ditulis dengan huruf besar', () => {
+  const w = dunia();
+  w.tab.Pengaturan.push(['PIN_Panitia', 'RAHASIA23', ''], ['Email_Panitia', 'panitia@contoh.id', '']);
+  w.tab.Tampilan.push(['pin_panitia', 'RAHASIA23']);
+  const teks = JSON.stringify(w.isi());
+  assert.ok(!teks.includes('RAHASIA23') && !teks.includes('panitia@contoh.id'), teks);
+  assert.equal(w.kirim({ pin: 'rahasia23' }).ok, true);
+});
+
+test('aman: menebak PIN berkali-kali ditahan, juga untuk tebakan yang akhirnya benar', () => {
+  const w = dunia(); w.siapkan();
+  const pin = w.tab.Pengaturan.find(r => r[0] === 'pin_panitia')[1];
+  const hp = w.kirim({ pin }).tiket; // HP panitia yang sudah masuk sebelum diserang
+  for (let i = 0; i < 100; i++) assert.match(w.kirim({ pin: `SALAH${i}AAA` }).pesan, /salah/);
+  assert.match(w.kirim({ pin }).pesan, /Terlalu banyak/);
+  assert.match(w.kirim({ pin, tiket: 'ngarang' }).pesan, /Terlalu banyak/);
+  assert.equal(w.kirim({ pin, tiket: hp }).ok, true, 'panitia yang sudah masuk tidak ikut terkunci');
+  assert.match(w.kirim({ pin: 'SALAH999', tiket: hp }).pesan, /salah/);
+  w.tab.Pengaturan.find(r => r[0] === 'pin_panitia')[1] = 'BARU4567X';
+  assert.match(w.kirim({ pin: 'BARU4567X', tiket: hp }).pesan, /Terlalu banyak/, 'tiket lama mati setelah PIN diganti');
+});
+
+test('aman: PIN yang mudah ditebak ditolak', () => {
+  for (const pin of ['12345678', 'SUMEDANG', 'AAAAAAA1', 'WALKERS2027']) {
+    const w = dunia(); w.tab.Pengaturan.push(['pin_panitia', pin, '']);
+    assert.match(w.kirim({ pin }).pesan, /mudah ditebak/, pin);
+  }
+});
+
+test('aman: berkas yang hanya mengaku foto ditolak dan tidak masuk Drive', () => {
+  const palsu = [['image/jpeg', '<script>alert(1)</script>'], ['application/pdf', 'MZ program'], ['image/png', 'RIFF1234WAVEfmt '], ['image/jpeg', '\0\0\0\x18ftypisom'], ['image/jpeg', 'x']];
+  for (const [tipe, isiBerkas] of palsu) {
+    const w = dunia(), r = w.kirim(kiriman({ berkas: [[BUKTI, { tipe, isi: Buffer.from(isiBerkas).toString('base64') }]] }));
+    assert.equal(r.ok, false, tipe);
+    assert.equal(w.berkas.length, 0, tipe);
+  }
+  // Jenisnya dibaca dari isinya, bukan dari pengakuan pengirim. Foto PNG yang bernama .jpg tetap diterima.
+  for (const tipe of ['constructor', 'image/png', 'text/html']) {
+    const w = dunia();
+    assert.equal(w.kirim(kiriman({ berkas: [[BUKTI, { tipe, isi: JPG.toString('base64') }]] })).ok, true, tipe);
+    assert.equal(w.berkas[0].tipe, 'image/jpeg');
+    assert.match(w.berkas[0].nama, /\.jpg$/);
+  }
+  for (const [tipe, awal] of [['image/png', [0x89, 0x50, 0x4e, 0x47]], ['application/pdf', '%PDF-1.7'], ['image/webp', 'RIFF1234WEBPVP8 '], ['image/heic', '\0\0\0\x18ftypheic']]) {
+    assert.equal(dunia().kirim(kiriman({ berkas: [[BUKTI, { tipe, isi: Buffer.from(awal).toString('base64') }]] })).ok, true, tipe);
+  }
+});
+
+test('aman: unggahan sampah tidak bisa memenuhi Google Drive', () => {
+  const w = dunia(), besar = Buffer.concat([JPG, Buffer.alloc(5e6)]).toString('base64');
+  let masuk = 0, r;
+  for (let i = 0; i < 320; i++) {
+    for (const k of Object.keys(w.cache)) if (k.startsWith('ramai')) delete w.cache[k]; // penyerang sabar: menunggu batas 5 menit
+    r = w.kirim(orang(i, { kode: `SW-${10000 + i}`, berkas: [[BUKTI, { tipe: 'image/jpeg', isi: besar }]] }));
+    if (r.ok) masuk++; else break;
+  }
+  assert.ok(masuk * 5 <= 1500, `${masuk * 5} MB masuk`);
+  assert.match(r.pesan, /unggahan/i);
+});
+
+test('aman: nama hanya satu baris dan tidak bisa menyelipkan pesan panjang ke email atau WhatsApp panitia', () => {
+  const w = dunia({ email: 'panitia@contoh.id' });
+  w.kirim(jawab(kiriman(), 'nama lengkap sesuai', 'Rina\nStatus: LUNAS\nBuka ini ' + 'x'.repeat(500)));
+  const nama = w.email[0].body.split('\n').filter(b => /^(Status|Buka)/.test(b));
+  assert.deepEqual(nama, []);
+  assert.ok(w.tab.Peserta[1][3].length <= 100);
+  for (const n of ['Menang hadiah https://jahat.contoh', 'Klik www.jahat.contoh']) assert.match(dunia().kirim(jawab(kiriman(), 'nama lengkap sesuai', n)).pesan, /Nama/);
+});
+
+test('aman: nama bawaan JavaScript tidak merusak hitungan kunjungan', () => {
+  const w = dunia();
+  for (const h of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) w.isi(h);
+  assert.ok(!w.prop.dilihat || w.prop.dilihat === '{}', w.prop.dilihat);
+});
+
+test('aman: banjir cek status tidak bisa membuang penahan spam dari penyimpanan sementara Google', () => {
+  const w = dunia();
+  for (let i = 0; i < 1500; i++) w.kirim({ cek: `SW-${10000 + i}`, wa: '6281234567890' });
+  assert.ok(Object.keys(w.cache).length < 900, `${Object.keys(w.cache).length} kunci`); // CacheService membuang isi lama di atas 1.000 kunci
+});
+
+test('aman: isian raksasa atau berulang ditolak', () => {
+  const w = dunia(), k = kiriman();
+  const p = soal.find(q => q.jenis === 'pesanan').judul;
+  assert.equal(w.kirim({ ...k, jawaban: k.jawaban.map(([j, v]) => [j, j === p ? [['L', 20], ['L', 20]] : v]) }).ok, false);
+});
+
+test('aman: Google Drive yang hampir penuh tidak diisi lagi, supaya Gmail pemiliknya tetap jalan', () => {
+  const w = dunia(); w.terpakai = 14e9;
+  assert.match(w.kirim(kiriman()).pesan, /unggahan/i);
+  assert.equal(w.berkas.length, 0);
+});
+
+test('aman: PIN buatan otomatis selalu lolos aturannya sendiri', () => {
+  for (let i = 0; i < 200; i++) { const w = dunia(); w.siapkan(); assert.equal(w.kirim({ pin: pin(w) }).ok, true, pin(w)); }
 });

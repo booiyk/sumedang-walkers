@@ -29,9 +29,10 @@ function gagalMuat(ig) {
   $('#event-root').innerHTML = `<section class="notfound">
     <h1 class="display" data-fit=".2" data-lines="Belum bisa|dimuat"></h1>
     <p>Data acara sedang tidak bisa diambil. Periksa koneksimu lalu coba lagi.</p>
-    <div class="btn-row"><button class="pill pill--solid" type="button" onclick="location.reload()">Coba lagi</button>
+    <div class="btn-row"><button class="pill pill--solid" type="button" id="muat-ulang">Coba lagi</button>
     ${ig ? `<a class="pill" href="${esc(ig)}" target="_blank" rel="noopener">Lihat Instagram</a>` : ''}</div>
   </section>`;
+  $('#muat-ulang').addEventListener('click', () => location.reload());
 }
 
 function render(ev, settings, source, formulir, tj, fotoAcaraIni) {

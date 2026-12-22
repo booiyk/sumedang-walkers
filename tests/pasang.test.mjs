@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,7 +14,7 @@ const SITUS = 'https://contoh.github.io/sumedang-walkers';
 function pasang(t, google) {
   const d = mkdtempSync(join(tmpdir(), 'sw-'));
   t.after(() => rmSync(d, { recursive: true, force: true }));
-  for (const f of ['js', 'alat', 'package.json', 'index.html', 'acara.html', 'acara-jalan-sabtu.html']) cpSync(join(akar, f), join(d, f), { recursive: true });
+  for (const f of ['js', 'alat', 'package.json', 'index.html', 'acara.html', 'panitia.html', 'acara-jalan-sabtu.html']) cpSync(join(akar, f), join(d, f), { recursive: true });
   const k = join(d, 'js/config.js');
   writeFileSync(k, readFileSync(k, 'utf8').replace(/SCRIPT_URL = '[^']*'/, "SCRIPT_URL = 'https://script.google.com/macros/s/tiruan/exec'").replace(/SITE_URL = '[^']*'/, "SITE_URL = ''"));
   writeFileSync(join(d, 'google.mjs'), `let ke = 0; globalThis.fetch = async () => { ke++; ${google} };`);
@@ -41,4 +42,22 @@ test('alamat situs di dalam subfolder dipakai utuh untuk pratinjau link dan peta
   assert.ok(r.baca('acara-jalan-baru.html').includes(`property="og:url" content="${SITUS}/acara-jalan-baru.html"`));
   assert.ok(r.baca('index.html').includes(`property="og:image" content="${SITUS}/assets/img/og.jpg"`));
   assert.ok(r.baca('sitemap.xml').includes(`<loc>${SITUS}/acara-jalan-baru.html</loc>`));
+});
+
+test('halaman yang dipasang hanya menjalankan kode milik website ini', t => {
+  const r = pasang(t, JAWAB), sidik = s => `'sha256-${createHash('sha256').update(s).digest('base64')}'`;
+  assert.equal(r.status, 0, r.stderr);
+  for (const f of ['index.html', 'acara.html', 'panitia.html', 'acara-jalan-baru.html']) {
+    const h = r.baca(f), aturan = h.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)">/)?.[1];
+    assert.ok(aturan, f);
+    assert.ok(h.indexOf('Content-Security-Policy') < h.search(/<script|<link/), 'aturannya harus sebelum script pertama');
+    const skrip = aturan.split('; ').find(x => x.startsWith('script-src '));
+    assert.ok(!skrip.includes("'unsafe-inline'") && !skrip.includes("'unsafe-eval'") && !skrip.includes('https:'), skrip);
+    for (const [, atribut, isi] of h.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)) if (isi && !atribut.includes('ld+json')) assert.ok(skrip.includes(sidik(isi)), f);
+    for (const [, isi] of h.matchAll(/ on\w+="([^"]*)"/g)) assert.ok(skrip.includes(sidik(isi)), `${f}: ${isi}`);
+  }
+});
+
+test('kode yang membuat HTML tidak memakai atribut on..., karena akan diblokir', () => {
+  for (const f of readdirSync(join(akar, 'js'))) assert.doesNotMatch(readFileSync(join(akar, 'js', f), 'utf8'), /<\w[^>]* on\w+="/, f);
 });

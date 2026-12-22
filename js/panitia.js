@@ -6,7 +6,7 @@ import { kirim } from './kirim.js';
 import { saring, hitungHadir, denganAntrean } from './absen.js';
 import { $, $$, esc } from './ui.js';
 
-const TAMPIL = 60, KUNCI_PIN = 'sw-pin', KUNCI_ANTRE = 'sw-absen';
+const TAMPIL = 60, KUNCI_PIN = 'sw-pin', KUNCI_ANTRE = 'sw-absen', KUNCI_TIKET = 'sw-tiket';
 const ambil = k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
 const simpan = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch { /* penyimpanan diblokir */ } };
 const tujuan = alamatSkrip(SCRIPT_URL);
@@ -58,7 +58,7 @@ async function kirimAntre() {
     for (let kode; (kode = Object.keys(antre)[0]);) {
       const ya = antre[kode];
       let masuk = true;
-      try { await kirim(tujuan, { pin, hadir: kode, ya }); macet = false; } catch (e) {
+      try { await kirim(tujuan, { pin, tiket: ambil(KUNCI_TIKET), hadir: kode, ya }); macet = false; } catch (e) {
         if (!e.tampil) { macet = true; gambar(); break; }
         masuk = false;
         info(e.message);
@@ -77,9 +77,9 @@ async function muat(diam = false) {
   if (!tujuan) { pasang(CONTOH); info('Ini contoh. Halaman belum disambungkan ke Spreadsheet, jadi namanya karangan dan tandanya tidak tersimpan.'); return; }
   if (!diam) info('Memuat daftar peserta…');
   try {
-    const awal = ubahan, d = await kirim(tujuan, { pin, acara });
+    const awal = ubahan, d = await kirim(tujuan, { pin, tiket: ambil(KUNCI_TIKET), acara });
     if (diam && awal !== ubahan) return; // ada tanda baru selagi dimuat: daftar ini sudah ketinggalan
-    simpan(KUNCI_PIN, pin);
+    simpan(KUNCI_PIN, pin); simpan(KUNCI_TIKET, d.tiket);
     $('#keluar').hidden = false;
     if (!diam) info();
     pasang(d);
@@ -103,7 +103,7 @@ $('#masuk').addEventListener('submit', async e => {
 });
 $('#keluar').addEventListener('click', () => {
   if (Object.keys(antre).length && !confirm('Ada tanda hadir yang belum terkirim dan akan hilang. Tetap keluar?')) return;
-  simpan(KUNCI_PIN, ''); simpan(KUNCI_ANTRE, '');
+  simpan(KUNCI_PIN, ''); simpan(KUNCI_ANTRE, ''); simpan(KUNCI_TIKET, '');
   location.reload();
 });
 $('#cari').addEventListener('input', gambar);

@@ -64,7 +64,7 @@ Penjelasan tiap kolom dan jenis pertanyaan ada di tab **Petunjuk**. Perubahan ta
 - **Bukti transfer**: folder "Berkas pendaftar" dibagikan ke semua editor Spreadsheet saat **Website > Siapkan** dijalankan. Jalankan lagi setiap kali panitia bertambah.
 - **Absen di hari acara**: buka `panitia.html` (link "Panitia" di bagian bawah beranda), masukkan `pin_panitia` dari tab Pengaturan, cari pesertanya, lalu ketuk **Hadir**. Halaman itu hanya menampilkan nama, kode, 4 angka terakhir nomor, status bayar, dan pesanan. Tanda yang belum terkirim karena sinyal hilang dicoba lagi otomatis selama halamannya terbuka.
 - **Kunjungan**: kolom `Halaman dibuka` di tab Rekap, dihitung sekali per kunjungan tanpa data pengunjung. Angkanya perkiraan.
-- **Spam**: paling banyak 150 pendaftaran per 5 menit. Angkanya bisa diubah di bagian atas `Kode.gs`.
+- **Spam**: paling banyak 150 pendaftaran per 5 menit dan 1.000 MB unggahan per 6 jam. Unggahan juga berhenti kalau ruang Google Drive tinggal 2 GB, supaya Gmail pemiliknya tetap jalan. Angkanya bisa diubah di bagian atas `Kode.gs`.
 - **Email**: isi `email_panitia` di tab Pengaturan. Isinya nama, nomor WhatsApp, kode, dan total; data lain hanya ada di Spreadsheet. Google membatasi jumlah email per hari; kalau habis, pendaftaran tetap tercatat.
 
 ### 5. Menyalin pendaftaran ke Google Form panitia (boleh dilewati)
@@ -74,6 +74,15 @@ Penjelasan tiap kolom dan jenis pertanyaan ada di tab **Petunjuk**. Perubahan ta
 3. Di Spreadsheet, pilih menu **Website > Siapkan**. Pertanyaan "Data dari website (kosongkan)" ditambahkan ke Google Form untuk kode, jersey, total, dan link berkas.
 
 Pertanyaan dipasangkan dari judul yang mirip, jadi samakan tulisannya. Kalau Google Form menolak, datanya tetap ada di tab Peserta dan alasannya tertulis di kolom `google_form`.
+
+### 6. Keamanan
+
+- Pasang Spreadsheet di akun Google khusus komunitas, bukan akun pribadi. Editor Spreadsheet juga bisa mengubah skripnya, dan skrip itu berjalan atas nama pemiliknya, jadi undang hanya panitia yang dipercaya.
+- Nyalakan verifikasi 2 langkah di akun Google dan GitHub. Orang yang masuk ke salah satunya bisa mengganti nomor rekening di website.
+- Isi tab Tampilan, Pengaturan, Acara, Formulir, Dokumentasi, dan Tanya terbaca umum, termasuk kolom yang ditambah sendiri. Pengecualiannya `email_panitia`, `pin_panitia`, `google_form`, dan `catatan_admin`.
+- Setelah acara, atau kalau HP panitia hilang: kosongkan `pin_panitia`, lalu pilih **Website > Siapkan** untuk membuat PIN baru.
+- Pendaftar palsu tidak bisa dicegah sepenuhnya, karena siapa pun boleh mendaftar. Tandai `Ditolak` supaya tempatnya kosong lagi.
+- Jenis berkas yang diunggah diperiksa dari isinya. Tetap jangan membuka link di dalam PDF kiriman peserta.
 
 ### Kalau Google sedang lambat atau tidak bisa dibuka
 

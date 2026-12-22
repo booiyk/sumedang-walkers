@@ -30,7 +30,7 @@ function gagalMuat(ig) {
   </section>`;
 }
 
-function render(ev, settings) {
+function render(ev, settings, source) {
   const st = eventStatus(ev, todayJakarta());
   const rutin = st === 'RUTIN';
   const adaKaos = isYa(ev.ada_kaos);
@@ -38,8 +38,8 @@ function render(ev, settings) {
   const admin = normalizePhone(ev.wa_admin || settings.wa_admin_utama);
   const contoh = isYa(ev.contoh);
   const tautan = st === 'BUKA' ? linkDaftar(ev) : '';
-  // Tanpa nomor admin, WhatsApp terbuka tanpa penerima. Hanya boleh untuk acara contoh.
-  const bisaDaftar = st === 'BUKA' && !tautan && (admin || contoh);
+  // Tanpa nomor admin, WhatsApp terbuka tanpa penerima. Hanya boleh sebelum Sheet disambungkan, dengan keterangan di atas tombol kirim.
+  const bisaDaftar = st === 'BUKA' && !tautan && (admin || source === 'contoh');
   const poster = safeUrl(driveImage(ev.poster, 1600));
   const ig = safeUrl(settings.link_instagram);
   const foto = safeUrl(driveImage(ev.foto, 1800));
@@ -84,11 +84,11 @@ function render(ev, settings) {
   const ukuran = parseKaos(settings.tabel_kaos);
   const bayar = parseDaftar(ev.cara_bayar);
 
-  const caraBayar = bayar.length ? `<div class="langkah"><h3>Cara daftar dan bayar${ev.biaya ? ` <b>${esc(ev.biaya)}</b>` : ''}</h3><ol>${bayar.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>` : '';
+  const caraBayar = !bayar.length && /\d/.test(ev.biaya || '') ? `<p class="closed">Biaya ${esc(ev.biaya)}.</p>` : bayar.length ? `<div class="langkah"><h3>Cara daftar dan bayar${ev.biaya ? ` <b>${esc(ev.biaya)}</b>` : ''}</h3><ol>${bayar.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>` : '';
   const keluar = tautan ? ' target="_blank" rel="noopener"' : '';
 
   const form = tautan ? `${caraBayar}
-    <p class="closed">${ev.biaya ? `Biaya ${esc(ev.biaya)}. ` : ''}Pendaftaran lewat formulir resmi panitia${/^https:\/\/(docs\.google\.com\/forms|forms\.gle)\//.test(tautan) ? ' di Google Form' : ''}.</p>
+    <p class="closed">Pendaftaran lewat formulir resmi panitia${/^https:\/\/(docs\.google\.com\/forms|forms\.gle)\//.test(tautan) ? ' di Google Form' : ''}.</p>
     <div class="btn-row"><a class="pill pill--ink" href="${esc(tautan)}"${keluar}>Isi formulir pendaftaran</a>
     ${ig ? '<a class="pill pill--line" data-link="ig" href="#" target="_blank" rel="noopener">Tanya di Instagram</a>' : ''}</div>`
     : bisaDaftar ? `${caraBayar}
@@ -102,6 +102,7 @@ function render(ev, settings) {
       ${f('darurat_wa', 'Kontak darurat: no. HP', input('darurat_wa', 'type="tel" inputmode="tel" autocomplete="off" placeholder="Bukan nomormu sendiri" required'))}` : ''}
       ${f('catatan', 'Catatan (opsional)', '<textarea id="f-catatan" name="catatan" placeholder="Mis. ikut bersama 2 teman"></textarea>', 'lebar')}
       ${darurat ? `<div class="f lebar centang" data-f="sehat"><label><input type="checkbox" id="f-sehat" name="sehat" value="ya" aria-describedby="err-sehat"><span>Saya sehat dan siap berjalan ${esc(ev.jarak)}.</span></label><div class="err" id="err-sehat"></div></div>` : ''}
+      ${admin ? '' : '<p class="belum lebar"><b>Belum aktif.</b> Nomor WhatsApp admin belum diisi, jadi pendaftaran dari sini belum sampai ke panitia.</p>'}
       <button class="pill pill--ink lebar" type="submit">Daftar via WhatsApp</button>
       <p class="privasi lebar">Data ini dikirim ke admin Sumedang Walkers untuk pendaftaran acara ini.</p>
       <div id="reg-notice" class="lebar" role="status" hidden></div>
@@ -296,7 +297,7 @@ async function main() {
   const ev = data.events.find(e => e.id === id) || (id === 'jalan-sabtu' ? acaraSabtu(data.settings) : null);
   document.documentElement.classList.add('terisi');
   if (!ev) { if (data.source === 'gagal') gagalMuat(safeUrl(data.settings.link_instagram)); else notFound(); await setupFit(); setupSteps(); anim.openCurtain(); return; }
-  const peta = render(ev, data.settings);
+  const peta = render(ev, data.settings, data.source);
   renderMenu(data.events, data.settings); // isi ulang link grup di bagian baru
   const place = () => $('#event-root').style.setProperty('--dh', $('.ev-date').offsetHeight + 'px');
   await setupFit(() => requestAnimationFrame(place));

@@ -409,6 +409,7 @@ section { position: relative; }
 .f.centang input { flex: none; width: 26px; height: 26px; margin: 0; accent-color: var(--ink); }
 .f.centang input:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
 .f.centang.invalid input { outline: 3px solid var(--white); outline-offset: 2px; }
+.belum { margin: 0; padding: 12px 14px; border: 2px solid var(--ink); border-radius: 6px; font-size: 16px; line-height: 1.35; }
 .privasi { margin: -4px 0 0; font-size: 14px; line-height: 1.35; }
 .choices span { display: block; padding: 12px 4px; border-radius: 6px; border: 2px solid var(--ink); cursor: pointer; font-weight: 600; text-align: center; transition: background .15s, color .15s; }
 .choices input:checked + span { background: var(--ink); color: var(--white); }

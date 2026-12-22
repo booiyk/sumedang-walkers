@@ -18,7 +18,7 @@ test('Jalan Panjang with Eiger sesuai poster dan tampil paling awal', () => {
   assert.deepEqual([ev.tanggal, ev.jam, ev.jarak, ev.batas_waktu, ev.biaya], ['2027-01-02', '05.30', '26K', '7 jam', 'Rp50.000']);
   assert.equal(eventStatus(ev, '2026-12-22'), 'BUKA');
   assert.equal(upcomingEvents(fallbackEvents, '2026-12-22')[0].id, ev.id);
-  assert.match(linkDaftar(ev), /^https:\/\/docs\.google\.com\/forms\//);
+  assert.equal(linkDaftar(ev), ''); // daftar lewat form website, bukan pindah ke Google Form
   assert.equal(estimasi(ev.jarak).waktu.startsWith('5 jam'), true);
   for (const f of [ev.foto, ev.poster]) assert.ok(existsSync(new URL(f, akar)), f);
 });

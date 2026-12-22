@@ -8,7 +8,6 @@ export const fallbackEvents = [
     id: 'jalan-panjang-eiger-2027', nama: 'Jalan Panjang with Eiger', tanggal: '2027-01-02', jam: '05.30',
     jarak: '26K', batas_waktu: '7 jam', titik_kumpul: 'Eiger Store Sumedang Kota', titik_finish: 'Eiger Store Jatinangor',
     koordinat: '-6.84446, 107.92467', link_maps: '', biaya: 'Rp50.000', ada_kaos: 'tidak', status: 'Buka',
-    link_daftar: 'https://docs.google.com/forms/d/e/1FAIpQLSfy6f2pdwhV_9Yo7sfG59Xuce16z-FAdN4KQLzvrnxxHDhJjg/viewform',
     foto: 'assets/acara/jalan-panjang-eiger.webp', posisi_foto: 'kiri', poster: 'assets/acara/jalan-panjang-eiger-poster.jpg',
     ajakan: 'Menyiasati elevasi & polusi.',
     deskripsi: 'Jalan kaki 26 km dari Eiger Store Sumedang Kota ke Eiger Store Jatinangor, dengan batas waktu 7 jam.',

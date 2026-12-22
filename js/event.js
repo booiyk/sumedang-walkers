@@ -3,11 +3,13 @@ import {
   driveImage, eventStatus, formatDateID, todayJakarta, validateRegistration, buildWaLink, splitLines,
   lokasiAcara, parseDaftar, parseSusunan, estimasi, hariLagi, formatTanggalPanjang, calendarUrl, buildAskLink,
   parsePertanyaan, parseJersey, totalBayar, formatRupiah, kontakDarurat, jawabanAcara,
+  rincianJersey, jawabanFormulir, cekBukti,
   isYa, parseKaos, perluDarurat, kodeDaftar, rekapUrl, linkDaftar, normalizePhone, acaraSabtu,
 } from './data.js';
 import { TEMPAT, adaPeta, petaHtml, buatPeta } from './peta.js';
 import { parseTitik, petunjukRute } from './rute.js';
 import { $, $$, esc, safeUrl, renderMenu, setupMenu, setupSteps, fetchTemperature, buangKalauRusak, eventHref } from './ui.js';
+import { alamatKirim, siapkanBukti, kirimPendaftaran } from './kirim.js';
 import { setupFit, linesHtml, maxChars } from './fit.js';
 
 const STATUS_TEXT = { BUKA: 'Pendaftaran dibuka', PENUH: 'Kuota penuh', SELESAI: 'Acara selesai', TUTUP: 'Pendaftaran ditutup', RUTIN: 'Gratis, tanpa daftar' };
@@ -42,7 +44,10 @@ function render(ev, settings, source) {
   const contoh = isYa(ev.contoh);
   const tautan = st === 'BUKA' ? linkDaftar(ev) : '';
   // Tanpa nomor admin, WhatsApp terbuka tanpa penerima. Hanya boleh sebelum Sheet disambungkan, dengan keterangan di atas tombol kirim.
-  const bisaDaftar = st === 'BUKA' && !tautan && (admin || source === 'contoh');
+  const tujuan = alamatKirim(ev.kirim_url); // skrip di Google Form panitia
+  const langsung = !!tujuan || (source === 'contoh' && !!ev.kirim_url);
+  const aktif = langsung ? tujuan : admin;
+  const bisaDaftar = st === 'BUKA' && !tautan && (aktif || source === 'contoh');
   const poster = safeUrl(driveImage(ev.poster, 1600));
   const ig = safeUrl(settings.link_instagram);
   const foto = safeUrl(driveImage(ev.foto, 1800));
@@ -95,7 +100,7 @@ function render(ev, settings, source) {
     ? pilihan(q.id, esc(q.label), q.pilihan.map(p => `<label><input type="radio" name="${q.id}" value="${esc(p)}"><span>${esc(p)}</span></label>`).join(''))
     : f(q.id, `${esc(q.label)}`, input(q.id, `type="text"${/^alamat/i.test(q.label) ? ' autocomplete="street-address"' : /^kota/i.test(q.label) ? ' autocomplete="address-level2"' : ''}`), q.label.length > 30 ? 'lebar' : ''));
   const pilihJersey = jersey ? `<div class="jersey lebar">${fotoJersey ? `<img src="${esc(fotoJersey)}" alt="Jersey ${esc(ev.nama)}, tampak depan dan belakang" loading="lazy" width="800" height="789">` : ''}
-      ${pilihan('jersey', `Jersey official event (opsional) <b>${formatRupiah(jersey.harga)}</b>`, [['', 'Tidak pesan'], ...jersey.ukuran.map(u => [u, u])].map(([v, t], i) => `<label><input type="radio" name="jersey" value="${esc(v)}"${i ? '' : ' checked'}><span>${esc(t)}</span></label>`).join(''))}</div>` : '';
+      <div class="f" data-f="jersey"><fieldset><legend class="label">Jersey official event (opsional) <b>${formatRupiah(jersey.harga)}</b></legend><div class="jumlah">${jersey.ukuran.map(u => `<div><b>${esc(u)}</b><button type="button" data-ubah="-1" aria-label="Kurangi jersey ${esc(u)}" disabled>−</button><input type="number" inputmode="numeric" min="0" max="20" value="0" data-ukuran="${esc(u)}" aria-label="Jumlah jersey ukuran ${esc(u)}"><button type="button" data-ubah="1" aria-label="Tambah jersey ${esc(u)}">+</button></div>`).join('')}</div></fieldset><div class="err" id="err-jersey"></div></div></div>` : '';
   const keluar = tautan ? ' target="_blank" rel="noopener"' : '';
 
   const form = tautan ? `${caraBayar}
@@ -116,10 +121,11 @@ function render(ev, settings, source) {
       ${soal.length ? '' : f('catatan', 'Catatan (opsional)', '<textarea id="f-catatan" name="catatan" placeholder="Mis. ikut bersama 2 teman"></textarea>', 'lebar')}
       ${pilihJersey}
       ${darurat && !soal.length ? `<div class="f lebar centang" data-f="sehat"><label><input type="checkbox" id="f-sehat" name="sehat" value="ya" aria-describedby="err-sehat"><span>Saya sehat dan siap berjalan ${esc(ev.jarak)}.</span></label><div class="err" id="err-sehat"></div></div>` : ''}
-      ${admin ? '' : `<p class="belum lebar"><b>Belum aktif.</b> Nomor WhatsApp admin belum diisi, jadi pendaftaran dari sini belum sampai ke panitia.${contoh ? '' : ' Jangan transfer dulu.'}</p>`}
+      ${aktif ? '' : `<p class="belum lebar"><b>Belum aktif.</b> ${langsung ? 'Form ini belum disambungkan ke Google Form panitia' : 'Nomor WhatsApp admin belum diisi'}, jadi pendaftaran dari sini belum sampai ke panitia.${contoh ? '' : ' Jangan transfer dulu.'}</p>`}
       ${soal.length ? kartuBayar || caraBayar : ''}
-      <button class="pill pill--ink lebar" type="submit">Daftar via WhatsApp</button>
-      <p class="privasi lebar">Data ini dikirim ke admin Sumedang Walkers untuk pendaftaran acara ini.</p>
+      ${langsung ? `<div class="f lebar" data-f="bukti"><label class="unggah"><input type="file" id="f-bukti" accept="image/*,application/pdf" aria-describedby="err-bukti"><img alt="" hidden><span><b>Unggah bukti transfer</b><small>Foto, tangkapan layar, atau PDF</small></span></label><div class="err" id="err-bukti"></div></div>` : ''}
+      <button class="pill pill--ink lebar" type="submit">${langsung ? 'Kirim pendaftaran' : 'Daftar via WhatsApp'}</button>
+      <p class="privasi lebar">${langsung ? 'Data dan bukti transfer dikirim ke Google Form dan Google Drive panitia, hanya untuk pendaftaran acara ini.' : 'Data ini dikirim ke admin Sumedang Walkers untuk pendaftaran acara ini.'}</p>
       <div id="reg-notice" class="lebar" role="status" hidden></div>
     </form>`
     : rutin ? `<p class="closed">${!ev.tanggal ? 'Jalan Sabtu sedang libur. Kabar berikutnya ada di grup WhatsApp.' : `Tidak perlu daftar. Datang saja ke titik kumpul${ev.jam ? ` sebelum jam ${esc(ev.jam)}` : ''}, lalu jalan bareng. Kabar terbaru ada di grup WhatsApp.`}</p>
@@ -180,7 +186,7 @@ function render(ev, settings, source) {
     if (t) $('.infobar__isi').insertAdjacentHTML('beforeend', `<div class="suhu"><span class="label">Suhu Sumedang</span><strong>${esc(t)}</strong></div>`);
   });
 
-  if (bisaDaftar) setupForm(ev, { admin, adaKaos, darurat, tanya: soal, rekap: rekapUrl(settings.rekap_url) });
+  if (bisaDaftar) setupForm(ev, { admin, adaKaos, darurat, tanya: soal, langsung, tujuan, rekap: rekapUrl(settings.rekap_url) });
   setupBagikan(ev);
   setupPoster();
   return berpeta ? { lokasi, titik } : null;
@@ -253,15 +259,49 @@ function kirimRekap(url, ev, data) {
     .catch(e => console.warn('[Sumedang Walkers] Rekap gagal dikirim:', e.message));
 }
 
-function setupForm(ev, { admin, adaKaos, darurat, tanya, rekap }) {
+function setupForm(ev, { admin, adaKaos, darurat, tanya, langsung, tujuan, rekap }) {
   const form = $('#reg-form');
   const ISIAN = $$('[data-f]', form).map(x => x.dataset.f);
   const total = $('#total');
-  if (total) form.addEventListener('change', e => { if (e.target.name === 'jersey') total.textContent = totalBayar(ev, e.target.value); });
+  const jumlah = $$('[data-ukuran]', form), bukti = $('#f-bukti');
+  const pesanan = () => rincianJersey(jumlah.map(i => [i.dataset.ukuran, Math.min(20, Math.max(0, Math.floor(i.value) || 0))]));
+  const hitung = () => {
+    jumlah.forEach(i => { i.previousElementSibling.disabled = !(i.value > 0); i.parentElement.classList.toggle('ada', i.value > 0); });
+    if (total) total.textContent = totalBayar(ev, pesanan());
+  };
+  jumlah.forEach(i => {
+    i.addEventListener('input', hitung);
+    i.addEventListener('change', () => { i.value = Math.min(20, Math.max(0, Math.floor(i.value) || 0)); hitung(); });
+  });
+  form.addEventListener('click', e => {
+    const b = e.target.closest('[data-ubah]');
+    if (!b) return;
+    const i = $('input', b.parentElement);
+    i.value = Math.min(20, Math.max(0, (Math.floor(i.value) || 0) + Number(b.dataset.ubah)));
+    hitung();
+    if (b.disabled) i.focus();
+  });
+  hitung(); // browser bisa mengisi ulang jumlahnya saat halaman dimuat kembali
+  let gambar = '';
+  bukti?.addEventListener('change', () => {
+    const file = bukti.files[0], img = $('.unggah img'), salah = file ? cekBukti(file) : '';
+    URL.revokeObjectURL(gambar);
+    gambar = file && !salah && file.type.startsWith('image/') ? URL.createObjectURL(file) : '';
+    img.hidden = !gambar;
+    if (gambar) img.src = gambar; else img.removeAttribute('src');
+    $('.unggah b').textContent = file ? file.name : 'Unggah bukti transfer';
+    $('.unggah small').textContent = file ? 'Ketuk untuk mengganti' : 'Foto, tangkapan layar, atau PDF';
+    tandai('bukti', salah);
+  });
+  if (bukti) $('.unggah img').addEventListener('error', e => { e.target.hidden = true; });
   let terakhir = '', kode = '';
   const periksa = () => {
     const data = Object.fromEntries(ISIAN.map(n => [n, new FormData(form).get(n) || '']));
-    return { data, errs: validateRegistration(data, { adaKaos, darurat, tanya }) };
+    if (jumlah.length) data.jersey = pesanan();
+    const errs = validateRegistration(data, { adaKaos, darurat, tanya }), salahBukti = bukti && cekBukti(bukti.files[0]);
+    if (salahBukti) errs.bukti = salahBukti;
+    if (bukti) data.bukti = bukti.files[0] ? `${bukti.files[0].name} ${bukti.files[0].size} ${bukti.files[0].lastModified}` : '';
+    return { data, errs };
   };
   const tandai = (n, pesan = '') => {
     const f = $(`[data-f="${n}"]`, form);
@@ -275,6 +315,28 @@ function setupForm(ev, { admin, adaKaos, darurat, tanya, rekap }) {
     const n = e.target.name;
     if ($(`[data-f="${n}"]`, form)?.classList.contains('invalid')) tandai(n, periksa().errs[n]);
   });
+  const notice = $('#reg-notice'), kirimBtn = $('[type=submit]', form);
+  const kabari = html => { notice.hidden = false; notice.classList.add('notice'); notice.innerHTML = html; notice.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+
+  async function kirimLangsung(data) {
+    if (!tujuan) { kabari('<strong>Isian sudah lengkap, tapi belum dikirim.</strong> Form ini belum disambungkan ke Google Form panitia.'); return; }
+    kirimBtn.disabled = true;
+    kirimBtn.textContent = 'Mengirim…';
+    try {
+      await kirimPendaftaran(tujuan, { kode: data.kode, nama: data.nama.trim(), wa: normalizePhone(data.wa), isian: jawabanFormulir(ev, data), jersey: data.jersey || '', total: totalBayar(ev, data.jersey), bukti: await siapkanBukti(bukti.files[0]) });
+      $$(':scope > :not(#reg-notice)', form).forEach(x => { x.hidden = true; });
+      $('.pernyataan')?.remove();
+      kabari(`<strong>Pendaftaranmu sudah diterima.</strong> Kode pendaftaranmu <b>${data.kode}</b>. Simpan kode ini.${admin ? ` <a href="${esc(buildWaLink(admin, ev, data))}" target="_blank" rel="noopener">Kabari admin di WhatsApp</a>` : ''}`);
+      notice.tabIndex = -1;
+      notice.focus({ preventScroll: true });
+    } catch (e) {
+      console.warn('[Sumedang Walkers] Pendaftaran gagal dikirim:', e.message);
+      kirimBtn.disabled = false;
+      kirimBtn.textContent = 'Kirim lagi';
+      kabari(`<strong>Belum terkirim.</strong> ${/5 MB/.test(e.message) ? esc(e.message) : 'Periksa koneksimu, lalu tekan Kirim lagi. Isianmu masih ada.'}`);
+    }
+  }
+
   form.addEventListener('submit', e => {
     e.preventDefault();
     const { data, errs } = periksa();
@@ -285,17 +347,14 @@ function setupForm(ev, { admin, adaKaos, darurat, tanya, rekap }) {
     const isi = JSON.stringify(data), baru = isi !== terakhir;
     if (baru) { terakhir = isi; kode = kodeDaftar(); }
     data.kode = kode;
+    if (langsung) { kirimLangsung(data); return; }
     const url = buildWaLink(admin, ev, data);
     const win = window.open(url, '_blank');
     if (win) win.opener = null;
     if (baru) kirimRekap(rekap, ev, data);
-    const notice = $('#reg-notice');
-    notice.hidden = false;
-    notice.classList.add('notice');
-    notice.innerHTML = `<strong>WhatsApp sudah terbuka.</strong> Tekan <b>Kirim</b> di WhatsApp agar pendaftaranmu masuk ke admin. Kode pendaftaranmu <b>${kode}</b>.${parseDaftar(ev.cara_bayar).length && totalBayar(ev, data.jersey) ? ' Setelah itu kirim foto bukti transfer di chat yang sama.' : ''}
+    kabari(`<strong>WhatsApp sudah terbuka.</strong> Tekan <b>Kirim</b> di WhatsApp agar pendaftaranmu masuk ke admin. Kode pendaftaranmu <b>${kode}</b>.${parseDaftar(ev.cara_bayar).length && totalBayar(ev, data.jersey) ? ' Setelah itu kirim foto bukti transfer di chat yang sama.' : ''}
       Kalau WhatsApp tidak terbuka, <a href="${esc(url)}" target="_blank" rel="noopener">klik di sini</a>.
-      ${admin ? '' : '<br><b>Mode contoh:</b> nomor admin belum diisi, jadi WhatsApp memintamu memilih kontak sendiri.'}`;
-    notice.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      ${admin ? '' : '<br><b>Mode contoh:</b> nomor admin belum diisi, jadi WhatsApp memintamu memilih kontak sendiri.'}`);
     if (!win) location.href = url;
   });
 }

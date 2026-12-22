@@ -49,6 +49,7 @@ Nama tab (`Acara`, `Dokumentasi`, `Pengaturan`, `Tanya`) dan baris judul jangan 
 | `harga_jersey` | mis. `Rp120.000`. Kalau diisi, form menawarkan jersey (opsional) dan total transfer dihitung otomatis |
 | `ukuran_jersey` | mis. `S, M, L, XL, 2XL` |
 | `foto_jersey` | Link foto jersey |
+| `kirim_url` | Alamat skrip di Google Form panitia, berakhiran `/exec`. Kalau diisi, peserta mengunggah bukti transfer di website dan datanya masuk ke Google Form (lihat bagian "Pendaftaran website masuk ke Google Form"). Kosong = pendaftaran dikirim lewat WhatsApp |
 | `data_darurat` | `ya` = form menanyakan usia, kontak darurat, dan pernyataan sehat. `tidak` = tidak ditanyakan. Kosong = otomatis untuk acara 10K ke atas |
 | `status` | `Buka` (bisa daftar), `Penuh` (tampil, tidak bisa daftar), `Tutup` (disembunyikan) |
 | `foto` | Link foto Google Drive |
@@ -130,6 +131,20 @@ Pengunjung yang pernah membuka website melihat salinan terakhir. Pengunjung baru
 - `assets/demo/*.webp`: **foto demo dari Unsplash**, bukan foto kegiatan Sumedang Walkers (daftar sumbernya di `assets/demo/SUMBER.md`). Ganti dengan foto asli lewat Sheet sebelum website dibuka untuk umum.
 - `assets/img/og.jpg`: gambar pratinjau saat link dibagikan di WA/IG (1200×630).
 - `js/fallback.js`: **data sementara**, hanya dipakai selama `SHEET_ID` masih kosong. Jalan Panjang with Eiger berasal dari poster resmi; acara lain ditandai contoh.
+
+## Pendaftaran website masuk ke Google Form
+
+Dipasang sekali per Google Form, oleh **pemilik formulirnya** (atau editor), lewat komputer.
+
+1. Buka Google Form dalam mode edit. Pada pertanyaan **Upload Bukti Transfer**, matikan **Wajib diisi**. Google tidak mengizinkan skrip mengisi pertanyaan unggah berkas, jadi selama masih wajib, kiriman dari website ditolak.
+2. Klik titik tiga di kanan atas > **Apps Script**. Hapus isinya, tempel seluruh isi `rekap/Formulir.gs`, lalu simpan.
+3. Pilih fungsi `pasang`, klik **Jalankan**, dan setujui izinnya. Skrip membuat pertanyaan "Data dari website (kosongkan)" di formulir, folder bukti transfer di Google Drive, dan satu Sheet cadangan.
+4. Klik **Terapkan > Deployment baru > Aplikasi web**. Jalankan sebagai **Saya**, akses **Siapa saja**. Salin alamat yang berakhiran `/exec`.
+5. Tempel alamat itu di kolom `kirim_url` acaranya, lalu coba daftar sekali. Hapus lagi pendaftaran percobaannya di tab Jawaban.
+
+Hasilnya: jawaban masuk ke tab **Jawaban** di Google Form, dengan kode, jumlah jersey, total, dan link bukti transfer di pertanyaan "Data dari website". Fotonya hanya bisa dibuka pemilik skrip dan orang yang diberi akses ke foldernya.
+
+Kalau Google Form menolak sebuah kiriman (misalnya pertanyaannya diubah), datanya tetap ada di Sheet cadangan dengan status **BELUM MASUK** dan alasannya. Setelah mengubah isi skrip, buat **versi baru** di Kelola deployment.
 
 ## Online-kan di Netlify (gratis)
 

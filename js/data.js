@@ -113,8 +113,12 @@ export function parseJersey(ev) {
   return { harga, ukuran: ukuran.length ? ukuran : ['S', 'M', 'L', 'XL', 'XXL'] };
 }
 
+// Pesanan jersey ditulis "L ×2, 2XL ×1".
+export const rincianJersey = isi => isi.filter(([, n]) => n > 0).map(([u, n]) => `${u} ×${n}`).join(', ');
+const pecahJersey = str => String(str || '').split(', ').filter(Boolean).map(x => { const [u, n] = x.split(' ×'); return [u, Number(n) || 1]; });
+
 export function totalBayar(ev, jersey) {
-  const total = rupiah(ev.biaya) + (jersey ? parseJersey(ev)?.harga || 0 : 0);
+  const total = rupiah(ev.biaya) + pecahJersey(jersey).reduce((a, [, n]) => a + n, 0) * (parseJersey(ev)?.harga || 0);
   return total ? formatRupiah(total) : '';
 }
 
@@ -141,6 +145,21 @@ export function validateRegistration(data, { adaKaos, darurat, tanya = [] }) {
 export const kontakDarurat = d => (d.darurat_nama ? [d.darurat_nama.trim(), normalizePhone(d.darurat_wa), (d.darurat_hub || '').trim()].filter(Boolean).join(', ') : '');
 export const jawabanAcara = (ev, d) => parsePertanyaan(ev.pertanyaan).filter(q => (d[q.id] || '').trim())
   .map(q => `${q.label}${/[?:]$/.test(q.label) ? '' : ':'} ${d[q.id].trim()}`);
+
+// Jawaban untuk Google Form panitia: [judul, jawaban]. Skripnya memasangkan judul yang mirip.
+export const jawabanFormulir = (ev, d) => [
+  ['Nama lengkap sesuai KTP', d.nama.trim()], ['No WhatsApp', normalizePhone(d.wa)], ['Usia', d.usia], ['Jenis kelamin', d.gender], ['Ukuran kaos', d.kaos],
+  ['Kontak darurat (nama lengkap - nomor WA - hubungan)', kontakDarurat(d).split(', ').join(' - ')],
+  ...parsePertanyaan(ev.pertanyaan).map(q => [q.label, (d[q.id] || '').trim()]),
+  ['Size jersey (khusus yang pesan)', pecahJersey(d.jersey).map(([u]) => u)], ['Catatan', (d.catatan || '').trim()],
+].filter(([, v]) => v?.length);
+
+export function cekBukti(file) {
+  if (!file || !file.size) return 'Unggah foto bukti transfer dulu.';
+  const foto = /^image\/(jpeg|png|webp|heic|heif)$/.test(file.type);
+  if (!foto && file.type !== 'application/pdf') return 'Pakai foto atau PDF.';
+  return !foto && file.size > 5e6 ? 'PDF paling besar 5 MB.' : '';
+}
 
 export function buildWaLink(admin, ev, data) {
   const lines = [

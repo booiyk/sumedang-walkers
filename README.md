@@ -85,6 +85,6 @@ Pengunjung mengisi form → tekan **Daftar via WhatsApp** → WhatsApp terbuka d
 - Tanpa proses build. Jalankan lokal: `python3 -m http.server` lalu buka `http://localhost:8000` (harus lewat server, bukan klik ganda file, karena memakai ES modules).
 - Tes logika: `npm test` (Node 18+).
 - Animasi: GSAP 3.15 + ScrollTrigger + Lenis 1.3 (di `vendor/`). Pengunjung dengan pengaturan "kurangi gerakan" mendapat versi tanpa animasi besar.
-- `js/fit.js` membuat judul selebar layar, `js/montage.js` mewarnai dan mengganti foto pembuka, `js/anim.js` berisi semua animasi.
+- `js/fit.js` membuat judul selebar layar, `js/montage.js` mewarnai dan mengganti foto pembuka, `js/anim.js` berisi semua animasi (gerakan yang mengikuti gulir memakai ViewTimeline, dengan cadangan ScrollTrigger untuk browser lama).
 - Suhu di halaman acara dari Open-Meteo (gratis, tanpa kunci); kalau gagal, kolom suhu disembunyikan.
 - Font: Archivo (variable) dan Inter, disimpan lokal di `assets/fonts/` (lisensi OFL).

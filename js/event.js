@@ -56,9 +56,9 @@ function render(ev, settings) {
 
   $('#event-root').innerHTML = `
     <section class="ev-head">
-      <h1 class="display" data-fit="${innerWidth < 700 ? '.2' : '.12'}">${linesHtml(splitLines(ev.nama, maxChars()))}</h1>
+      <h1 class="display" aria-label="${esc(ev.nama)}" data-fit="${innerWidth < 700 ? '.2' : '.12'}">${linesHtml(splitLines(ev.nama, maxChars()))}</h1>
     </section>
-    ${foto ? `<figure class="ev-photo bw"><img src="${esc(foto)}" alt="${esc(ev.nama)}"></figure>` : ''}
+    ${foto ? `<figure class="ev-photo bw"><div class="ev-zoom"><img src="${esc(foto)}" alt="${esc(ev.nama)}"></div></figure>` : ''}
     <div class="display ev-date" data-fit="${innerWidth < 700 ? '.17' : '.1'}">${linesHtml([formatDateID(ev.tanggal)])}</div>
     <p class="ev-status" data-s="${st}">${STATUS_TEXT[st]}</p>
     <section class="ev-copy">

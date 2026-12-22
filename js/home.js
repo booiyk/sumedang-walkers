@@ -13,6 +13,7 @@ const heroPhotos = s => String(s.foto_pembuka || '').split(',').map(u => photoSr
 // Judul pembuka selebar layar: satu kata per baris di HP, satu baris di layar lebar.
 function renderHero(settings) {
   const words = (settings.judul_pembuka || 'Sumedang Walkers').trim().split(/\s+/);
+  $('#hero-title').setAttribute('aria-label', words.join(' '));
   $('#hero-title').innerHTML = linesHtml(innerWidth >= 700 ? [words.join(' ')] : words.length <= 3 ? words : splitLines(words.join(' '), 14));
   $$('.season').forEach(el => { el.textContent = `© ${seasonYear()}`; });
 }
@@ -51,7 +52,7 @@ function renderRutin(s) {
   if (maps) a.href = maps; else a.remove();
 }
 
-function renderGallery(gallery, zoomFrom) {
+function renderGallery(gallery, zoomFrom, zoomBack) {
   const items = gallery.map(g => ({ src: photoSrc(g.foto, 900), big: photoSrc(g.foto, 1800), cap: g.keterangan || '' })).filter(g => g.src);
   $('#gallery-grid').innerHTML = items.map((g, i) =>
     `<button type="button" data-i="${i}" aria-label="Perbesar foto: ${esc(g.cap)}"><img src="${esc(g.src)}" alt="${esc(g.cap)}" loading="lazy"></button>`).join('');
@@ -74,7 +75,14 @@ function renderGallery(gallery, zoomFrom) {
     lb.classList.add('open'); $('#lightbox-close').focus();
     const im = $('img', lb); if (im.complete) zoomFrom(from, im); else im.onload = () => { im.onload = null; zoomFrom(from, im); };
   };
-  const close = () => { if (!lb.classList.contains('open')) return; lb.classList.remove('open'); from?.focus({ preventScroll: true }); };
+  let closing = false;
+  const close = async () => {
+    if (closing || !lb.classList.contains('open')) return;
+    closing = true;
+    await zoomBack(from, $('img', lb), lb);
+    closing = false;
+    lb.classList.remove('open'); from?.focus({ preventScroll: true });
+  };
   $('#gallery-grid').addEventListener('click', e => { const b = e.target.closest('button'); if (b) open(+b.dataset.i); });
   $('#lightbox-close').addEventListener('click', close);
   lb.addEventListener('click', e => { if (e.target === lb) close(); });
@@ -95,11 +103,11 @@ async function main() {
     renderHero(d.settings);
     renderEvents(d.events);
     renderRutin(d.settings);
-    renderGallery(d.gallery, anim.zoomFrom);
+    renderGallery(d.gallery, anim.zoomFrom, anim.zoomBack);
     renderMenu(d.events, d.settings);
     startCountdown(d.settings.sabtu_jam || '06.00', anim.flip);
     await setupFit(() => { renderHero(d.settings); renderEvents(d.events); });
-    montage = await createMontage($('#hero-canvas'), heroPhotos(d.settings));
+    montage = await createMontage($('#hero-scene'), heroPhotos(d.settings), anim.reduced);
   });
 
   const loader = await runLoader(ready);
@@ -107,7 +115,7 @@ async function main() {
   document.body.classList.remove('is-loading');
   setupSteps();
   anim.homeScroll(montage);
-  anim.homeIntro(loader ? .35 : .2);
+  anim.homeIntro(montage, loader ? .3 : .15);
   // Lompat ke bagian yang dituju (mis. index.html#acara) sebelum tirai dibuka.
   if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView();
   anim.openCurtain(loader);

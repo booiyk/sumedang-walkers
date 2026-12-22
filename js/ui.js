@@ -65,7 +65,7 @@ export function setupMenu(onToggle) {
 
 // Satu jejak kaki. x,y dalam %, sudut derajat, kiri/kanan bergantian.
 export const printHtml = ({ x, y, r, left }) =>
-  `<svg class="print" style="left:${x}%;top:${y}%;transform:translate(-50%,-50%) rotate(${r}deg)${left ? ' scaleX(-1)' : ''}"><use href="#jejak"/></svg>`;
+  `<svg class="print" style="left:${x}%;top:${y}%;transform:rotate(${r}deg)${left ? ' scaleX(-1)' : ''}"><use href="#jejak"/></svg>`;
 
 // Loader: kaki melangkah naik melintasi layar sampai `ready` selesai (min 1,1 detik, maks 3 detik).
 export function runLoader(ready) {
@@ -78,16 +78,20 @@ export function runLoader(ready) {
     return printHtml({ x: 34 + t * 34 + (left ? -7 : 7), y: 72 - t * 62, r: 20, left });
   }).join('');
   const prints = $$('.print', loader);
-  let p = 0, done = false;
+  let p = 0, done = false, last = performance.now();
   const wait = ms => new Promise(r => setTimeout(r, ms));
+  Promise.race([Promise.all([ready.catch(() => {}), wait(800)]), wait(3000)]).then(() => { done = true; });
   return new Promise(resolve => {
-    const tick = setInterval(() => {
-      p = Math.min(p + (done ? 7 : 2.6 * (1 - p / 130)), done ? 100 : 90);
-      pct.textContent = Math.round(p);
-      prints.forEach((el, i) => { el.style.opacity = p >= ((i + 1) / N) * 98 ? 1 : 0; });
-      if (p >= 100) { clearInterval(tick); setTimeout(() => resolve(loader), 120); }
-    }, 30);
-    Promise.race([Promise.all([ready.catch(() => {}), wait(900)]), wait(3000)]).then(() => { done = true; });
+    // Angka mengejar targetnya dengan halus, tidak tergantung kecepatan layar.
+    const step = now => {
+      const dt = Math.min(now - last, 60) / 1000; last = now;
+      p += ((done ? 104 : 88) - p) * (1 - Math.exp(-dt * (done ? 7 : 2.2)));
+      const v = Math.min(p, 100);
+      pct.textContent = Math.round(v);
+      prints.forEach((el, i) => el.classList.toggle('on', v >= ((i + .6) / N) * 98));
+      if (v < 100) requestAnimationFrame(step); else setTimeout(() => resolve(loader), 180);
+    };
+    requestAnimationFrame(step);
   });
 }
 

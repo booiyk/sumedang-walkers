@@ -1,4 +1,4 @@
-// Pembuka: potongan foto berganti tegas, dua warna (hitam + oranye).
+// Pembuka: foto dua warna (hitam + oranye) yang saling membuka dari bawah ke atas.
 // Tiap potongan diwarnai SEKALI ke kanvas, jadi saat menggulir HP tidak menghitung efek apa pun.
 // Titik fokus tiap potongan (x, y: 0–1); z = perbesaran.
 const CROPS = [
@@ -34,15 +34,20 @@ function grade(img, crop, w, h) {
   return c;
 }
 
-export async function createMontage(canvas, srcs) {
-  const box = canvas.getBoundingClientRect();
+const EASE = 'cubic-bezier(.76, 0, .18, 1)';
+
+// Dua lapis bergantian. Bingkai naik sementara isinya bergerak berlawanan, jadi foto baru tampak
+// "terbuka" di tempat. Semua hanya transform (WAAPI), dikerjakan GPU.
+export async function createMontage(scene, srcs, still) {
+  const box = scene.getBoundingClientRect();
   const w = Math.round(Math.min(box.width * Math.min(devicePixelRatio, 2), 1400));
   const h = Math.round(w * box.height / box.width);
-  canvas.width = w; canvas.height = h;
-  const ctx = canvas.getContext('2d');
+  scene.innerHTML = '<div class="shot"><div></div></div><div class="shot"><div></div></div>';
+  const layers = [...scene.children];
   const shots = [];
+  const zoom = (shot, from, ms) => { if (!still) shot.animate([{ transform: `scale(${from})` }, { transform: 'scale(1)' }], { duration: ms, easing: 'cubic-bezier(.16, .6, .3, 1)', fill: 'backwards' }); };
   const first = await loadImg(srcs[0]);
-  if (first) { shots.push(grade(first, CROPS[0], w, h)); ctx.drawImage(shots[0], 0, 0); }
+  if (first) { shots.push(grade(first, CROPS[0], w, h)); layers[0].firstChild.append(shots[0]); }
   // Sisanya menyusul tanpa menahan halaman.
   const rest = (async () => {
     const imgs = [first, ...await Promise.all(srcs.slice(1).map(loadImg))].filter(Boolean);
@@ -52,13 +57,22 @@ export async function createMontage(canvas, srcs) {
       await new Promise(r => setTimeout(r, 0));
     }
   })();
-  let at = 0;
+  let at = 0, front = 0;
   return {
     rest,
+    intro(delay) { if (shots[0] && !still) shots[0].animate([{ transform: 'scale(1.3)' }, { transform: 'scale(1)' }], { duration: 2200, delay, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'backwards' }); },
     next() {
       if (shots.length < 2) return;
       at = (at + 1) % shots.length;
-      ctx.drawImage(shots[at], 0, 0);
+      const old = layers[front], now = layers[front ^= 1];
+      now.firstChild.replaceChildren(shots[at]);
+      now.style.zIndex = 2; old.style.zIndex = 1;
+      now.style.visibility = 'visible';
+      const o = { duration: 1300, easing: EASE };
+      now.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], o).onfinish = () => { old.style.visibility = 'hidden'; };
+      now.firstChild.animate([{ transform: 'translateY(-88%)' }, { transform: 'none' }], o);
+      old.firstChild.animate([{ transform: 'none' }, { transform: 'translateY(-14%)' }], { ...o, fill: 'none' });
+      zoom(shots[at], 1.22, 3600);
     },
   };
 }

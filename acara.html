@@ -7,19 +7,34 @@
   <meta name="description" content="Detail dan pendaftaran acara Sumedang Walkers.">
   <meta name="theme-color" content="#0b0b0c">
   <meta property="og:title" content="Acara Sumedang Walkers">
+  <meta property="og:description" content="Komunitas jalan kaki Sumedang. Every Saturday morning. Never stop!">
   <meta property="og:image" content="assets/img/og.jpg">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/archivo-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="modulepreload" href="js/config.js">
+  <link rel="modulepreload" href="js/fallback.js">
+  <link rel="modulepreload" href="js/data.js">
+  <link rel="modulepreload" href="js/store.js">
+  <link rel="modulepreload" href="js/ui.js">
+  <link rel="modulepreload" href="js/fit.js">
+  <link rel="modulepreload" href="js/halaman.js">
+  <link rel="modulepreload" href="js/anim.js">
+  <link rel="modulepreload" href="js/event.js">
+  <link rel="modulepreload" href="js/peta.js">
+  <link rel="modulepreload" href="js/rute.js">
   <script>
     document.documentElement.className = 'js'; document.documentElement.dataset.page = 'event';
     // Datang dari halaman lain di situs ini: mulai dari layar oranye, bukan loader.
     try { if (sessionStorage.getItem('wipe')) document.documentElement.classList.add('from-wipe'); } catch {}
+    // Kalau script gagal dimuat, tampilkan isi seadanya; jangan terjebak di layar pembuka.
+    window.swGagal = function () { if (!window.swJalan) document.documentElement.className = 'tanpa-js'; };
+    setTimeout(window.swGagal, 15000);
   </script>
   <script src="vendor/gsap.min.js" defer></script>
   <script src="vendor/ScrollTrigger.min.js" defer></script>
   <script src="vendor/lenis.min.js" defer></script>
-  <script type="module" src="js/event.js"></script>
+  <script type="module" src="js/event.js" onerror="swGagal()"></script>
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="jejak" viewBox="0 0 40 100">
@@ -46,17 +61,23 @@
         <a href="index.html#acara"><span>Acara</span></a>
         <a href="index.html#dokumentasi"><span>Dokumentasi</span></a>
         <a href="index.html#rutin"><span>Jalan Sabtu</span></a>
+        <a href="index.html#tanya-jawab"><span>Tanya jawab</span></a>
         <a href="index.html#gabung"><span>Gabung</span></a>
       </div>
       <div class="menu__foot">
-        <a data-link="ig" href="#" target="_blank" rel="noopener">Instagram</a>
-        <a data-link="grup" href="#" target="_blank" rel="noopener">Grup WhatsApp</a>
+        <a data-link="ig" href="https://www.instagram.com/sumedang_walkers" target="_blank" rel="noopener">Instagram</a>
+        <a data-link="grup" href="https://www.instagram.com/sumedang_walkers" target="_blank" rel="noopener">Grup WhatsApp</a>
         <span class="label">© Sumedang Walkers</span>
       </div>
     </div></div>
   </nav>
 
-  <main id="event-root" aria-live="polite"></main>
+  <main id="event-root">
+    <section class="notfound">
+      <h1 class="display">Acara</h1>
+      <p>Rincian acara belum bisa dimuat. Coba muat ulang halaman ini, atau lihat <a href="https://www.instagram.com/sumedang_walkers">Instagram kami</a>.</p>
+    </section>
+  </main>
 
 </body>
 </html>

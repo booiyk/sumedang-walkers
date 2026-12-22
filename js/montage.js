@@ -6,7 +6,7 @@ const CROPS = [
   { z: 1, x: .55, y: .4 }, { z: 1, x: .5, y: .65 }, { z: 1, x: .5, y: .35 },
 ];
 
-const loadImg = src => new Promise(res => {
+export const loadImg = src => new Promise(res => {
   const i = new Image();
   i.onload = () => res(i);
   i.onerror = () => res(null);

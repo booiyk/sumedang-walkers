@@ -1,6 +1,7 @@
 // Bagian tampilan yang dipakai bersama oleh semua halaman.
 import { LOKASI } from './config.js';
 import { formatDateID, upcomingEvents, todayJakarta } from './data.js';
+import { HALAMAN } from './halaman.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -18,7 +19,10 @@ export function safeUrl(url) {
   return '';
 }
 
-export const eventHref = ev => `acara.html?id=${encodeURIComponent(ev.id)}`;
+export const eventHref = ev => (HALAMAN.includes(ev.id) ? `acara-${ev.id}.html` : `acara.html?id=${encodeURIComponent(ev.id)}`);
+
+// Foto yang tidak bisa dimuat (mis. belum dibagikan di Drive) dibuang, bukan ditampilkan sebagai kotak kosong.
+export const buangKalauRusak = (img, el, cb) => img.addEventListener('error', () => { el.remove(); cb?.(); }, { once: true });
 
 export function renderMenu(events, settings) {
   const list = $('#menu-events');

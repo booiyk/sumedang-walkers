@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="id" data-acara="ultra-walking-smd-bdg-2027">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ultra Walking SMD–BDG — Sumedang Walkers</title>
+  <meta name="description" content="From zero to zero. Sumedang ke Bandung. 45K, 0 KM Sumedang, Gratis">
+  <meta name="theme-color" content="#0b0b0c">
+  <meta property="og:title" content="Ultra Walking SMD–BDG, 9 Oktober 2027">
+  <meta property="og:description" content="From zero to zero. Sumedang ke Bandung. 45K, 0 KM Sumedang, Gratis">
+  <meta property="og:image" content="assets/img/og.jpg">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/archivo-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="modulepreload" href="js/config.js">
+  <link rel="modulepreload" href="js/fallback.js">
+  <link rel="modulepreload" href="js/data.js">
+  <link rel="modulepreload" href="js/store.js">
+  <link rel="modulepreload" href="js/ui.js">
+  <link rel="modulepreload" href="js/fit.js">
+  <link rel="modulepreload" href="js/halaman.js">
+  <link rel="modulepreload" href="js/anim.js">
+  <link rel="modulepreload" href="js/event.js">
+  <link rel="modulepreload" href="js/peta.js">
+  <link rel="modulepreload" href="js/rute.js">
+  <script>
+    document.documentElement.className = 'js'; document.documentElement.dataset.page = 'event';
+    // Datang dari halaman lain di situs ini: mulai dari layar oranye, bukan loader.
+    try { if (sessionStorage.getItem('wipe')) document.documentElement.classList.add('from-wipe'); } catch {}
+    // Kalau script gagal dimuat, tampilkan isi seadanya; jangan terjebak di layar pembuka.
+    window.swGagal = function () { if (!window.swJalan) document.documentElement.className = 'tanpa-js'; };
+    setTimeout(window.swGagal, 15000);
+  </script>
+  <script src="vendor/gsap.min.js" defer></script>
+  <script src="vendor/ScrollTrigger.min.js" defer></script>
+  <script src="vendor/lenis.min.js" defer></script>
+  <script type="module" src="js/event.js" onerror="swGagal()"></script>
+  <meta name="robots" content="noindex">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="jejak" viewBox="0 0 40 100">
+    <path d="M19 2c11 0 18 11 18 27 0 13-5 21-7 31-1 4-4 6-9 6s-8-2-9-6C10 50 3 42 3 29 3 13 9 2 19 2z"/><path d="M12 73h18c1 0 2 1 2 2 0 13-4 23-11 23s-11-10-11-23c0-1 1-2 2-2z"/>
+  </symbol></svg>
+  <div class="wipe" aria-hidden="true"></div>
+  <header class="nav">
+    <a class="nav__logo" href="index.html" aria-label="Sumedang Walkers — beranda"><img src="assets/img/logo.svg" alt="Sumedang Walkers"></a>
+    <span class="nav__steps" aria-hidden="true"><b data-steps>0</b> langkah</span>
+    <button class="pill" id="menu-btn" aria-expanded="false" aria-controls="menu">
+      <span id="menu-btn-label">Menu</span><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span>
+    </button>
+    <i class="nav__bar" aria-hidden="true"></i>
+  </header>
+
+  <nav class="menu" id="menu" aria-hidden="true" aria-label="Menu utama">
+    <div class="menu__clip"><div class="menu__inner">
+      <div>
+        <span class="label">Acara berikutnya</span>
+        <ul class="menu__list" id="menu-events"></ul>
+      </div>
+      <div class="menu__links">
+        <a href="index.html#top"><span>Beranda</span></a>
+        <a href="index.html#acara"><span>Acara</span></a>
+        <a href="index.html#dokumentasi"><span>Dokumentasi</span></a>
+        <a href="index.html#rutin"><span>Jalan Sabtu</span></a>
+        <a href="index.html#tanya-jawab"><span>Tanya jawab</span></a>
+        <a href="index.html#gabung"><span>Gabung</span></a>
+      </div>
+      <div class="menu__foot">
+        <a data-link="ig" href="https://www.instagram.com/sumedang_walkers" target="_blank" rel="noopener">Instagram</a>
+        <a data-link="grup" href="https://www.instagram.com/sumedang_walkers" target="_blank" rel="noopener">Grup WhatsApp</a>
+        <span class="label">© Sumedang Walkers</span>
+      </div>
+    </div></div>
+  </nav>
+
+  <main id="event-root">
+    <section class="notfound">
+      <h1 class="display">Ultra Walking SMD–BDG</h1>
+      <p>Berjalan dari titik 0 KM Sumedang ke titik 0 KM Bandung. Jarak jauh, langkah bersama.</p>
+      <ul><li>Hari: Sabtu, 9 Oktober 2027</li><li>Jam: 00.00</li><li>Jarak: 45K</li><li>Titik kumpul: 0 KM Sumedang</li><li>Biaya: Gratis</li></ul>
+      <p>Pendaftaran dan info lengkap ada di <a href="https://www.instagram.com/sumedang_walkers">Instagram kami</a>.</p>
+    </section>
+  </main>
+
+</body>
+</html>

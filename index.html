@@ -14,15 +14,28 @@
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/archivo-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="modulepreload" href="js/config.js">
+  <link rel="modulepreload" href="js/fallback.js">
+  <link rel="modulepreload" href="js/data.js">
+  <link rel="modulepreload" href="js/store.js">
+  <link rel="modulepreload" href="js/ui.js">
+  <link rel="modulepreload" href="js/fit.js">
+  <link rel="modulepreload" href="js/halaman.js">
+  <link rel="modulepreload" href="js/anim.js">
+  <link rel="modulepreload" href="js/home.js">
+  <link rel="modulepreload" href="js/montage.js">
   <script>
     document.documentElement.className = 'js'; document.documentElement.dataset.page = 'home';
     // Datang dari halaman lain di situs ini: mulai dari layar oranye, bukan loader.
     try { if (sessionStorage.getItem('wipe')) document.documentElement.classList.add('from-wipe'); } catch {}
+    // Kalau script gagal dimuat, tampilkan isi seadanya; jangan terjebak di layar pembuka.
+    window.swGagal = function () { if (!window.swJalan) document.documentElement.className = 'tanpa-js'; };
+    setTimeout(window.swGagal, 15000);
   </script>
   <script src="vendor/gsap.min.js" defer></script>
   <script src="vendor/ScrollTrigger.min.js" defer></script>
   <script src="vendor/lenis.min.js" defer></script>
-  <script type="module" src="js/home.js"></script>
+  <script type="module" src="js/home.js" onerror="swGagal()"></script>
 </head>
 <body class="is-loading">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="jejak" viewBox="0 0 40 100">
@@ -54,11 +67,12 @@
         <a href="index.html#acara"><span>Acara</span></a>
         <a href="index.html#dokumentasi"><span>Dokumentasi</span></a>
         <a href="index.html#rutin"><span>Jalan Sabtu</span></a>
+        <a href="index.html#tanya-jawab"><span>Tanya jawab</span></a>
         <a href="index.html#gabung"><span>Gabung</span></a>
       </div>
       <div class="menu__foot">
-        <a data-link="ig" href="#" target="_blank" rel="noopener">Instagram</a>
-        <a data-link="grup" href="#" target="_blank" rel="noopener">Grup WhatsApp</a>
+        <a data-link="ig" href="https://www.instagram.com/sumedang_walkers" target="_blank" rel="noopener">Instagram</a>
+        <a data-link="grup" href="https://www.instagram.com/sumedang_walkers" target="_blank" rel="noopener">Grup WhatsApp</a>
         <span class="label">© Sumedang Walkers</span>
       </div>
     </div></div>
@@ -69,7 +83,7 @@
     <section class="hero" aria-label="Pembuka">
       <div class="hero__scene" id="hero-scene" aria-hidden="true"></div>
       <div class="hero__shade" aria-hidden="true"></div>
-      <h1 class="display hero__title" id="hero-title" data-fit=".235"></h1>
+      <h1 class="display hero__title" id="hero-title" data-fit=".235">Sumedang Walkers</h1>
       <div class="hero__bottom">
         <p>Every Saturday morning.<br>Never stop!</p>
         <span class="season"></span>
@@ -78,8 +92,10 @@
 
     <section class="statement field">
       <div class="trail" data-trail="1"></div>
-      <h2 class="display" data-fit=".2" data-lines="Berjalan.|Berdampak."></h2>
-      <p class="fill">Komunitas jalan kaki dari Sumedang. Kami jalan bareng setiap Sabtu pagi, dan sesekali menutup jalan kota untuk ribuan langkah sekaligus.</p>
+      <h2 class="display" data-fit=".2" data-lines="Berjalan.|Berdampak.">Berjalan. Berdampak.</h2>
+      <p class="fill" id="tentang">Komunitas jalan kaki dari Sumedang. Kami jalan bareng setiap Sabtu pagi, dan sesekali membuat acara jalan yang lebih besar untuk semua orang.</p>
+      <ul class="angka" id="angka"></ul>
+      <div class="pengurus" id="pengurus" hidden></div>
     </section>
 
     <div class="marquee" aria-hidden="true"><div class="marquee__shift"><div class="marquee__loop display">
@@ -91,7 +107,7 @@
 
     <section class="events" id="acara">
       <h2 class="lead">Acara berikutnya</h2>
-      <ul class="stack" id="event-stack"></ul>
+      <ul class="stack" id="event-stack"><li class="empty-note">Jadwal acara terbaru ada di <a href="https://www.instagram.com/sumedang_walkers">Instagram kami</a>.</li></ul>
       <div class="peek" id="peek" aria-hidden="true"><img alt=""></div>
     </section>
 
@@ -103,8 +119,14 @@
       <div class="strip" id="gallery-grid" tabindex="0" aria-label="Foto dokumentasi, geser ke samping"></div>
     </section>
 
+    <section class="tj" id="tanya-jawab">
+      <h2 class="display" data-fit=".2" data-wide data-lines="Baru|ikutan?">Baru ikutan?</h2>
+      <div class="tj__isi" id="tj"></div>
+    </section>
+
     <section class="sabtu" id="rutin">
-      <h2 class="display" data-fit=".25" data-wide data-lines="Setiap|Sabtu"></h2>
+      <h2 class="display" data-fit=".25" data-wide data-lines="Setiap|Sabtu">Setiap Sabtu</h2>
+      <p class="sabtu__libur" id="sabtu-libur" hidden></p>
       <div class="count" id="count" role="timer" aria-label="Hitung mundur ke jalan Sabtu berikutnya">
         <div><b class="display" data-c="d">0</b><span>hari</span></div>
         <div><b class="display" data-c="h">00</b><span>jam</span></div>
@@ -112,19 +134,20 @@
         <div><b class="display" data-c="s">00</b><span>detik</span></div>
       </div>
       <p class="sabtu__info"><strong><span id="sabtu-jam">06.00</span> WIB, <span id="sabtu-titik">Alun-alun Sumedang</span>.</strong> Gratis dan terbuka untuk semua. Datang saja, kenalan, lalu jalan bareng.</p>
+      <ul class="fakta" id="sabtu-fakta"></ul>
       <div class="btn-row">
-        <a class="pill pill--ink" data-link="grup" href="#" target="_blank" rel="noopener">Ikut Sabtu ini</a>
-        <a class="pill pill--line" id="sabtu-maps" href="#" target="_blank" rel="noopener">Lihat lokasi</a>
+        <a class="pill pill--ink" data-link="grup" href="https://www.instagram.com/sumedang_walkers" target="_blank" rel="noopener">Ikut Sabtu ini</a>
+        <a class="pill pill--line" id="sabtu-rute" href="acara.html?id=jalan-sabtu">Lihat rute</a>
       </div>
     </section>
 
     <section class="join field" id="gabung">
       <div class="trail" data-trail="2"></div>
-      <h2 class="display" data-fit=".28" data-wide data-lines="Never|stop."></h2>
+      <h2 class="display" data-fit=".28" data-wide data-lines="Never|stop.">Never stop.</h2>
       <p>Kamu sudah jalan <b data-steps>0</b> langkah di halaman ini. Lanjutkan di jalan sungguhan bareng kami.</p>
       <div class="btn-row">
-        <a class="pill pill--ink" data-link="grup" href="#" target="_blank" rel="noopener">Gabung grup WhatsApp</a>
-        <a class="pill pill--line" data-link="ig" href="#" target="_blank" rel="noopener">Ikuti Instagram</a>
+        <a class="pill pill--ink" data-link="grup" href="https://www.instagram.com/sumedang_walkers" target="_blank" rel="noopener">Gabung grup WhatsApp</a>
+        <a class="pill pill--line" data-link="ig" href="https://www.instagram.com/sumedang_walkers" target="_blank" rel="noopener">Ikuti Instagram</a>
       </div>
       <footer class="footer">
         <span>Stride for health, walk for fun.</span>

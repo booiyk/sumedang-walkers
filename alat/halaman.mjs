@@ -1,0 +1,93 @@
+// Membuat satu halaman untuk tiap acara (acara-<id>.html), supaya link yang dibagikan di WhatsApp
+// menampilkan nama dan tanggal acaranya. Jalankan: npm run halaman. Netlify menjalankannya sendiri tiap kali situs dipasang.
+import { readFileSync, writeFileSync, existsSync, unlinkSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { SITE_URL } from '../js/config.js';
+import { loadAll } from '../js/store.js';
+import { HALAMAN } from '../js/halaman.js';
+import { esc } from '../js/ui.js';
+import { acaraSabtu, driveImage, eventStatus, formatTanggalPanjang, parseJam } from '../js/data.js';
+
+export const idAman = id => /^[A-Za-z0-9_-]{1,80}$/.test(id);
+
+const gambar = (foto, situs) => {
+  const g = driveImage(foto, 1200);
+  return /^https:/.test(g || '') ? g : `${situs ? situs + '/' : ''}assets/img/og.jpg`;
+};
+
+function dataAcara(ev, url, img) {
+  const jam = parseJam(ev.jam), harga = String(ev.biaya || '').replace(/\D/g, '');
+  const gratis = /gratis/i.test(ev.biaya || '');
+  return {
+    '@context': 'https://schema.org', '@type': 'Event', name: ev.nama, url, image: img,
+    startDate: jam ? `${ev.tanggal}T${jam}:00+07:00` : ev.tanggal,
+    description: ev.deskripsi || ev.ajakan || undefined,
+    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    location: { '@type': 'Place', name: ev.titik_kumpul || 'Sumedang', address: { '@type': 'PostalAddress', addressRegion: 'Jawa Barat', addressCountry: 'ID' } },
+    organizer: { '@type': 'Organization', name: 'Sumedang Walkers' },
+    ...(gratis || harga ? { offers: { '@type': 'Offer', price: gratis ? '0' : harga, priceCurrency: 'IDR', url } } : {}),
+  };
+}
+
+export function buatHalaman(pola, ev, { situs = '', contoh = false } = {}) {
+  const rutin = eventStatus(ev, '') === 'RUTIN';
+  const kapan = rutin ? `Setiap Sabtu${ev.jam ? `, ${ev.jam} WIB` : ''}` : formatTanggalPanjang(ev.tanggal).replace(/^\S+, /, '');
+  const file = `acara-${ev.id}.html`, url = `${situs}/${file}`, img = gambar(ev.foto, situs);
+  const ringkas = [ev.ajakan, [ev.jarak, ev.titik_kumpul, ev.biaya].filter(Boolean).join(', ')].filter(Boolean).join(' ');
+  const baris = [['Hari', rutin ? kapan : formatTanggalPanjang(ev.tanggal)], ['Jam', rutin ? '' : ev.jam], ['Jarak', ev.jarak], ['Titik kumpul', ev.titik_kumpul], ['Biaya', ev.biaya]].filter(([, v]) => v);
+  const kepala = [
+    situs && `<link rel="canonical" href="${esc(url)}">`,
+    situs && `<meta property="og:url" content="${esc(url)}">`,
+    contoh && '<meta name="robots" content="noindex">',
+    situs && !contoh && !rutin && ev.tanggal && `<script type="application/ld+json">${JSON.stringify(dataAcara(ev, url, img)).replace(/</g, '\\u003c')}</script>`,
+  ].filter(Boolean).map(x => `  ${x}\n`).join('');
+  // Pengganti berupa fungsi: "$" di isi Sheet tidak boleh dianggap kode khusus.
+  const ganti = (s, re, isi) => { if (!re.test(s)) throw new Error(`Pola tidak ditemukan: ${re}`); return s.replace(re, () => isi); };
+  let h = ganti(pola, /<html lang="id">/, `<html lang="id" data-acara="${esc(ev.id)}">`);
+  h = ganti(h, /<title>[\s\S]*?<\/title>/, `<title>${esc(ev.nama)} — Sumedang Walkers</title>`);
+  h = ganti(h, /<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(ringkas)}">`);
+  h = ganti(h, /<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${esc(ev.nama)}, ${esc(kapan)}">`);
+  h = ganti(h, /<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${esc(ringkas)}">`);
+  h = ganti(h, /<meta property="og:image" content="[^"]*">/, `<meta property="og:image" content="${esc(img)}">`);
+  h = ganti(h, /<\/head>/, `${kepala}</head>`);
+  return ganti(h, /<main id="event-root">[\s\S]*?<\/main>/, `<main id="event-root">
+    <section class="notfound">
+      <h1 class="display">${esc(ev.nama)}</h1>
+      <p>${esc(ev.deskripsi || ev.ajakan || '')}</p>
+      <ul>${baris.map(([k, v]) => `<li>${k}: ${esc(v)}</li>`).join('')}</ul>
+      <p>Pendaftaran dan info lengkap ada di <a href="https://www.instagram.com/sumedang_walkers">Instagram kami</a>.</p>
+    </section>
+  </main>`);
+}
+
+export const petaSitus = (situs, ids) => `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${['', ...ids.map(i => `acara-${i}.html`)].map(f => `  <url><loc>${situs}/${f}</loc></url>`).join('\n')}
+</urlset>
+`;
+
+async function jalankan() {
+  const akar = new URL('../', import.meta.url), di = f => fileURLToPath(new URL(f, akar));
+  const situs = (SITE_URL || process.env.URL || '').replace(/\/+$/, '');
+  const { events, settings, source } = await loadAll();
+  if (source === 'gagal') { console.warn('Google Sheet tidak terbaca; halaman acara dibiarkan seperti semula.'); return; }
+  const pola = readFileSync(di('acara.html'), 'utf8'), contoh = source === 'contoh';
+  const daftar = [...events.filter(e => idAman(e.id) && e.id !== 'jalan-sabtu'), acaraSabtu(settings)];
+  for (const id of HALAMAN) if (!daftar.some(e => e.id === id) && idAman(id) && existsSync(di(`acara-${id}.html`))) unlinkSync(di(`acara-${id}.html`));
+  for (const ev of daftar) writeFileSync(di(`acara-${ev.id}.html`), buatHalaman(pola, ev, { situs, contoh }));
+  writeFileSync(di('js/halaman.js'), `// Dibuat oleh alat/halaman.mjs. Jangan diubah dengan tangan.
+// Acara yang sudah punya halaman sendiri (acara-<id>.html), supaya pratinjau link-nya memuat nama acara.
+export const HALAMAN = ${JSON.stringify(daftar.map(e => e.id))};
+`);
+  if (situs) {
+    for (const f of ['index.html', 'acara.html']) {
+      const s = readFileSync(di(f), 'utf8');
+      writeFileSync(di(f), s.replace(/(<meta property="og:image" content=")[^"]*(">)/, (_, a, b) => `${a}${situs}/assets/img/og.jpg${b}`));
+    }
+    writeFileSync(di('sitemap.xml'), petaSitus(situs, contoh ? [] : daftar.map(e => e.id)));
+    writeFileSync(di('robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${situs}/sitemap.xml\n`);
+  }
+  console.log(`${daftar.length} halaman acara dibuat (${source}${situs ? `, ${situs}` : ', tanpa alamat situs'}).`);
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) await jalankan();

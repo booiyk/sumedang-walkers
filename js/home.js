@@ -1,14 +1,19 @@
 import { loadAll } from './store.js';
-import { driveImage, upcomingEvents, todayJakarta, formatDateID, splitLines, nextSaturday, seasonYear } from './data.js';
-import { $, $$, esc, safeUrl, eventHref, renderMenu, setupMenu, runLoader, setupSteps } from './ui.js';
+import { driveImage, upcomingEvents, todayJakarta, formatDateID, formatTanggalPanjang, splitLines, sabtuBerikutnya, parseLibur, parseAngka, parseDaftar, estimasi, seasonYear } from './data.js';
+import { $, $$, esc, safeUrl, eventHref, renderMenu, setupMenu, runLoader, setupSteps, buangKalauRusak } from './ui.js';
 import { setupFit, linesHtml, maxChars } from './fit.js';
-import { createMontage } from './montage.js';
+import { createMontage, loadImg } from './montage.js';
 
 const dataP = loadAll();
 
 function photoSrc(url, w) { return safeUrl(driveImage(url, w)); }
 
-const heroPhotos = s => String(s.foto_pembuka || '').split(',').map(u => photoSrc(u, 1200)).filter(Boolean).slice(0, 6);
+// Foto di bawah layar pembuka baru diunduh setelah layar pembuka siap, supaya tidak berebut sinyal.
+let terbuka = false;
+const muatFoto = () => { terbuka = true; $$('img[data-src]').forEach(i => { i.src = i.dataset.src; delete i.dataset.src; }); };
+
+const kecil = innerWidth < 800;
+const heroPhotos = s => String(s.foto_pembuka || '').split(',').map(u => photoSrc(u, kecil ? 900 : 1400)).filter(Boolean).slice(0, 6);
 
 // Judul pembuka selebar layar: satu kata per baris di HP, satu baris di layar lebar.
 function renderHero(settings) {
@@ -18,22 +23,46 @@ function renderHero(settings) {
   $$('.season').forEach(el => { el.textContent = `© ${seasonYear()}`; });
 }
 
-function renderEvents(events) {
+// Tentang komunitas: cerita singkat, angka besar, dan pengurus (dari tab Pengaturan).
+function renderTentang(s) {
+  if (s.tentang) $('#tentang').textContent = s.tentang;
+  const angka = parseAngka(s.angka).slice(0, 4), ul = $('#angka');
+  if (angka.length) ul.innerHTML = angka.map(a => `<li><b class="display">${esc(a.n)}</b><span>${esc(a.t)}</span></li>`).join(''); else ul.remove();
+  const orang = parseDaftar(s.pengurus).map(x => x.split(/\s*[:–]\s*/)), box = $('#pengurus');
+  if (!orang.length) { box.remove(); return; }
+  box.hidden = false;
+  box.innerHTML = `<h3 class="lead">Pengurus</h3><ul>${orang.map(([n, p]) => `<li><b>${esc(n)}</b>${p ? `<span>${esc(p)}</span>` : ''}</li>`).join('')}</ul>`;
+}
+
+function renderTanya(tanya) {
+  if (!tanya.length) { $('#tanya-jawab').remove(); $$('a[href$="#tanya-jawab"]').forEach(a => a.remove()); return; }
+  $('#tj').innerHTML = tanya.map((x, i) => `<div class="tj__i"><h3><button type="button" aria-expanded="false" aria-controls="tj-${i}"><span>${esc(x.t)}</span><i aria-hidden="true"></i></button></h3>
+    <div class="tj__j" id="tj-${i}"><div><p>${esc(x.j)}</p></div></div></div>`).join('');
+  $('#tj').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (b) b.setAttribute('aria-expanded', String(b.getAttribute('aria-expanded') !== 'true'));
+  });
+}
+
+function renderEvents(events, source) {
   const up = upcomingEvents(events, todayJakarta());
   $('#event-stack').innerHTML = up.length
     ? up.map(ev => `<li><a href="${eventHref(ev)}" data-foto="${esc(photoSrc(ev.foto, 600))}" aria-label="${esc(ev.nama)}">
         <span class="display" data-fit="${innerWidth < 700 ? '.168' : '.085'}">${linesHtml(splitLines(ev.nama, maxChars()))}</span>
+        ${ev.foto ? `<span class="foto"><img ${terbuka ? 'src' : 'data-src'}="${esc(photoSrc(ev.foto, 800))}" alt="" loading="lazy" decoding="async"></span>` : ''}
         <span class="meta"><b>${esc(formatDateID(ev.tanggal))}</b><span>${esc(ev.titik_kumpul || '')}${ev.status?.toLowerCase() === 'penuh' ? ' (penuh)' : ''}</span><b>${esc(ev.jarak || '')}</b></span></a></li>`).join('')
-    : '<li class="empty-note">Belum ada acara besar terjadwal. Sampai jumpa di jalan Sabtu pagi!</li>';
+    : source === 'gagal' ? '<li class="empty-note">Jadwal belum bisa dimuat. Coba muat ulang halaman ini, atau lihat Instagram kami.</li>'
+      : '<li class="empty-note">Belum ada acara besar terjadwal. Sampai jumpa di jalan Sabtu pagi!</li>';
+  $$('#event-stack .foto').forEach(f => buangKalauRusak($('img', f), f));
 }
 
-function startCountdown(jam, flip) {
+function startCountdown(jam, libur, flip) {
   const box = $('#count');
-  if (!nextSaturday(jam)) { box.remove(); return; }
+  if (!sabtuBerikutnya(jam, libur)) { box.remove(); return; }
   const cell = k => $(`[data-c="${k}"]`, box);
   const pad = n => String(n).padStart(2, '0');
   const tick = () => {
-    const s = Math.max(0, Math.floor((nextSaturday(jam) - Date.now()) / 1000));
+    const s = Math.max(0, Math.floor((sabtuBerikutnya(jam, libur).waktu - Date.now()) / 1000));
     flip(cell('d'), String(Math.floor(s / 86400)));
     flip(cell('h'), pad(Math.floor(s / 3600) % 24));
     flip(cell('m'), pad(Math.floor(s / 60) % 60));
@@ -43,22 +72,41 @@ function startCountdown(jam, flip) {
   setInterval(() => { if (!document.hidden) tick(); }, 1000);
 }
 
+const tanggalPendek = iso => formatTanggalPanjang(iso).replace(/ \d{4}$/, '');
+
 function renderRutin(s) {
-  $('#sabtu-jam').textContent = s.sabtu_jam || '06.00';
-  $('#sabtu-titik').textContent = s.sabtu_titik_kumpul || '';
-  const maps = safeUrl(s.sabtu_link_maps) ||
-    (s.sabtu_titik_kumpul ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.sabtu_titik_kumpul + ', Sumedang')}` : '');
-  const a = $('#sabtu-maps');
-  if (maps) a.href = maps; else a.remove();
+  const jam = s.sabtu_jam || '06.00', b = sabtuBerikutnya(jam, s.sabtu_libur);
+  const libur = parseLibur(s.sabtu_libur) === true;
+  if (libur) { $('.sabtu__info').remove(); $('#sabtu-fakta').remove(); $('#sabtu-rute').remove(); $('#rutin .btn-row a').textContent = 'Pantau di grup WhatsApp'; }
+  else $('#sabtu-jam').textContent = jam;
+  if (!libur) $('#sabtu-titik').textContent = s.sabtu_titik_kumpul || '';
+  // Pemberitahuan libur, dan catatan bebas dari admin.
+  const kabar = [
+    libur ? 'Jalan Sabtu sedang libur. Kabar berikutnya di grup WhatsApp.'
+      : b?.dilewati.length ? `${b.dilewati.map(tanggalPendek).join(' dan ')} libur. Jalan lagi ${tanggalPendek(b.tanggal)}.` : '',
+    s.sabtu_catatan,
+  ].filter(Boolean);
+  $('#sabtu-libur').hidden = !kabar.length;
+  $('#sabtu-libur').textContent = kabar.join(' ');
+  if (libur) return;
+  const est = estimasi(s.sabtu_jarak);
+  $('#sabtu-fakta').innerHTML = [['Jarak', s.sabtu_jarak], ['Lama jalan', est && `±${est.waktu}`], ['Biaya', 'Gratis']]
+    .filter(([, v]) => v).map(([k, v]) => `<li><span>${k}</span><b>${esc(v)}</b></li>`).join('');
+  const a = $('#sabtu-rute');
+  a.href = eventHref({ id: 'jalan-sabtu' });
+  a.textContent = s.sabtu_rute ? 'Lihat rute' : 'Lihat lokasi';
 }
 
 function renderGallery(gallery, zoomFrom, zoomBack) {
+  if (!gallery.length) { $('#dokumentasi').remove(); $$('a[href$="#dokumentasi"]').forEach(a => a.remove()); return; }
   const items = gallery.map(g => ({ src: photoSrc(g.foto, 900), big: photoSrc(g.foto, 1800), cap: g.keterangan || '' })).filter(g => g.src);
   $('#gallery-grid').innerHTML = items.map((g, i) =>
-    `<button type="button" data-i="${i}" aria-label="Perbesar foto: ${esc(g.cap)}"><img src="${esc(g.src)}" alt="${esc(g.cap)}" loading="lazy"></button>`).join('');
+    `<button type="button" data-i="${i}" aria-label="Perbesar foto: ${esc(g.cap)}"><img data-src="${esc(g.src)}" alt="${esc(g.cap)}" loading="lazy" decoding="async"></button>`).join('');
   const lb = $('#lightbox');
-  $('#g-all').textContent = items.length;
   const strip = $('#gallery-grid');
+  const hitung = () => { const n = $$('button', strip).length; $('#g-all').textContent = n; if (!n) $('#dokumentasi').remove(); };
+  hitung();
+  $$('button', strip).forEach(b => buangKalauRusak($('img', b), b, hitung));
   strip.addEventListener('scroll', () => {
     const btns = $$('button', strip), end = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 4;
     const i = end ? btns.length - 1 : btns.findIndex(b => b.offsetLeft + b.offsetWidth / 2 > strip.scrollLeft);
@@ -70,7 +118,7 @@ function renderGallery(gallery, zoomFrom, zoomBack) {
   });
   let from;
   const open = i => {
-    from = $$('button', strip)[i];
+    from = $(`button[data-i="${i}"]`, strip);
     $('img', lb).src = items[i].big; $('img', lb).alt = items[i].cap; $('p', lb).textContent = items[i].cap;
     lb.classList.add('open'); $('#lightbox-close').focus();
     const im = $('img', lb); if (im.complete) zoomFrom(from, im); else im.onload = () => { im.onload = null; zoomFrom(from, im); };
@@ -90,6 +138,7 @@ function renderGallery(gallery, zoomFrom, zoomBack) {
 }
 
 async function main() {
+  window.swJalan = true;
   // Tunggu script animasi (defer) siap sebelum mengimpor anim.js.
   await new Promise(r => (document.readyState === 'loading' ? addEventListener('DOMContentLoaded', r) : r()));
   const anim = await import('./anim.js');
@@ -100,19 +149,24 @@ async function main() {
   let montage, data;
   const ready = dataP.then(async d => {
     data = d;
+    const foto = heroPhotos(d.settings);
+    loadImg(foto[0]); // mulai mengunduh foto pertama selagi huruf disiapkan
     renderHero(d.settings);
-    renderEvents(d.events);
+    renderTentang(d.settings);
+    renderEvents(d.events, d.source);
+    renderTanya(d.tanya);
     renderRutin(d.settings);
     renderGallery(d.gallery, anim.zoomFrom, anim.zoomBack);
     renderMenu(d.events, d.settings);
-    startCountdown(d.settings.sabtu_jam || '06.00', anim.flip);
-    await setupFit(() => { renderHero(d.settings); renderEvents(d.events); });
-    montage = await createMontage($('#hero-scene'), heroPhotos(d.settings), anim.reduced);
+    startCountdown(d.settings.sabtu_jam || '06.00', d.settings.sabtu_libur, anim.flip);
+    await setupFit(() => { renderHero(d.settings); renderEvents(d.events, d.source); });
+    montage = await createMontage($('#hero-scene'), foto, anim.reduced);
   });
 
   const loader = await runLoader(ready);
   await ready;
   document.body.classList.remove('is-loading');
+  muatFoto();
   setupSteps();
   anim.homeScroll(montage);
   anim.homeIntro(montage, loader ? .3 : .15);
@@ -121,4 +175,4 @@ async function main() {
   anim.openCurtain(loader);
 }
 
-main();
+main().catch(e => { console.error(e); window.swJalan = false; window.swGagal(); });

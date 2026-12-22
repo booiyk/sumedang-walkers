@@ -1,5 +1,6 @@
 [build]
   publish = "."
+  command = "node alat/halaman.mjs"
 [[headers]]
   for = "/assets/*"
   [headers.values]

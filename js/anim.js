@@ -228,6 +228,8 @@ export function homeScroll(montage) {
   drive('.hero__title, .hero__bottom', i => [{ transform: 'none' }, { transform: `translateY(${i ? -120 : 90}px)` }], statement, leave, leaveST);
 
   riseLetters('.statement h2');
+  riseIn('.angka li', { y: 60, stagger: .1 });
+  riseIn('.pengurus > *');
 
   // Pita: berjalan sendiri, dan ikut terdorong saat digulir.
   drive('.marquee__shift', [{ transform: 'translateX(0)' }, { transform: 'translateX(-46vw)' }], $('.marquee'));
@@ -239,6 +241,12 @@ export function homeScroll(montage) {
     const o = { scrollTrigger: { trigger: li, start: 'top 96%' }, ease: OUT };
     gsap.from($$('.line > span', li), { yPercent: 110, duration: 1.1, stagger: .09, clearProps: 'transform', ...o });
     gsap.from($$('.meta', li), { opacity: 0, duration: .9, delay: .25, ...o });
+    // Di HP foto acara terbuka dari kiri, sekali saja.
+    const foto = light && $('.foto', li);
+    if (foto) {
+      gsap.fromTo(foto, { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 1.1, delay: .12, clearProps: 'clipPath', scrollTrigger: { trigger: foto, start: 'top 92%' }, ease: 'expo.inOut' });
+      gsap.from($('img', foto), { scale: 1.35, duration: 1.7, delay: .12, clearProps: 'transform', scrollTrigger: { trigger: foto, start: 'top 92%' }, ease: OUT });
+    }
   });
   if (light) rows.forEach(li => {
     const a = $('a', li);
@@ -248,15 +256,20 @@ export function homeScroll(montage) {
 
   // Foto dokumentasi masuk dari kanan mengikuti gulir; isi fotonya bergeser halus saat digeser.
   const strip = $('.strip');
-  if (light) drive(strip, [{ transform: 'translateX(110px)' }, { transform: 'none' }], $('.gallery'), ['cover 0%', 'cover 45%'], ['top bottom', 'top 45%']);
-  else drive('.strip button', i => [{ transform: `translateX(${Math.min(i, 3) * 70 + 60}px)` }, { transform: 'none' }], strip, ['cover 0%', 'cover 42%'], ['top bottom', 'top 45%']);
-  ScrollTrigger.create({ trigger: strip, start: 'top 130%', once: true, onEnter: () => $$('button', strip).forEach(b =>
-    drive($('img', b), [{ transform: 'translateX(-7%)' }, { transform: 'translateX(7%)' }], b, undefined, undefined, 'inline')) });
+  if (strip) {
+    if (light) drive(strip, [{ transform: 'translateX(110px)' }, { transform: 'none' }], $('.gallery'), ['cover 0%', 'cover 45%'], ['top bottom', 'top 45%']);
+    else drive('.strip button', i => [{ transform: `translateX(${Math.min(i, 3) * 70 + 60}px)` }, { transform: 'none' }], strip, ['cover 0%', 'cover 42%'], ['top bottom', 'top 45%']);
+    ScrollTrigger.create({ trigger: strip, start: 'top 130%', once: true, onEnter: () => $$('button', strip).forEach(b =>
+      drive($('img', b), [{ transform: 'translateX(-7%)' }, { transform: 'translateX(7%)' }], b, undefined, undefined, 'inline')) });
+  }
   riseIn('.gallery__head > *');
+
+  riseLetters('.tj h2');
+  riseIn('.tj__i', { stagger: .06 });
 
   riseLetters('.sabtu h2');
   riseIn('.count > div', { y: 70, stagger: .1 });
-  riseIn('.sabtu__info, .sabtu .btn-row > *');
+  riseIn('.sabtu__libur, .sabtu__info, .fakta li, .sabtu .btn-row > *');
   riseLetters('.join h2');
   riseIn('.join > p, .join .btn-row > *');
   progressBar();
@@ -353,15 +366,6 @@ export function eventIntro() {
   $$('.bekal > div').forEach(d => gsap.from(d.querySelectorAll('h2, li'), { y: 24, opacity: 0, duration: 1, stagger: .05, ease: OUT, clearProps: 'transform,opacity', scrollTrigger: { trigger: d, start: 'top 92%' } }));
   riseIn('.tanya > *');
   riseLetters('.reg h2');
-  riseIn('.form > :not([hidden]), .reg .closed, .reg .btn-row > *', { stagger: .06 });
-  // Bilah info muncul di awal, lalu menyingkir saat form terlihat supaya tidak menutupi isian.
-  const bar = $('.infobar');
-  gsap.from(bar, { yPercent: 200, duration: 1.1, delay: .8, ease: OUT });
-  let hid = false;
-  const checkBar = () => {
-    const on = $('.reg').getBoundingClientRect().top < innerHeight * .65 || (scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 4);
-    if (on !== hid) gsap.to(bar, { yPercent: (hid = on) ? 200 : 0, duration: .7, ease: OUT, overwrite: true });
-  };
-  ScrollTrigger.create({ start: 0, end: 'max', onUpdate: checkBar });
+  riseIn('.langkah h3, .langkah li, .form > :not([hidden]), .reg .closed, .reg .btn-row > *', { stagger: .05 });
   progressBar();
 }

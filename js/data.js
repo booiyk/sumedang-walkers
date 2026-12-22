@@ -64,6 +64,7 @@ export function todayJakarta(now = new Date()) {
 
 export function eventStatus(ev, today) {
   const st = (ev.status || '').trim().toLowerCase();
+  if (st === 'rutin') return 'RUTIN';
   if (st === 'tutup') return 'TUTUP';
   const d = parseDate(ev.tanggal);
   if (d && d < today) return 'SELESAI';
@@ -95,12 +96,21 @@ export function normalizePhone(str) {
   return d;
 }
 
-export function validateRegistration(data, { adaKaos }) {
+export function validateRegistration(data, { adaKaos, darurat }) {
   const e = {};
   if (!(data.nama || '').trim()) e.nama = 'Nama wajib diisi.';
   if (!normalizePhone(data.wa)) e.wa = 'Nomor WhatsApp tidak valid (contoh: 0812 3456 7890).';
   if (!data.gender) e.gender = 'Pilih jenis kelamin.';
   if (adaKaos && !data.kaos) e.kaos = 'Pilih ukuran kaos.';
+  if (darurat) {
+    const usia = Number(data.usia);
+    if (!(Number.isInteger(usia) && usia >= 5 && usia <= 99)) e.usia = 'Isi usia dengan angka, misalnya 27.';
+    if (!(data.darurat_nama || '').trim()) e.darurat_nama = 'Isi nama orang yang bisa dihubungi.';
+    const no = normalizePhone(data.darurat_wa);
+    if (!no) e.darurat_wa = 'Nomor kontak darurat tidak valid.';
+    else if (no === normalizePhone(data.wa)) e.darurat_wa = 'Pakai nomor yang berbeda dari nomormu.';
+    if (!data.sehat) e.sehat = 'Centang dulu kalau kamu sehat dan siap ikut.';
+  }
   return e;
 }
 
@@ -109,14 +119,53 @@ export function buildWaLink(admin, ev, data) {
     'Halo Sumedang Walkers! Saya mau daftar.',
     '',
     `Acara: ${ev.nama} (${formatDateID(ev.tanggal)})`,
+    ...(data.kode ? [`Kode: ${data.kode}`] : []),
     `Nama: ${data.nama.trim()}`,
     `No WA: ${normalizePhone(data.wa)}`,
     `Jenis kelamin: ${data.gender}`,
   ];
+  if (data.usia) lines.push(`Usia: ${data.usia}`);
   if (data.kaos) lines.push(`Ukuran kaos: ${data.kaos}`);
+  if (data.darurat_nama) lines.push(`Kontak darurat: ${data.darurat_nama.trim()}, ${normalizePhone(data.darurat_wa)}`);
   if ((data.catatan || '').trim()) lines.push(`Catatan: ${data.catatan.trim()}`);
   return `https://wa.me/${normalizePhone(admin) || ''}?text=${encodeURIComponent(lines.join('\n'))}`;
 }
+
+const YA = /^(ya|y|yes|true|1)$/i;
+export const isYa = str => YA.test(String(str ?? '').trim());
+
+// "S: 48 x 68 | M: 50 x 70" (lebar x panjang, cm). Kosong = ukuran umum tanpa angka.
+export function parseKaos(str) {
+  const x = parseDaftar(str).flatMap(b => {
+    const m = b.match(/^([^:]+):\s*(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+(?:[.,]\d+)?)/i);
+    return m ? [{ u: m[1].trim(), d: `${m[2]}×${m[3]}` }] : [];
+  });
+  return x.length ? x : ['S', 'M', 'L', 'XL', 'XXL'].map(u => ({ u, d: '' }));
+}
+
+// Usia dan kontak darurat diminta untuk 10K ke atas, kecuali kolom data_darurat diisi ya/tidak.
+export function perluDarurat(ev) {
+  const v = String(ev.data_darurat ?? '').trim();
+  return v ? isYa(v) : kmOf(ev.jarak) >= 10;
+}
+
+// Kode singkat supaya admin mudah mencocokkan chat WhatsApp dengan rekap. Tanpa 0/O, 1/I/L.
+const HURUF = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export function kodeDaftar() {
+  const a = new Uint8Array(5);
+  globalThis.crypto.getRandomValues(a);
+  return 'SW-' + [...a].map(n => HURUF[n % HURUF.length]).join('');
+}
+
+export const rekapUrl = str => (/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.exec(String(str ?? '').trim()) || [''])[0];
+
+// "11,3rb: pengikut Instagram | 52: Sabtu setahun"
+export const parseAngka = str => parseDaftar(str).flatMap(b => {
+  const m = b.match(/^([^:]{1,10}):\s*(.+)$/);
+  return m ? [{ n: m[1].trim(), t: m[2] }] : [];
+});
+
+export const parseTanya = rows => rows.filter(r => r.pertanyaan && r.jawaban).map(r => ({ t: r.pertanyaan, j: r.jawaban }));
 
 // Bagi nama acara jadi beberapa baris yang panjangnya seimbang (untuk huruf selebar layar).
 export function splitLines(name, maxChars) {
@@ -140,6 +189,12 @@ export function splitLines(name, maxChars) {
 
 const WIB = 7 * 3600e3;
 
+// "06.00 WIB" -> "06:00"; kosong kalau tidak terbaca.
+export function parseJam(str) {
+  const m = String(str ?? '').match(/(\d{1,2})[.:](\d{2})/);
+  return m ? `${m[1].padStart(2, '0')}:${m[2]}` : '';
+}
+
 // Waktu jalan Sabtu berikutnya (WIB). `jam` mis. "06.00"; null kalau tidak terbaca.
 export function nextSaturday(jam, now = new Date()) {
   const m = String(jam ?? '').match(/(\d{1,2})[.:](\d{2})/);
@@ -149,6 +204,36 @@ export function nextSaturday(jam, now = new Date()) {
   let t = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() + days, +m[1], +m[2]) - WIB;
   if (t <= now.getTime()) t += 7 * 86400e3;
   return new Date(t);
+}
+
+// Kolom sabtu_libur: "ya" (libur sampai ada kabar) atau daftar tanggal.
+export function parseLibur(str) {
+  const s = String(str ?? '').trim();
+  if (/^(ya|y|libur)$/i.test(s)) return true;
+  return s.split(/[,|;\n]/).map(parseDate).filter(Boolean);
+}
+
+// Jalan Sabtu berikutnya, melewati tanggal libur. null = sedang libur atau jamnya tidak terbaca.
+export function sabtuBerikutnya(jam, libur, now = new Date()) {
+  const l = parseLibur(libur);
+  let waktu = l === true ? null : nextSaturday(jam, now);
+  if (!waktu) return null;
+  const dilewati = [];
+  const iso = () => new Date(waktu.getTime() + WIB).toISOString().slice(0, 10);
+  while (l.includes(iso()) && dilewati.length < 60) { dilewati.push(iso()); waktu = new Date(waktu.getTime() + 7 * 86400e3); }
+  return { waktu, tanggal: iso(), dilewati };
+}
+
+// Jalan Sabtu punya halaman sendiri (peta, rute, bawaan) yang isinya dari tab Pengaturan.
+export function acaraSabtu(s, now) {
+  return {
+    id: 'jalan-sabtu', nama: 'Jalan Sabtu', status: 'Rutin', biaya: 'Gratis',
+    tanggal: sabtuBerikutnya(s.sabtu_jam || '06.00', s.sabtu_libur, now)?.tanggal || '',
+    jam: s.sabtu_jam || '06.00', jarak: s.sabtu_jarak || '', titik_kumpul: s.sabtu_titik_kumpul || '',
+    link_maps: s.sabtu_link_maps || '', koordinat: s.sabtu_koordinat || '', titik_rute: s.sabtu_rute || '',
+    foto: s.sabtu_foto || '', ajakan: parseLibur(s.sabtu_libur) === true ? 'Sedang libur dulu.' : 'Datang saja, lalu jalan bareng.', deskripsi: s.sabtu_deskripsi || 'Gratis dan terbuka untuk semua, tidak perlu daftar.',
+    susunan_acara: s.sabtu_susunan || '', bawaan: s.sabtu_bawaan || '', info_tambahan: s.sabtu_catatan || '',
+  };
 }
 
 // Tahun yang ditampilkan di pembuka dan footer.
@@ -222,6 +307,7 @@ export function calendarUrl(ev) {
   const start = m ? day + (+m[1] * 60 + +m[2]) * 60e3 : day;
   const end = m ? start + Math.max(3, kmOf(ev.jarak) / 5) * 3600e3 : day + 86400e3;
   const q = new URLSearchParams({ action: 'TEMPLATE', text: ev.nama || '', dates: `${fmt(start, m)}/${fmt(end, m)}`, ctz: 'Asia/Jakarta', location: ev.titik_kumpul || '', details: ev.deskripsi || '' });
+  if (eventStatus(ev, '') === 'RUTIN') q.set('recur', 'RRULE:FREQ=WEEKLY;BYDAY=SA');
   return `https://calendar.google.com/calendar/render?${q}`;
 }
 

@@ -18,10 +18,9 @@ Website komunitas jalan kaki Sumedang Walkers: beranda beranimasi, halaman detai
 2. Pilih **Ekstensi > Apps Script**. Hapus isinya, tempel seluruh isi `spreadsheet/Kode.gs`, lalu simpan.
 3. Pilih fungsi `siapkan`, klik **Jalankan**, dan setujui izinnya.
 4. Klik **Terapkan > Deployment baru > Aplikasi web**. Jalankan sebagai **Saya**, akses **Siapa saja**. Salin alamat yang berakhiran `/exec`.
-5. Tempel alamat itu ke `js/config.js`, lalu pasang ulang website:
+5. Buka `js/config.js` di GitHub, klik ikon pensil, lalu tempel alamat itu di antara tanda kutip dan tekan **Commit changes**. Website terpasang ulang sendiri dalam beberapa menit.
    ```js
    export const SCRIPT_URL = 'https://script.google.com/macros/s/.../exec';
-   export const SITE_URL = 'https://alamat-website-anda'; // untuk gambar pratinjau link
    ```
 6. Coba daftar sekali, lalu hapus baris percobaannya di tab Peserta.
 

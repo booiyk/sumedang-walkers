@@ -10,10 +10,10 @@ function photoSrc(url, w) { return safeUrl(driveImage(url, w)); }
 
 const heroPhotos = s => String(s.foto_pembuka || '').split(',').map(u => photoSrc(u, 1200)).filter(Boolean).slice(0, 6);
 
-// Judul pembuka: satu kata per baris, selebar layar.
+// Judul pembuka selebar layar: satu kata per baris di HP, satu baris di layar lebar.
 function renderHero(settings) {
   const words = (settings.judul_pembuka || 'Sumedang Walkers').trim().split(/\s+/);
-  $('#hero-title').innerHTML = linesHtml(words.length <= 3 ? words : splitLines(words.join(' '), 14));
+  $('#hero-title').innerHTML = linesHtml(innerWidth >= 700 ? [words.join(' ')] : words.length <= 3 ? words : splitLines(words.join(' '), 14));
   $$('.season').forEach(el => { el.textContent = `© ${seasonYear()}`; });
 }
 
@@ -98,7 +98,7 @@ async function main() {
     renderGallery(d.gallery, anim.zoomFrom);
     renderMenu(d.events, d.settings);
     startCountdown(d.settings.sabtu_jam || '06.00', anim.flip);
-    await setupFit(() => renderEvents(d.events));
+    await setupFit(() => { renderHero(d.settings); renderEvents(d.events); });
     montage = await createMontage($('#hero-canvas'), heroPhotos(d.settings));
   });
 

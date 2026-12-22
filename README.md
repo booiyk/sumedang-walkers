@@ -70,7 +70,7 @@ Pengunjung mengisi form → tekan **Daftar via WhatsApp** → WhatsApp terbuka d
 ## Yang masih perlu diganti (aset sementara)
 
 - `assets/img/logo.svg`: **logo sementara**. Ganti dengan file logo asli (SVG, atau PNG transparan bernama `logo.png`, lalu ubah `logo.svg` → `logo.png` di `index.html` dan `acara.html`).
-- `assets/img/foto-1.jpg` … `foto-6.jpg`: foto sementara (potongan resolusi rendah dari feed IG). Ganti dengan foto asli, atau isi lewat Sheet.
+- `assets/demo/*.jpg`: **foto demo dari Unsplash**, bukan foto kegiatan Sumedang Walkers (daftar sumbernya di `assets/demo/SUMBER.md`). Ganti dengan foto asli lewat Sheet sebelum website dibuka untuk umum.
 - `assets/img/og.jpg`: gambar pratinjau saat link dibagikan di WA/IG (1200×630).
 - `js/fallback.js`: **data contoh** (tanggal, nomor WA, dan acara di dalamnya hanya contoh). Dipakai kalau Sheet belum diatur atau gagal dimuat. Sesekali salin isi Sheet terbaru ke sini.
 

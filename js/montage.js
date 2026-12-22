@@ -1,8 +1,9 @@
 // Pembuka: potongan foto berganti tegas, dua warna (hitam + oranye).
 // Tiap potongan diwarnai SEKALI ke kanvas, jadi saat menggulir HP tidak menghitung efek apa pun.
+// Titik fokus tiap potongan (x, y: 0–1); z = perbesaran.
 const CROPS = [
-  { z: 1, x: .5, y: .5 }, { z: 1.1, x: .3, y: .9 }, { z: 1.08, x: .8, y: .5 }, { z: 1, x: .3, y: .5 },
-  { z: 1.25, x: .8, y: .1 }, { z: 1, x: .5, y: .5 },
+  { z: 1, x: .45, y: .85 }, { z: 1, x: .5, y: .6 }, { z: 1, x: .3, y: .4 },
+  { z: 1, x: .55, y: .4 }, { z: 1, x: .5, y: .65 }, { z: 1, x: .5, y: .35 },
 ];
 
 const loadImg = src => new Promise(res => {

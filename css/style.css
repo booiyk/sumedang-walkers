@@ -77,9 +77,10 @@ html:not(.js) [data-fit] { font-size: clamp(44px, 14vw, 150px); line-height: .88
   padding: 0 6px 0 16px; border-radius: 22px; background: var(--bg-2);
 }
 .nav__logo { width: 66px; color: var(--orange); display: block; }
-/* Satu gaya untuk angka dan kata, sama dengan tulisan tombol Menu, dan sebaris dengannya. */
-.nav__steps { display: flex; gap: 4px; margin-left: auto; margin-right: 14px; padding-top: 2px; font-family: var(--display); font-weight: 700; font-stretch: 88%; font-size: 13px; line-height: 1; color: var(--white); font-variant-numeric: tabular-nums; }
-.nav__steps b { width: 6ch; height: 1em; text-align: right; font-weight: inherit; contain: strict; }
+/* Jumlah langkah: angkanya sebaris dengan tulisan tombol Menu, diikuti sepasang telapak. */
+.nav__steps { display: flex; align-items: center; gap: 5px; margin-left: auto; margin-right: 14px; font-family: var(--display); font-weight: 700; font-stretch: 88%; font-size: 13px; line-height: 1; color: var(--orange); font-variant-numeric: tabular-nums; }
+.nav__steps svg { width: 14px; height: 17px; fill: var(--white); }
+.nav__steps b { width: 6ch; height: calc(1em + 2px); padding-top: 2px; text-align: right; font-weight: inherit; contain: strict; }
 .nav__logo img, .nav__logo svg { width: 100%; height: auto; }
 .pill {
   display: inline-flex; align-items: center; gap: 18px; cursor: pointer;

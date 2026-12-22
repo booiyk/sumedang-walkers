@@ -8,6 +8,7 @@ Lisensi: https://unsplash.com/license (gratis dipakai, tidak wajib mencantumkan 
 - `rangkul.webp`: https://images.unsplash.com/photo-1529156069898-49953e39b3ac
 - `pendaki.webp`: https://images.unsplash.com/photo-1551632811-561732d1e306
 - `gang.webp`: https://images.unsplash.com/photo-1527631746610-bca00a040d60
+- `ransel.webp`: https://images.unsplash.com/photo-1501555088652-021faa106b9b
 - `jalan-panjang.webp`: https://images.unsplash.com/photo-1502224562085-639556652f33
 - `menyeberang.webp`: https://images.unsplash.com/photo-1517732306149-e8f829eb588a
 - `siluet.webp`: https://images.unsplash.com/photo-1506869640319-fe1a24fd76dc

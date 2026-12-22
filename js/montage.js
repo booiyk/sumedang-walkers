@@ -25,7 +25,7 @@ function grade(img, crop, w, h) {
   g.globalCompositeOperation = 'multiply';   // pekatkan bayangan
   g.drawImage(c, 0, 0);
   paint('color-dodge', '#4a4a4a');           // angkat bagian terang
-  paint('multiply', '#ff4119');              // hitam + oranye
+  paint('multiply', getComputedStyle(document.documentElement).getPropertyValue('--orange').trim()); // hitam + warna utama
   g.globalCompositeOperation = 'source-over';
   const shade = g.createLinearGradient(0, 0, 0, h);
   shade.addColorStop(0, 'rgba(22,5,3,.62)'); shade.addColorStop(.42, 'rgba(22,5,3,0)');

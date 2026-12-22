@@ -1,12 +1,13 @@
-// Mengirim pendaftaran beserta bukti transfer ke skrip di Google Form panitia (rekap/Formulir.gs).
-export const alamatKirim = str => /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.exec(String(str ?? '').trim())?.[0] || '';
-
+// Mengirim pendaftaran beserta berkasnya ke skrip Spreadsheet (spreadsheet/Kode.gs).
 const bacaBase64 = b => new Promise((ok, gagal) => {
   const r = new FileReader();
   r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1));
-  r.onerror = () => gagal(new Error('Berkas tidak bisa dibaca.'));
+  r.onerror = () => gagal(new Error('berkas tidak bisa dibaca'));
   r.readAsDataURL(b);
 });
+
+// Pesan yang boleh dibaca pengunjung, bukan pesan teknis.
+const untukPengunjung = pesan => Object.assign(new Error(pesan), { tampil: true });
 
 // Foto layar HP bisa beberapa MB. Dikecilkan dulu supaya cepat terkirim, tulisannya tetap terbaca.
 async function kecilkan(file) {
@@ -22,9 +23,9 @@ async function kecilkan(file) {
   } catch { return file; } // mis. HEIC di browser yang tidak bisa membukanya: kirim apa adanya
 }
 
-export async function siapkanBukti(file) {
+export async function siapkanBerkas(file) {
   const b = await kecilkan(file);
-  if (b.size > 5e6) throw new Error('Berkasnya lebih dari 5 MB. Pakai tangkapan layar saja.');
+  if (b.size > 5e6) throw untukPengunjung('Berkasnya lebih dari 5 MB. Pakai tangkapan layar saja.');
   return { tipe: b.type, isi: await bacaBase64(b) };
 }
 
@@ -32,5 +33,5 @@ export async function siapkanBukti(file) {
 export async function kirimPendaftaran(url, isi) {
   const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(isi), signal: AbortSignal.timeout(90000) });
   const j = await r.json();
-  if (!j.ok) throw new Error(j.pesan || 'ditolak');
+  if (!j.ok) throw j.tampil ? untukPengunjung(j.pesan) : new Error('ditolak');
 }

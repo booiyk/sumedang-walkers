@@ -1,6 +1,6 @@
 // Bagian tampilan yang dipakai bersama oleh semua halaman.
 import { LOKASI } from './config.js';
-import { formatDateID, upcomingEvents, todayJakarta } from './data.js';
+import { formatDateID, upcomingEvents, todayJakarta, driveImage, warnaAman, barisJudul, parseDaftar } from './data.js';
 import { HALAMAN } from './halaman.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
@@ -20,6 +20,36 @@ export function safeUrl(url) {
 }
 
 export const eventHref = ev => (HALAMAN.includes(ev.id) ? `acara-${ev.id}.html` : `acara.html?id=${encodeURIComponent(ev.id)}`);
+
+const BAGIAN = { 'teks berjalan': '.marquee', acara: '#acara', dokumentasi: '#dokumentasi', 'tanya jawab': '#tanya-jawab', 'jalan sabtu': '#rutin', gabung: '#gabung' };
+
+// Warna, logo, tulisan, dan bagian yang disembunyikan, dari tab Tampilan. Yang kosong memakai bawaan di HTML dan CSS.
+export function terapkanTampilan(s) {
+  const gaya = document.documentElement.style, utama = warnaAman(s.warna_utama, '#160503', 4.5), latar = warnaAman(s.warna_latar, '#8a8a90', 4.5);
+  const warna = { ...(utama ? { '--orange': utama, ...(utama !== '#fe4119' ? { '--peralihan': `color-mix(in srgb, ${utama} 38%, #160503)` } : {}) } : {}), ...(latar ? { '--bg': latar } : {}) };
+  for (const k of ['--orange', '--peralihan', '--bg']) if (warna[k]) gaya.setProperty(k, warna[k]); else gaya.removeProperty(k);
+  document.documentElement.classList.toggle('warna-lain', !!warna['--peralihan']);
+  // Dipakai skrip di <head> pada kunjungan berikutnya, supaya warnanya tidak berganti setelah halaman tampil.
+  try { localStorage.setItem('sw-warna', JSON.stringify(warna)); } catch { /* penyimpanan diblokir */ }
+
+  const logo = safeUrl(driveImage(s.logo, 500));
+  if (logo) $$('.nav__logo img').forEach(i => { i.addEventListener('error', () => { i.src = 'assets/img/logo.svg'; }, { once: true }); i.src = logo; });
+  $$('[data-teks]').forEach(el => {
+    const v = s[el.dataset.teks];
+    if (v) el.innerHTML = parseDaftar(v).map(esc).join('<br>').replace('{langkah}', '<b data-steps>0</b>');
+  });
+  $$('[data-judul]').forEach(el => { const v = barisJudul(s[el.dataset.judul]); if (v) { el.dataset.lines = v; el.textContent = v.replaceAll('|', ' '); } });
+  const pita = parseDaftar(s.teks_berjalan), isi = $('.marquee__loop');
+  if (pita.length && isi) {
+    const satu = pita.map(t => `<span>${esc(t)}</span><svg viewBox="0 0 40 100"><use href="#jejak"/></svg>`).join('');
+    isi.innerHTML = satu.repeat(2 * Math.max(1, Math.ceil(60 / pita.join('   ').length))); // jumlahnya genap supaya putarannya mulus
+  }
+  for (const b of String(s.sembunyikan || '').toLowerCase().split(/[,|\n]/).map(x => x.trim())) {
+    if (!BAGIAN[b]) continue;
+    $$(BAGIAN[b]).forEach(el => { el.hidden = true; });
+    $$(`a[href="index.html${BAGIAN[b]}"]`).forEach(a => { a.hidden = true; });
+  }
+}
 
 // Foto yang tidak bisa dimuat (mis. belum dibagikan di Drive) dibuang, bukan ditampilkan sebagai kotak kosong.
 export const buangKalauRusak = (img, el, cb) => img.addEventListener('error', () => { el.remove(); cb?.(); }, { once: true });

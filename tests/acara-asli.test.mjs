@@ -20,7 +20,7 @@ test('Jalan Panjang with Eiger sesuai poster dan tampil paling awal', () => {
   assert.equal(upcomingEvents(fallbackEvents, '2026-12-22')[0].id, ev.id);
   assert.equal(linkDaftar(ev), ''); // daftar lewat form website, bukan pindah ke Google Form
   assert.equal(estimasi(ev.jarak).waktu.startsWith('5 jam'), true);
-  for (const f of [ev.foto, ev.poster]) assert.ok(existsSync(new URL(f, akar)), f);
+  assert.ok(existsSync(new URL(ev.foto, akar)));
 });
 
 test('acara lain di data contoh ditandai contoh', () => {
@@ -28,8 +28,8 @@ test('acara lain di data contoh ditandai contoh', () => {
 });
 
 test('pratinjau link memakai poster', () => {
-  const h = buatHalaman(readFileSync(new URL('acara.html', akar), 'utf8'), ev, { situs: 'https://contoh.id' });
-  assert.match(h, /og:image" content="https:\/\/contoh\.id\/assets\/acara\/jalan-panjang-eiger-poster\.jpg"/);
+  const h = buatHalaman(readFileSync(new URL('acara.html', akar), 'utf8'), { ...ev, poster: 'assets/acara/poster.jpg' }, { situs: 'https://contoh.id' });
+  assert.match(h, /og:image" content="https:\/\/contoh\.id\/assets\/acara\/poster\.jpg"/);
   assert.match(h, /og:title" content="Jalan Panjang with Eiger, 2 Januari 2027"/);
   assert.ok(h.includes('ld+json') && !h.includes('noindex'));
 });

@@ -1,6 +1,6 @@
 import { loadAll } from './store.js';
 import { driveImage, upcomingEvents, todayJakarta, formatDateID, formatTanggalPanjang, splitLines, sabtuBerikutnya, parseLibur, parseAngka, parseDaftar, estimasi, seasonYear } from './data.js';
-import { $, $$, esc, safeUrl, eventHref, renderMenu, setupMenu, runLoader, setupSteps, buangKalauRusak } from './ui.js';
+import { $, $$, esc, safeUrl, eventHref, renderMenu, setupMenu, runLoader, setupSteps, buangKalauRusak, terapkanTampilan } from './ui.js';
 import { setupFit, linesHtml, maxChars } from './fit.js';
 import { createMontage, loadImg } from './montage.js';
 
@@ -149,6 +149,7 @@ async function main() {
   let montage, data;
   const ready = dataP.then(async d => {
     data = d;
+    terapkanTampilan(d.settings);
     const foto = heroPhotos(d.settings);
     loadImg(foto[0]); // mulai mengunduh foto pertama selagi huruf disiapkan
     renderHero(d.settings);

@@ -1,41 +1,5 @@
 // Logika murni: tanpa DOM, bisa diuji di Node.
 
-export function parseCSV(text) {
-  const rows = [];
-  let row = [], cell = '', inQuotes = false;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (inQuotes) {
-      if (ch === '"') {
-        if (text[i + 1] === '"') { cell += '"'; i++; } else inQuotes = false;
-      } else cell += ch;
-    } else if (ch === '"') inQuotes = true;
-    else if (ch === ',') { row.push(cell); cell = ''; }
-    else if (ch === '\n' || ch === '\r') {
-      if (ch === '\r' && text[i + 1] === '\n') i++;
-      row.push(cell); rows.push(row); row = []; cell = '';
-    } else cell += ch;
-  }
-  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
-  return rows.filter(r => r.some(c => c.trim() !== ''));
-}
-
-export function rowsToObjects(rows) {
-  if (!rows.length) return [];
-  const head = rows[0].map(h => h.trim().toLowerCase());
-  return rows.slice(1).map(r => {
-    const o = {};
-    head.forEach((h, i) => { if (h) o[h] = (r[i] ?? '').trim(); });
-    return o;
-  });
-}
-
-export function parseSettings(objs) {
-  const s = {};
-  for (const o of objs) if (o.kunci) s[o.kunci.trim()] = (o.nilai ?? '').trim();
-  return s;
-}
-
 const pad = n => String(n).padStart(2, '0');
 
 export function parseDate(str) {
@@ -96,109 +60,30 @@ export function normalizePhone(str) {
   return d;
 }
 
-// Pertanyaan khusus acara, satu per baris. "Kota*" = wajib. "Pernah ikut?* = Ya / Tidak" = pilihan.
-export const parsePertanyaan = str => parseDaftar(str).map((b, i) => {
-  const [, kiri, kanan] = b.match(/^(.*?)\s+=\s+(.+)$/) || [null, b, ''];
-  return { id: `q${i}`, label: kiri.replace(/\s*\*$/, ''), wajib: /\*$/.test(kiri), pilihan: kanan.split(/\s+\/\s+/).map(x => x.trim()).filter(Boolean) };
-});
-
-const rupiah = str => Number(String(str ?? '').replace(/\D/g, ''));
 export const formatRupiah = n => `Rp${String(n).replace(/\B(?=(\d{3})+$)/g, '.')}`;
 
-// Jersey yang bisa dipesan bersama pendaftaran. Tanpa harga = tidak ada.
-export function parseJersey(ev) {
-  const harga = rupiah(ev.harga_jersey);
-  if (!harga) return null;
-  const ukuran = String(ev.ukuran_jersey ?? '').split(/[,|\n]/).map(x => x.trim()).filter(Boolean);
-  return { harga, ukuran: ukuran.length ? ukuran : ['S', 'M', 'L', 'XL', 'XXL'] };
-}
-
-// Pesanan jersey ditulis "L ×2, 2XL ×1".
-export const rincianJersey = isi => isi.filter(([, n]) => n > 0).map(([u, n]) => `${u} ×${n}`).join(', ');
-const pecahJersey = str => String(str || '').split(', ').filter(Boolean).map(x => { const [u, n] = x.split(' ×'); return [u, Number(n) || 1]; });
-
-export function totalBayar(ev, jersey) {
-  const total = rupiah(ev.biaya) + pecahJersey(jersey).reduce((a, [, n]) => a + n, 0) * (parseJersey(ev)?.harga || 0);
-  return total ? formatRupiah(total) : '';
-}
-
-export function validateRegistration(data, { adaKaos, darurat, tanya = [] }) {
-  const e = {};
-  if (!(data.nama || '').trim()) e.nama = 'Nama wajib diisi.';
-  if (!normalizePhone(data.wa)) e.wa = 'Nomor WhatsApp tidak valid (contoh: 0812 3456 7890).';
-  if (!tanya.length && !data.gender) e.gender = 'Pilih jenis kelamin.';
-  if (adaKaos && !data.kaos) e.kaos = 'Pilih ukuran kaos.';
-  if (darurat) {
-    const usia = Number(data.usia);
-    if (!(Number.isInteger(usia) && usia >= 5 && usia <= 99)) e.usia = 'Isi usia dengan angka, misalnya 27.';
-    if (!(data.darurat_nama || '').trim()) e.darurat_nama = 'Isi nama orang yang bisa dihubungi.';
-    const no = normalizePhone(data.darurat_wa);
-    if (!no) e.darurat_wa = 'Nomor kontak darurat tidak valid.';
-    else if (no === normalizePhone(data.wa)) e.darurat_wa = 'Pakai nomor yang berbeda dari nomormu.';
-    if (tanya.length && !(data.darurat_hub || '').trim()) e.darurat_hub = 'Isi hubungannya denganmu.';
-    if (!tanya.length && !data.sehat) e.sehat = 'Centang dulu kalau kamu sehat dan siap ikut.';
-  }
-  for (const q of tanya) if (q.wajib && !(data[q.id] || '').trim()) e[q.id] = q.pilihan.length ? 'Pilih salah satu.' : 'Wajib diisi.';
-  return e;
-}
-
-export const kontakDarurat = d => (d.darurat_nama ? [d.darurat_nama.trim(), normalizePhone(d.darurat_wa), (d.darurat_hub || '').trim()].filter(Boolean).join(', ') : '');
-export const jawabanAcara = (ev, d) => parsePertanyaan(ev.pertanyaan).filter(q => (d[q.id] || '').trim())
-  .map(q => `${q.label}${/[?:]$/.test(q.label) ? '' : ':'} ${d[q.id].trim()}`);
-
-// Jawaban untuk Google Form panitia: [judul, jawaban]. Skripnya memasangkan judul yang mirip.
-export const jawabanFormulir = (ev, d) => [
-  ['Nama lengkap sesuai KTP', d.nama.trim()], ['No WhatsApp', normalizePhone(d.wa)], ['Usia', d.usia], ['Jenis kelamin', d.gender], ['Ukuran kaos', d.kaos],
-  ['Kontak darurat (nama lengkap - nomor WA - hubungan)', kontakDarurat(d).split(', ').join(' - ')],
-  ...parsePertanyaan(ev.pertanyaan).map(q => [q.label, (d[q.id] || '').trim()]),
-  ['Size jersey (khusus yang pesan)', pecahJersey(d.jersey).map(([u]) => u)], ['Catatan', (d.catatan || '').trim()],
-].filter(([, v]) => v?.length);
-
-export function cekBukti(file) {
-  if (!file || !file.size) return 'Unggah foto bukti transfer dulu.';
-  const foto = /^image\/(jpeg|png|webp|heic|heif)$/.test(file.type);
-  if (!foto && file.type !== 'application/pdf') return 'Pakai foto atau PDF.';
-  return !foto && file.size > 5e6 ? 'PDF paling besar 5 MB.' : '';
-}
-
-export function buildWaLink(admin, ev, data) {
-  const lines = [
-    'Halo Sumedang Walkers! Saya mau daftar.',
-    '',
-    `Acara: ${ev.nama} (${formatDateID(ev.tanggal)})`,
-    ...(data.kode ? [`Kode: ${data.kode}`] : []),
-    `Nama: ${data.nama.trim()}`,
-    `No WA: ${normalizePhone(data.wa)}`,
-  ];
-  if (data.gender) lines.push(`Jenis kelamin: ${data.gender}`);
-  if (data.usia) lines.push(`Usia: ${data.usia}`);
-  if (data.kaos) lines.push(`Ukuran kaos: ${data.kaos}`);
-  if (data.darurat_nama) lines.push(`Kontak darurat: ${kontakDarurat(data)}`);
-  lines.push(...jawabanAcara(ev, data));
-  if (parseJersey(ev)) lines.push(`Jersey: ${data.jersey || 'tidak pesan'}`, `Total transfer: ${totalBayar(ev, data.jersey)}`);
-  if ((data.catatan || '').trim()) lines.push(`Catatan: ${data.catatan.trim()}`);
+export function buildWaLink(admin, ev, kode, baris) {
+  const lines = ['Halo Sumedang Walkers! Saya sudah daftar lewat website.', '', `Acara: ${ev.nama} (${formatDateID(ev.tanggal)})`, `Kode: ${kode}`, ...baris];
   return `https://wa.me/${normalizePhone(admin) || ''}?text=${encodeURIComponent(lines.join('\n'))}`;
 }
+
+// ---------- Tampilan dari tab Tampilan ----------
+const terang = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(c => (c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4)).reduce((a, c, i) => a + c * [.2126, .7152, .0722][i], 0);
+
+// Warna #rrggbb yang masih terbaca kalau dipasangkan dengan `lawan`. Selain itu kosong, jadi warna bawaan yang dipakai.
+export function warnaAman(str, lawan, minimal) {
+  let h = String(str ?? '').trim().toLowerCase();
+  if (/^#[0-9a-f]{3}$/.test(h)) h = '#' + [...h.slice(1)].map(c => c + c).join('');
+  if (!/^#[0-9a-f]{6}$/.test(h)) return '';
+  const [a, b] = [terang(h), terang(lawan)].sort((x, y) => y - x);
+  return (a + .05) / (b + .05) >= minimal ? h : '';
+}
+export const barisJudul = str => parseDaftar(str).join('|');
 
 const YA = /^(ya|y|yes|true|1)$/i;
 export const isYa = str => YA.test(String(str ?? '').trim());
 
-// "S: 48 x 68 | M: 50 x 70" (lebar x panjang, cm). Kosong = ukuran umum tanpa angka.
-export function parseKaos(str) {
-  const x = parseDaftar(str).flatMap(b => {
-    const m = b.match(/^([^:]+):\s*(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+(?:[.,]\d+)?)/i);
-    return m ? [{ u: m[1].trim(), d: `${m[2]}×${m[3]}` }] : [];
-  });
-  return x.length ? x : ['S', 'M', 'L', 'XL', 'XXL'].map(u => ({ u, d: '' }));
-}
-
-// Usia dan kontak darurat diminta untuk 10K ke atas, kecuali kolom data_darurat diisi ya/tidak.
-export function perluDarurat(ev) {
-  const v = String(ev.data_darurat ?? '').trim();
-  return v ? isYa(v) : kmOf(ev.jarak) >= 10;
-}
-
-// Kode singkat supaya admin mudah mencocokkan chat WhatsApp dengan rekap. Tanpa 0/O, 1/I/L.
+// Kode singkat supaya admin mudah mencocokkan chat WhatsApp dengan tab Peserta. Tanpa 0/O, 1/I/L.
 const HURUF = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export function kodeDaftar() {
   const a = new Uint8Array(5);
@@ -211,8 +96,6 @@ export const linkDaftar = ev => {
   const u = String(ev.link_daftar ?? '').trim();
   return /^https:\/\/[^\s"'<>]+$/i.test(u) ? u : '';
 };
-
-export const rekapUrl = str => (/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.exec(String(str ?? '').trim()) || [''])[0];
 
 // "11,3rb: pengikut Instagram | 52: Sabtu setahun"
 export const parseAngka = str => parseDaftar(str).flatMap(b => {

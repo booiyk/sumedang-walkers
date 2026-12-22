@@ -28,9 +28,9 @@ function fitLine(line, width, ratio) {
 export function fitAll(root = document) {
   $$('[data-fit]', root).forEach(el => {
     if (el.dataset.lines) {
-      el.setAttribute('aria-label', el.dataset.lines.replace('|', ' '));
+      el.setAttribute('aria-label', el.dataset.lines.replaceAll('|', ' '));
       // data-wide: satu baris saja di layar lebar.
-      const lines = el.dataset.wide !== undefined && innerWidth >= 700 ? [el.dataset.lines.replace('|', ' ')] : el.dataset.lines.split('|');
+      const lines = el.dataset.wide !== undefined && innerWidth >= 700 ? [el.dataset.lines.replaceAll('|', ' ')] : el.dataset.lines.split('|');
       if (el.childElementCount !== lines.length) el.innerHTML = linesHtml(lines);
     }
     const width = el.clientWidth;

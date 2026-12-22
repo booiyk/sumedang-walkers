@@ -2,8 +2,8 @@
 // menampilkan nama dan tanggal acaranya. Jalankan: npm run halaman. Netlify menjalankannya sendiri tiap kali situs dipasang.
 import { readFileSync, writeFileSync, existsSync, unlinkSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { SITE_URL } from '../js/config.js';
-import { loadAll } from '../js/store.js';
+import { SITE_URL, SCRIPT_URL } from '../js/config.js';
+import { loadAll, ambilIsi, rapikan } from '../js/store.js';
 import { HALAMAN } from '../js/halaman.js';
 import { esc } from '../js/ui.js';
 import { acaraSabtu, driveImage, eventStatus, formatTanggalPanjang, parseJam } from '../js/data.js';
@@ -67,11 +67,18 @@ ${['', ...ids.map(i => `acara-${i}.html`)].map(f => `  <url><loc>${situs}/${f}</
 </urlset>
 `;
 
+export const isiSalinan = d => `// Dibuat oleh alat/halaman.mjs. Jangan diubah dengan tangan.
+// Salinan isi website saat dipasang, supaya halaman cepat tampil walaupun Google sedang lambat. Tanpa data peserta.
+export const SALINAN = ${JSON.stringify(d)};
+`;
+
 async function jalankan() {
   const akar = new URL('../', import.meta.url), di = f => fileURLToPath(new URL(f, akar));
   const situs = (SITE_URL || process.env.URL || '').replace(/\/+$/, '');
-  const { events, settings, source } = await loadAll();
-  if (source === 'gagal') { console.warn('Google Sheet tidak terbaca; halaman acara dibiarkan seperti semula.'); return; }
+  let mentah;
+  try { if (SCRIPT_URL) mentah = await ambilIsi(); } catch (e) { console.warn(`Spreadsheet tidak terbaca (${e.message}); halaman acara dibiarkan seperti semula.`); return; }
+  const { events, settings, source } = mentah ? { ...rapikan(mentah), source: 'sheet' } : await loadAll();
+  if (mentah) writeFileSync(di('js/salinan.js'), isiSalinan(mentah));
   const pola = readFileSync(di('acara.html'), 'utf8'), contoh = ev => source === 'contoh' && (ev.contoh || ev.id === 'jalan-sabtu');
   const daftar = [...events.filter(e => idAman(e.id) && e.id !== 'jalan-sabtu'), acaraSabtu(settings)];
   for (const id of HALAMAN) if (!daftar.some(e => e.id === id) && idAman(id) && existsSync(di(`acara-${id}.html`))) unlinkSync(di(`acara-${id}.html`));

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Sumedang Walkers — Berjalan. Berdampak.</title>
-  <meta name="claude:search" content="Website komunitas jalan kaki Sumedang Walkers: halaman gelap beraksen oranye dengan judul besar, animasi gulir, daftar acara jalan, jadwal jalan Sabtu pagi, galeri dokumentasi, dan form daftar acara via WhatsApp. Mirip situs tur lari malam.">
+  <meta name="claude:search" content="Website komunitas jalan kaki Sumedang Walkers: halaman gelap beraksen oranye dengan judul besar, animasi gulir, daftar acara jalan, jadwal jalan Sabtu pagi, galeri dokumentasi, dan form pendaftaran acara. Mirip situs tur lari malam.">
   <meta name="description" content="Komunitas jalan kaki Sumedang. Jalan bareng setiap Sabtu pagi, ikut acara jalan besar, dan gabung komunitas.">
   <meta name="theme-color" content="#0b0b0c">
   <meta property="og:title" content="Sumedang Walkers — Berjalan. Berdampak.">
@@ -18,6 +18,7 @@
   <link rel="modulepreload" href="js/fallback.js">
   <link rel="modulepreload" href="js/data.js">
   <link rel="modulepreload" href="js/store.js">
+  <link rel="modulepreload" href="js/salinan.js">
   <link rel="modulepreload" href="js/ui.js">
   <link rel="modulepreload" href="js/fit.js">
   <link rel="modulepreload" href="js/halaman.js">
@@ -28,6 +29,8 @@
     document.documentElement.className = 'js'; document.documentElement.dataset.page = 'home';
     // Datang dari halaman lain di situs ini: mulai dari layar oranye, bukan loader.
     try { if (sessionStorage.getItem('wipe')) document.documentElement.classList.add('from-wipe'); } catch {}
+    // Warna pilihan admin dari kunjungan sebelumnya.
+    try { const w = JSON.parse(localStorage.getItem('sw-warna') || '{}'); for (const k in w) document.documentElement.style.setProperty(k, w[k]); } catch {}
     // Kalau script gagal dimuat, tampilkan isi seadanya; jangan terjebak di layar pembuka.
     window.swGagal = function () { if (!window.swJalan) document.documentElement.className = 'tanpa-js'; };
     setTimeout(window.swGagal, 15000);
@@ -85,14 +88,14 @@
       <div class="hero__shade" aria-hidden="true"></div>
       <h1 class="display hero__title" id="hero-title" data-fit=".235">Sumedang Walkers</h1>
       <div class="hero__bottom">
-        <p>Every Saturday morning.<br>Never stop!</p>
+        <p data-teks="teks_pembuka">Every Saturday morning.<br>Never stop!</p>
         <span class="season"></span>
       </div>
     </section>
 
     <section class="statement field">
       <div class="trail" data-trail="1"></div>
-      <h2 class="display" data-fit=".2" data-lines="Berjalan.|Berdampak.">Berjalan. Berdampak.</h2>
+      <h2 class="display" data-fit=".2" data-judul="judul_tentang" data-lines="Berjalan.|Berdampak.">Berjalan. Berdampak.</h2>
       <p class="fill" id="tentang">Komunitas jalan kaki dari Sumedang. Kami jalan bareng setiap Sabtu pagi, dan sesekali membuat acara jalan yang lebih besar untuk semua orang.</p>
       <ul class="angka" id="angka"></ul>
       <div class="pengurus" id="pengurus" hidden></div>
@@ -106,26 +109,26 @@
     </div></div></div>
 
     <section class="events" id="acara">
-      <h2 class="lead">Acara berikutnya</h2>
+      <h2 class="lead" data-teks="judul_acara">Acara berikutnya</h2>
       <ul class="stack" id="event-stack"><li class="empty-note">Jadwal acara terbaru ada di <a href="https://www.instagram.com/sumedang_walkers">Instagram kami</a>.</li></ul>
       <div class="peek" id="peek" aria-hidden="true"><img alt=""></div>
     </section>
 
     <section class="gallery" id="dokumentasi">
       <div class="gallery__head">
-        <h2 class="lead">Dokumentasi</h2>
+        <h2 class="lead" data-teks="judul_dokumentasi">Dokumentasi</h2>
         <span class="gallery__count"><b id="g-now">1</b> dari <span id="g-all">1</span></span>
       </div>
       <div class="strip" id="gallery-grid" tabindex="0" aria-label="Foto dokumentasi, geser ke samping"></div>
     </section>
 
     <section class="tj" id="tanya-jawab">
-      <h2 class="display" data-fit=".2" data-wide data-lines="Baru|ikutan?">Baru ikutan?</h2>
+      <h2 class="display" data-fit=".2" data-wide data-judul="judul_tanya" data-lines="Baru|ikutan?">Baru ikutan?</h2>
       <div class="tj__isi" id="tj"></div>
     </section>
 
     <section class="sabtu" id="rutin">
-      <h2 class="display" data-fit=".25" data-wide data-lines="Setiap|Sabtu">Setiap Sabtu</h2>
+      <h2 class="display" data-fit=".25" data-wide data-judul="judul_sabtu" data-lines="Setiap|Sabtu">Setiap Sabtu</h2>
       <p class="sabtu__libur" id="sabtu-libur" hidden></p>
       <div class="count" id="count" role="timer" aria-label="Hitung mundur ke jalan Sabtu berikutnya">
         <div><b class="display" data-c="d">0</b><span>hari</span></div>
@@ -133,7 +136,7 @@
         <div><b class="display" data-c="m">00</b><span>menit</span></div>
         <div><b class="display" data-c="s">00</b><span>detik</span></div>
       </div>
-      <p class="sabtu__info"><strong><span id="sabtu-jam">06.00</span> WIB, <span id="sabtu-titik">Alun-alun Sumedang</span>.</strong> Gratis dan terbuka untuk semua. Datang saja, kenalan, lalu jalan bareng.</p>
+      <p class="sabtu__info"><strong><span id="sabtu-jam">06.00</span> WIB, <span id="sabtu-titik">Alun-alun Sumedang</span>.</strong> <span data-teks="teks_sabtu">Gratis dan terbuka untuk semua. Datang saja, kenalan, lalu jalan bareng.</span></p>
       <ul class="fakta" id="sabtu-fakta"></ul>
       <div class="btn-row">
         <a class="pill pill--ink" data-link="grup" href="https://www.instagram.com/sumedang_walkers" target="_blank" rel="noopener">Ikut Sabtu ini</a>
@@ -143,14 +146,14 @@
 
     <section class="join field" id="gabung">
       <div class="trail" data-trail="2"></div>
-      <h2 class="display" data-fit=".28" data-wide data-lines="Never|stop.">Never stop.</h2>
-      <p>Kamu sudah jalan <b data-steps>0</b> langkah di halaman ini. Lanjutkan di jalan sungguhan bareng kami.</p>
+      <h2 class="display" data-fit=".28" data-wide data-judul="judul_gabung" data-lines="Never|stop.">Never stop.</h2>
+      <p data-teks="teks_gabung">Kamu sudah jalan <b data-steps>0</b> langkah di halaman ini. Lanjutkan di jalan sungguhan bareng kami.</p>
       <div class="btn-row">
         <a class="pill pill--ink" data-link="grup" href="https://www.instagram.com/sumedang_walkers" target="_blank" rel="noopener">Gabung grup WhatsApp</a>
         <a class="pill pill--line" data-link="ig" href="https://www.instagram.com/sumedang_walkers" target="_blank" rel="noopener">Ikuti Instagram</a>
       </div>
       <footer class="footer">
-        <span>Stride for health, walk for fun.</span>
+        <span data-teks="teks_kaki">Stride for health, walk for fun.</span>
         <span class="season"></span>
       </footer>
     </section>

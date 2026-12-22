@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#0b0b0c">
   <meta property="og:title" content="Jalan Panjang with Eiger, 2 Januari 2027">
   <meta property="og:description" content="Menyiasati elevasi &amp; polusi. 26K, Eiger Store Sumedang Kota, Rp50.000">
-  <meta property="og:image" content="assets/acara/jalan-panjang-eiger-poster.jpg">
+  <meta property="og:image" content="assets/img/og.jpg">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/archivo-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
@@ -16,17 +16,23 @@
   <link rel="modulepreload" href="js/fallback.js">
   <link rel="modulepreload" href="js/data.js">
   <link rel="modulepreload" href="js/store.js">
+  <link rel="modulepreload" href="js/salinan.js">
   <link rel="modulepreload" href="js/ui.js">
   <link rel="modulepreload" href="js/fit.js">
   <link rel="modulepreload" href="js/halaman.js">
   <link rel="modulepreload" href="js/anim.js">
   <link rel="modulepreload" href="js/event.js">
+  <link rel="modulepreload" href="js/form.js">
+  <link rel="modulepreload" href="js/formulir.js">
+  <link rel="modulepreload" href="js/kirim.js">
   <link rel="modulepreload" href="js/peta.js">
   <link rel="modulepreload" href="js/rute.js">
   <script>
     document.documentElement.className = 'js'; document.documentElement.dataset.page = 'event';
     // Datang dari halaman lain di situs ini: mulai dari layar oranye, bukan loader.
     try { if (sessionStorage.getItem('wipe')) document.documentElement.classList.add('from-wipe'); } catch {}
+    // Warna pilihan admin dari kunjungan sebelumnya.
+    try { const w = JSON.parse(localStorage.getItem('sw-warna') || '{}'); for (const k in w) document.documentElement.style.setProperty(k, w[k]); } catch {}
     // Kalau script gagal dimuat, tampilkan isi seadanya; jangan terjebak di layar pembuka.
     window.swGagal = function () { if (!window.swJalan) document.documentElement.className = 'tanpa-js'; };
     setTimeout(window.swGagal, 15000);

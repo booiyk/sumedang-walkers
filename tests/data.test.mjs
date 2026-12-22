@@ -1,31 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  parseCSV, rowsToObjects, parseSettings, parseDate, formatDateID, eventStatus, upcomingEvents, driveImage, normalizePhone, validateRegistration, buildWaLink, splitLines, nextSaturday, seasonYear, parseKoordinat, lokasiAcara, parseDaftar, parseSusunan, estimasi, hariLagi, formatTanggalPanjang, calendarUrl, buildAskLink,
+  parseDate, formatDateID, eventStatus, upcomingEvents, driveImage, normalizePhone, splitLines, nextSaturday, seasonYear, parseKoordinat, lokasiAcara, parseDaftar, parseSusunan, estimasi, hariLagi, formatTanggalPanjang, calendarUrl, buildAskLink,
 } from '../js/data.js';
-
-test('parseCSV handles quotes, commas and newlines in cells', () => {
-  const csv = 'a,b,c\n"x, y","he said ""hi""","line1\nline2"\n1,2,3\n';
-  assert.deepEqual(parseCSV(csv), [
-    ['a', 'b', 'c'],
-    ['x, y', 'he said "hi"', 'line1\nline2'],
-    ['1', '2', '3'],
-  ]);
-});
-
-test('parseCSV handles CRLF and skips fully empty rows', () => {
-  assert.deepEqual(parseCSV('a,b\r\n1,2\r\n,\r\n'), [['a', 'b'], ['1', '2']]);
-});
-
-test('rowsToObjects lowercases/trims headers and values', () => {
-  const objs = rowsToObjects([[' Nama ', 'Jarak'], [' Night Walk ', '5K']]);
-  assert.deepEqual(objs, [{ nama: 'Night Walk', jarak: '5K' }]);
-});
-
-test('parseSettings builds key/value map', () => {
-  const s = parseSettings([{ kunci: 'wa_admin_utama', nilai: '0812' }, { kunci: '', nilai: 'x' }]);
-  assert.deepEqual(s, { wa_admin_utama: '0812' });
-});
 
 test('parseDate accepts ISO and Indonesian D/M/Y', () => {
   assert.equal(parseDate('2027-08-21'), '2027-08-21');
@@ -82,27 +59,6 @@ test('normalizePhone', () => {
   assert.equal(normalizePhone('0812abc'), null);
   assert.equal(normalizePhone('08123'), null);
   assert.equal(normalizePhone(''), null);
-});
-
-test('validateRegistration', () => {
-  const ok = { nama: 'Rina', wa: '081234567890', gender: 'Perempuan', kaos: '' };
-  assert.deepEqual(validateRegistration(ok, { adaKaos: false }), {});
-  const errs = validateRegistration({ nama: ' ', wa: '123', gender: '', kaos: '' }, { adaKaos: true });
-  assert.deepEqual(Object.keys(errs).sort(), ['gender', 'kaos', 'nama', 'wa']);
-});
-
-test('buildWaLink encodes a readable message to normalized admin', () => {
-  const ev = { nama: 'Night Walk Fest', tanggal: '2027-08-21' };
-  const url = buildWaLink('0812-1111-2222', ev, {
-    nama: 'Rina', wa: '0813 3333 4444', gender: 'Perempuan', kaos: 'M', catatan: '',
-  });
-  assert.ok(url.startsWith('https://wa.me/6281211112222?text='));
-  const text = decodeURIComponent(url.split('text=')[1]);
-  assert.match(text, /Acara: Night Walk Fest \(21 AGU 2027\)/);
-  assert.match(text, /Nama: Rina/);
-  assert.match(text, /No WA: 6281333334444/);
-  assert.match(text, /Ukuran kaos: M/);
-  assert.doesNotMatch(text, /Catatan/);
 });
 
 test('splitLines membagi nama jadi baris seimbang', () => {

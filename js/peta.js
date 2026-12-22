@@ -170,7 +170,7 @@ export async function buatPeta(el, { lokasi, titik = [], tenang }) {
       const cs = Array.from({ length: Math.ceil(l / 14) + 1 }, (_, i) => [x + kiri * i * 14, y, 10]);
       if (!kosong(cs)) return;
       isi.push(...cs);
-      g.fillStyle = '#fe4119'; g.beginPath(); g.arc(x, y, 3.5, 0, 7); g.fill();
+      g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--orange').trim(); g.beginPath(); g.arc(x, y, 3.5, 0, 7); g.fill();
       teks(nama, kiri > 0 ? x + 9 : x - 9 - l, y, '#f4f1ec');
     });
     // Nama jalan mengikuti arah jalannya, di potongan lurus yang paling dekat ke tengah

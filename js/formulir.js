@@ -1,0 +1,69 @@
+// Formulir pendaftaran yang disusun admin di tab Formulir. Logika murni, tanpa DOM.
+// Aturannya diperiksa lagi oleh spreadsheet/Kode.gs; kalau mengubah jenis pertanyaan, ubah keduanya.
+import { parseDaftar, normalizePhone, formatRupiah } from './data.js';
+
+const JENIS = [
+  [/^nama/, 'nama'], [/whatsapp/, 'wa'], [/telepon/, 'telp'], [/panjang/, 'paragraf'], [/^angka/, 'angka'], [/^email/, 'email'], [/^tanggal/, 'tanggal'],
+  [/^centang/, 'centang'], [/turun/, 'daftar'], [/^pilihan/, 'pilihan'], [/^pesanan/, 'pesanan'], [/^unggah/, 'berkas'], [/^penjelasan/, 'penjelasan'], [/^pembayaran/, 'pembayaran'],
+];
+const BERPILIHAN = ['centang', 'daftar', 'pilihan', 'pesanan'];
+const TANPA_ISIAN = ['penjelasan', 'pembayaran'];
+const kecil = s => String(s ?? '').trim().toLowerCase();
+const angka = s => Number(String(s ?? '').replace(/\D/g, ''));
+
+export const adaIsian = q => !TANPA_ISIAN.includes(q.jenis);
+
+// Baris milik acara itu, sesuai urutannya di Sheet. Kalau tidak ada, dipakai baris yang kolom acaranya kosong.
+export function bacaFormulir(rows, id) {
+  const isi = (rows || []).filter(r => String(r.pertanyaan ?? '').trim());
+  const sendiri = isi.filter(r => kecil(r.acara) === kecil(id));
+  const pernah = {};
+  return (sendiri.length ? sendiri : isi.filter(r => !kecil(r.acara))).map((r, i) => {
+    const judul = r.pertanyaan.trim(), n = pernah[judul] = (pernah[judul] || 0) + 1;
+    const pilihan = parseDaftar(r.pilihan);
+    let jenis = JENIS.find(([p]) => p.test(kecil(r.jenis)))?.[1] || 'teks';
+    if (BERPILIHAN.includes(jenis) && !pilihan.length) jenis = 'teks';
+    return { id: `q${i}`, judul: n > 1 ? `${judul} (${n})` : judul, jenis, wajib: /^(ya|y|wajib)$/.test(kecil(r.wajib)), pilihan, harga: angka(r.harga), bantuan: String(r.keterangan ?? '').trim(), foto: String(r.foto ?? '').trim() };
+  });
+}
+
+export const rincian = pesanan => (pesanan || []).map(([p, n]) => `${p} ×${n}`).join(', ');
+
+export function hitungTotal(biaya, soal, data) {
+  const n = angka(biaya) + soal.filter(q => q.jenis === 'pesanan').reduce((a, q) => a + q.harga * (data[q.id] || []).reduce((b, [, k]) => b + k, 0), 0);
+  return n ? formatRupiah(n) : '';
+}
+
+export function cekBerkas(file) {
+  const foto = /^image\/(jpeg|png|webp|heic|heif)$/.test(file.type);
+  if (!foto && file.type !== 'application/pdf') return 'Pakai foto atau PDF.';
+  return !foto && file.size > 5e6 ? 'PDF paling besar 5 MB.' : '';
+}
+
+const kosong = v => (Array.isArray(v) ? !v.length : typeof v === 'string' ? !v.trim() : !v);
+
+export function periksaJawaban(soal, data) {
+  const e = {}, peserta = soal.find(q => q.jenis === 'wa');
+  for (const q of soal.filter(adaIsian)) {
+    const v = data[q.id];
+    if (kosong(v)) {
+      if (q.wajib) e[q.id] = { berkas: 'Unggah berkasnya dulu.', centang: 'Centang dulu.', pilihan: 'Pilih salah satu.', daftar: 'Pilih salah satu.', pesanan: 'Pilih paling sedikit satu.' }[q.jenis] || 'Wajib diisi.';
+    } else if (q.jenis === 'wa' || q.jenis === 'telp') {
+      if (!normalizePhone(v)) e[q.id] = 'Nomornya belum benar (contoh: 0812 3456 7890).';
+      else if (q !== peserta && peserta && normalizePhone(v) === normalizePhone(data[peserta.id])) e[q.id] = 'Pakai nomor yang berbeda dari nomormu.';
+    } else if (q.jenis === 'angka') { if (!/^\d{1,9}$/.test(v.trim())) e[q.id] = 'Isi dengan angka saja.'; }
+    else if (q.jenis === 'email') { if (!/^\S+@\S+\.\S+$/.test(v.trim())) e[q.id] = 'Alamat emailnya belum benar.'; }
+    else if (q.jenis === 'berkas') { const s = cekBerkas(v); if (s) e[q.id] = s; }
+  }
+  return e;
+}
+
+// Yang dikirim ke Spreadsheet: [judul, jawaban]. Berkas dikirim terpisah.
+export const susunJawaban = (soal, data) => soal.filter(q => adaIsian(q) && q.jenis !== 'berkas' && !kosong(data[q.id]))
+  .map(q => [q.judul, q.jenis === 'wa' || q.jenis === 'telp' ? normalizePhone(data[q.id]) : typeof data[q.id] === 'string' ? data[q.id].trim() : data[q.id]]);
+
+// Untuk pesan WhatsApp ke admin.
+export const barisJawaban = (soal, data) => susunJawaban(soal, data).map(([j, v]) => {
+  const q = soal.find(x => x.judul === j), t = q.jenis === 'pesanan' ? rincian(v) : [].concat(v).join(', ');
+  return `${j}${/[?:]$/.test(j) ? '' : ':'} ${t}`;
+});

@@ -1,7 +1,7 @@
 import { loadAll, alamatSkrip } from './store.js';
 import { SCRIPT_URL } from './config.js';
 import {
-  driveImage, eventStatus, parseDate, formatDateID, todayJakarta, splitLines, formatRupiah,
+  driveImage, fotoAcara, eventStatus, parseDate, formatDateID, todayJakarta, jamJakarta, splitLines, formatRupiah,
   lokasiAcara, parseDaftar, parseSusunan, estimasi, hariLagi, formatTanggalPanjang, calendarUrl, buildAskLink,
   isYa, jumlahKolom, namaBarang, linkDaftar, normalizePhone, acaraSabtu,
 } from './data.js';
@@ -9,7 +9,7 @@ import { bacaFormulir } from './formulir.js';
 import { formHtml, setupForm, cekHtml, setupCek } from './form.js';
 import { TEMPAT, adaPeta, petaHtml, buatPeta } from './peta.js';
 import { parseTitik, petunjukRute } from './rute.js';
-import { $, $$, esc, safeUrl, renderMenu, setupMenu, setupSteps, fetchTemperature, buangKalauRusak, eventHref, terapkanTampilan } from './ui.js';
+import { $, $$, esc, safeUrl, renderMenu, setupMenu, setupSteps, fetchTemperature, buangKalauRusak, eventHref, terapkanTampilan, tanyaHtml, setupTanya } from './ui.js';
 import { setupFit, linesHtml, maxChars } from './fit.js';
 
 const STATUS_TEXT = { BUKA: 'Pendaftaran dibuka', PENUH: 'Kuota penuh', SELESAI: 'Acara selesai', TUTUP: 'Pendaftaran ditutup', DITUTUP: 'Pendaftaran ditutup', RUTIN: 'Gratis, tanpa daftar' };
@@ -33,8 +33,8 @@ function gagalMuat(ig) {
   </section>`;
 }
 
-function render(ev, settings, source, formulir) {
-  const st = eventStatus(ev, todayJakarta());
+function render(ev, settings, source, formulir, tj) {
+  const st = eventStatus(ev, todayJakarta(), jamJakarta());
   const rutin = st === 'RUTIN';
   const soal = bacaFormulir(formulir, ev.id);
   const admin = normalizePhone(ev.wa_admin || settings.wa_admin_utama);
@@ -45,7 +45,7 @@ function render(ev, settings, source, formulir) {
   const denganCek = !rutin && st !== 'SELESAI' && !linkDaftar(ev) && soal.some(q => q.jenis !== 'penjelasan') && (tujuan || source === 'contoh');
   const poster = safeUrl(driveImage(ev.poster, 1600));
   const ig = safeUrl(settings.link_instagram);
-  const foto = safeUrl(driveImage(ev.foto, 1800));
+  const foto = safeUrl(fotoAcara(ev, innerWidth < 700));
   const posisi = { kiri: '28%', kanan: '72%' }[String(ev.posisi_foto || '').trim().toLowerCase()]; // bagian foto yang tetap terlihat di layar HP
   const maps = safeUrl(ev.link_maps) ||
     (ev.titik_kumpul ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.titik_kumpul + ', Sumedang')}` : '');
@@ -103,7 +103,7 @@ function render(ev, settings, source, formulir) {
     <section class="ev-head">
       <h1 class="display" aria-label="${esc(ev.nama)}" data-fit="${innerWidth < 700 ? '.2' : '.12'}">${linesHtml(splitLines(ev.nama, maxChars()))}</h1>
     </section>
-    ${foto ? `<figure class="ev-photo bw"><div class="ev-zoom"><img src="${esc(foto)}" alt="${esc(ev.nama)}"${posisi ? ` style="object-position: ${posisi} 50%"` : ''}></div></figure>` : ''}
+    ${foto ? `<figure class="ev-photo bw"><div class="ev-zoom"><img src="${esc(foto)}" alt="${esc(ev.nama)}" fetchpriority="high"${posisi ? ` style="object-position: ${posisi} 50%"` : ''}></div></figure>` : ''}
     <div class="display ev-date" data-fit="${innerWidth < 700 ? '.17' : '.1'}">${linesHtml([rutin ? 'Setiap Sabtu' : formatDateID(ev.tanggal)])}</div>
     <p class="ev-status" data-s="${st}">${bisaDaftar && !tujuan ? 'Pendaftaran belum aktif' : STATUS_TEXT[st]}<span>${sisaTeks}</span></p>
     <section class="ev-copy">
@@ -132,6 +132,7 @@ function render(ev, settings, source, formulir) {
     ${catatan.length || tanya || ig ? `<section class="tanya">${catatan.map(c => `<p>${esc(c)}</p>`).join('')}
       ${tanya || ig ? `<div class="tanya__baris"><strong>Ada yang ingin ditanyakan?</strong><a class="pill" href="${esc(tanya || ig)}" target="_blank" rel="noopener">${tanya ? 'Tanya admin' : 'Tanya di Instagram'}</a></div>` : ''}</section>` : ''}
     </div>
+    ${tj.length ? `<section class="tj tj--acara"><h2 class="lead">Sering ditanya</h2><div class="tj__isi" id="tj">${tanyaHtml(tj)}</div></section>` : ''}
     <section class="reg field" id="daftar">
       <h2 class="display" data-fit="${innerWidth < 700 ? '.28' : '.14'}">${linesHtml([st === 'BUKA' || rutin ? settings.judul_daftar || 'Ikut jalan' : STATUS_TEXT[st]])}</h2>
       ${form}
@@ -155,6 +156,7 @@ function render(ev, settings, source, formulir) {
 
   if (bisaDaftar) setupForm(ev, soal, { tujuan, admin });
   if (denganCek) setupCek(ev, { tujuan });
+  if (tj.length) setupTanya($('#tj'));
   setupBagikan(ev);
   setupPoster();
   return berpeta ? { lokasi, titik } : null;
@@ -164,9 +166,11 @@ function render(ev, settings, source, formulir) {
 // supaya tidak menutupi isian atau tombol kirim (juga saat gerak dikurangi).
 function setupBilah(tenang) {
   const bar = $('#infobar');
-  let daftar = false, siap = false;
-  const atur = () => { const pergi = daftar || !siap; bar.classList.toggle('pergi', pergi); bar.inert = pergi; };
+  let daftar = false, siap = false, tanggal = false;
+  const atur = () => { const pergi = daftar || !siap || tanggal; bar.classList.toggle('pergi', pergi); bar.inert = pergi; };
   new IntersectionObserver(([e]) => { daftar = e.isIntersecting || e.boundingClientRect.top < 0; atur(); }, { rootMargin: '0px 0px -110px 0px' }).observe($('#daftar'));
+  // Layar pendek (HP miring): tunggu sampai tanggal acaranya terlewati, supaya tidak tertutup bilah.
+  new IntersectionObserver(([e]) => { tanggal = innerHeight < 500 && e.boundingClientRect.bottom > 0; atur(); }, { threshold: [0, 1] }).observe($('.ev-date'));
   setTimeout(() => { siap = true; atur(); }, tenang ? 0 : 900);
 }
 
@@ -230,7 +234,7 @@ async function main() {
   const ev = data.events.find(e => e.id === id) || (id === 'jalan-sabtu' ? acaraSabtu(data.settings) : null);
   document.documentElement.classList.add('terisi');
   if (!ev) { if (data.source === 'gagal') gagalMuat(safeUrl(data.settings.link_instagram)); else notFound(); await setupFit(); setupSteps(); anim.openCurtain(); return; }
-  const peta = render(ev, data.settings, data.source, data.formulir);
+  const peta = render(ev, data.settings, data.source, data.formulir, data.tanya.filter(x => x.acara === ev.id));
   renderMenu(data.events, data.settings); // isi ulang link grup di bagian baru
   const place = () => $('#event-root').style.setProperty('--dh', $('.ev-date').offsetHeight + 'px');
   await setupFit(() => requestAnimationFrame(place));

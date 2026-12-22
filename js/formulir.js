@@ -46,6 +46,12 @@ export function isiSisa(lebar) {
   return hasil;
 }
 
+// Nomor rekening atau dompet digital di langkah pembayaran, untuk tombol Salin. Nominal rupiah dan tanggal bukan nomor.
+export function nomorSalin(teks) {
+  const m = String(teks ?? '').match(/(?<![\d.,/]|rp\s?)\d(?:[ -]?\d){7,}(?![\d.,]*\d|\/)/i);
+  return m ? m[0].replace(/\D/g, '') : '';
+}
+
 export const rincian = pesanan => (pesanan || []).map(([p, n]) => `${p} ×${n}`).join(', ');
 
 export function hitungTotal(biaya, soal, data) {

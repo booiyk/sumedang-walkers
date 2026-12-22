@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bacaFormulir, periksaJawaban, hitungTotal, susunJawaban, rincian, cekBerkas, bagiLangkah, isiSisa } from '../js/formulir.js';
+import { bacaFormulir, periksaJawaban, hitungTotal, susunJawaban, rincian, cekBerkas, bagiLangkah, isiSisa, nomorSalin } from '../js/formulir.js';
 import { fallbackEvents, fallbackFormulir } from '../js/fallback.js';
 
 const baris = [
@@ -99,4 +99,10 @@ test('formulir Eiger: tiga langkah', () => {
 test('isiSisa: isian yang sendirian di barisnya dilebarkan', () => {
   assert.deepEqual(isiSisa([false, false, false, true, false]), [false, false, true, true, true]);
   assert.deepEqual(isiSisa([false, false]), [false, false]);
+});
+
+test('nomorSalin: menemukan nomor rekening, bukan nominal atau angka pendek', () => {
+  assert.equal(nomorSalin('Transfer ke BJB 0101234567890 a/n Panitia'), '0101234567890');
+  assert.equal(nomorSalin('BCA 123 456-7890 (Rina)'), '1234567890');
+  for (const x of ['Unggah bukti sebelum jam 12', 'Transfer Rp1.250.000.000 ya', 'Batas 28/12/2026', '']) assert.equal(nomorSalin(x), '');
 });

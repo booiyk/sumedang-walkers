@@ -124,12 +124,21 @@ export const fallbackGallery = ['sahabat', 'gang', 'pendaki', 'rangkul', 'bertig
 }));
 
 export const fallbackTanya = [
-  { t: 'Boleh datang sendirian?', j: 'Boleh. Sapa saja siapa pun di titik kumpul, nanti jalannya bareng.' },
-  { t: 'Harus daftar dulu?', j: 'Untuk jalan Sabtu tidak perlu, langsung datang. Pendaftaran hanya untuk acara besar, lewat halaman acaranya.' },
-  { t: 'Boleh bawa anak?', j: 'Boleh, asal didampingi orang tua dan jaraknya disesuaikan dengan kemampuan anak.' },
-  { t: 'Kalau jalanku pelan?', j: 'Tidak apa-apa, ini bukan lomba. Jalan sesuai kemampuanmu.' },
-  { t: 'Kalau hujan bagaimana?', j: 'Kabar jadi atau tidaknya diumumkan di grup WhatsApp sebelum berangkat.' },
-  { t: 'Perlu bawa apa?', j: 'Sepatu yang nyaman dan botol minum sendiri sudah cukup.' },
+  { pertanyaan: 'Boleh datang sendirian?', jawaban: 'Boleh. Sapa saja siapa pun di titik kumpul, nanti jalannya bareng.' },
+  { pertanyaan: 'Harus daftar dulu?', jawaban: 'Untuk jalan Sabtu tidak perlu, langsung datang. Pendaftaran hanya untuk acara besar, lewat halaman acaranya.' },
+  { pertanyaan: 'Boleh bawa anak?', jawaban: 'Boleh, asal didampingi orang tua dan jaraknya disesuaikan dengan kemampuan anak.' },
+  { pertanyaan: 'Kalau jalanku pelan?', jawaban: 'Tidak apa-apa, ini bukan lomba. Jalan sesuai kemampuanmu.' },
+  { pertanyaan: 'Kalau hujan bagaimana?', jawaban: 'Kabar jadi atau tidaknya diumumkan di grup WhatsApp sebelum berangkat.' },
+  { pertanyaan: 'Perlu bawa apa?', jawaban: 'Sepatu yang nyaman dan botol minum sendiri sudah cukup.' },
+  // Khusus Jalan Panjang, tampil di halaman acaranya. Yang jawabannya kosong menunggu panitia dan tidak tampil.
+  { acara: EIGER, pertanyaan: 'Boleh pesan jersey lebih dari satu?', jawaban: 'Boleh. Isi jumlahnya untuk tiap ukuran di formulir. Totalnya terhitung otomatis.' },
+  { acara: EIGER, pertanyaan: 'Bisa mendaftarkan teman atau keluarga?', jawaban: 'Bisa, sampai 5 orang dengan satu nomor WhatsApp. Daftarkan satu per satu.' },
+  { acara: EIGER, pertanyaan: 'Bagaimana tahu pembayaranku sudah diterima?', jawaban: 'Simpan kode pendaftaranmu, lalu buka "Sudah daftar? Cek statusnya" di bawah formulir.' },
+  { acara: EIGER, pertanyaan: 'Kapan dan di mana mengambil BIB?', jawaban: '' },
+  { acara: EIGER, pertanyaan: 'Bagaimana pulang dari Jatinangor?', jawaban: '' },
+  { acara: EIGER, pertanyaan: 'Ada penitipan barang?', jawaban: '' },
+  { acara: EIGER, pertanyaan: 'Berapa ukuran jersey-nya?', jawaban: '' },
+  { acara: EIGER, pertanyaan: 'Kalau batal, uangnya kembali?', jawaban: '' },
 ];
 
 export const fallbackSettings = {

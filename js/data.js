@@ -26,12 +26,19 @@ export function todayJakarta(now = new Date()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(now);
 }
 
-export function eventStatus(ev, today) {
+// Jam sekarang di Sumedang, mis. "05:30".
+export function jamJakarta(now = new Date()) {
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
+}
+
+export function eventStatus(ev, today, jam = '') {
   const st = (ev.status || '').trim().toLowerCase();
   if (st === 'rutin') return 'RUTIN';
   if (st === 'tutup') return 'TUTUP';
   const d = parseDate(ev.tanggal);
   if (d && d < today) return 'SELESAI';
+  const mulai = parseJam(ev.jam);
+  if (d && d === today && jam && mulai && mulai <= jam) return 'DITUTUP'; // acaranya sudah mulai
   if (st === 'penuh') return 'PENUH';
   const tutup = parseDate(ev.tutup_daftar);
   if (tutup && tutup < today) return 'DITUTUP'; // acaranya masih tampil, pendaftarannya sudah tidak
@@ -60,6 +67,9 @@ export function driveImage(url, w = 1600) {
   const m = u.match(/\/d\/([\w-]+)/) || u.match(/[?&]id=([\w-]+)/);
   return m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w${w}` : u;
 }
+
+// Foto besar di halaman acara. alat/halaman.mjs memakai alamat yang sama supaya fotonya mulai diunduh lebih awal.
+export const fotoAcara = (ev, hp) => driveImage(ev.foto, hp ? 1200 : 1800);
 
 export function normalizePhone(str) {
   const raw = (str ?? '').trim();
@@ -114,7 +124,7 @@ export const parseAngka = str => parseDaftar(str).flatMap(b => {
   return m ? [{ n: m[1].trim(), t: m[2] }] : [];
 });
 
-export const parseTanya = rows => rows.filter(r => r.pertanyaan && r.jawaban).map(r => ({ t: r.pertanyaan, j: r.jawaban }));
+export const parseTanya = rows => rows.filter(r => r.pertanyaan && r.jawaban?.trim()).map(r => ({ t: r.pertanyaan, j: r.jawaban, acara: r.acara || '' }));
 
 // Bagi nama acara jadi beberapa baris yang panjangnya seimbang (untuk huruf selebar layar).
 export function splitLines(name, maxChars) {

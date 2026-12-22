@@ -1,7 +1,7 @@
 // Menggambar dan menjalankan formulir pendaftaran dari baris-baris tab Formulir.
 import { $, $$, esc, safeUrl } from './ui.js';
 import { driveImage, formatRupiah, formatTanggalPanjang, normalizePhone, buildWaLink, kodeDaftar } from './data.js';
-import { adaIsian, bagiLangkah, isiSisa, periksaJawaban, hitungTotal, susunJawaban, barisJawaban, cekBerkas } from './formulir.js';
+import { adaIsian, bagiLangkah, isiSisa, periksaJawaban, hitungTotal, susunJawaban, barisJawaban, cekBerkas, nomorSalin } from './formulir.js';
 import { siapkanBerkas, kirim } from './kirim.js';
 import { simpanDraf, ambilDraf, hapusDraf } from './draf.js';
 
@@ -18,8 +18,8 @@ function satuSoal(q, total) {
   const bantuan = q.bantuan ? `<small class="bantuan">${esc(q.bantuan)}</small>` : '';
   if (q.jenis === 'penjelasan' || q.jenis === 'pembayaran') {
     const bayar = q.jenis === 'pembayaran';
-    return `<div class="langkah lebar${bayar ? '' : ' pernyataan'}"><h3>${esc(q.judul)}${bayar ? ` <b id="total" aria-live="polite">${esc(total)}</b>` : ''}</h3>${q.bantuan ? `<p>${esc(q.bantuan)}</p>` : ''}${gambar}
-      ${q.pilihan.length ? `<ol>${q.pilihan.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}</div>`;
+    return `<div class="langkah lebar${bayar ? '' : ' pernyataan'}">${bayar ? '<div>' : ''}<h3>${esc(q.judul)}${bayar ? ` <b id="total" aria-live="polite">${esc(total)}</b>` : ''}</h3>${bayar ? '<button class="salin" type="button" data-salin="total">Salin total</button>' : ''}${q.bantuan ? `<p>${esc(q.bantuan)}</p>` : ''}${gambar}${bayar ? '</div>' : ''}
+      ${q.pilihan.length ? `<ol>${q.pilihan.map(x => { const n = bayar && nomorSalin(x); return `<li><span>${esc(x)}${n ? ` <button class="salin" type="button" data-salin="${n}">Salin nomor</button>` : ''}</span></li>`; }).join('')}</ol>` : ''}</div>`;
   }
   const bungkus = (isi, lebar) => `<div class="f${lebar ? ' lebar' : ''}" data-f="${q.id}">${isi}<div class="err" id="err-${q.id}"></div></div>`;
   const kelompok = (isi, kelas) => `<fieldset ${ket}><legend class="label">${esc(q.judul)}${q.harga ? ` <b>${formatRupiah(q.harga)}</b>` : ''}</legend>${bantuan}${gambar}<div class="${kelas}">${isi}</div></fieldset>`;
@@ -105,7 +105,9 @@ export function setupForm(ev, soal, { tujuan, admin }) {
   };
   const hitung = () => {
     jumlah.forEach(i => { i.previousElementSibling.disabled = !(i.value > 0); i.parentElement.classList.toggle('ada', i.value > 0); });
-    if (total) total.textContent = hitungTotal(ev.biaya, soal, baca()) || 'Gratis';
+    if (!total) return;
+    total.textContent = hitungTotal(ev.biaya, soal, baca()) || 'Gratis';
+    $('[data-salin=total]', form).hidden = !/\d/.test(total.textContent);
   };
   const tandai = (id, pesan = '') => {
     const f = $(`[data-f="${id}"]`, form);
@@ -165,18 +167,29 @@ export function setupForm(ev, soal, { tujuan, admin }) {
     }
     tampil(d.langkah || 0, false);
     kotak.hidden = false;
-    $('button', kotak).addEventListener('click', () => {
-      form.reset();
-      terakhir = kode = '';
-      hapusDraf(localStorage, ev.id);
-      $$('[data-berkas]', form).forEach(i => i.dispatchEvent(new Event('change')));
-      isian.forEach(q => tandai(q.id));
-      hitung();
-      tampil(0, false);
-      kotak.hidden = true;
-      $('input, textarea, select', form)?.focus();
-    });
+    $('button', kotak).addEventListener('click', () => { kosongkan(); $('input, textarea, select', form)?.focus(); });
   };
+  const kosongkan = () => {
+    form.reset();
+    terakhir = kode = '';
+    hapusDraf(localStorage, ev.id);
+    $$('[data-berkas]', form).forEach(i => i.dispatchEvent(new Event('change')));
+    isian.forEach(q => tandai(q.id));
+    hitung();
+    tampil(0, false);
+    $('#draf', form).hidden = true;
+  };
+
+  // Salin nomor rekening atau total tanpa titik dan Rp, supaya tinggal ditempel di aplikasi bank.
+  form.addEventListener('click', async e => {
+    const b = e.target.closest('[data-salin]');
+    if (!b) return;
+    const asli = (b.dataset.asli ??= b.textContent);
+    try { await navigator.clipboard.writeText(b.dataset.salin === 'total' ? total.textContent.replace(/\D/g, '') : b.dataset.salin); b.textContent = 'Tersalin'; }
+    catch { b.textContent = 'Tekan lama angkanya'; }
+    clearTimeout(b.jeda);
+    b.jeda = setTimeout(() => { b.textContent = asli; }, 2200);
+  });
 
   jumlah.forEach(i => i.addEventListener('change', () => { i.value = batasi(i); hitung(); simpan(); }));
   form.addEventListener('click', e => {
@@ -238,9 +251,23 @@ export function setupForm(ev, soal, { tujuan, admin }) {
       try { localStorage.setItem(kunciKode(ev), kode); } catch { /* penyimpanan diblokir */ }
       const cek = $('#cek-form');
       if (cek) cek.kode.value = kode;
-      $$(':scope > :not(#reg-notice)', form).forEach(x => { x.hidden = true; });
+      const tampak = $$(':scope > :not(#reg-notice)', form).filter(x => !x.hidden);
+      tampak.forEach(x => { x.hidden = true; });
       const wa = admin && buildWaLink(admin, ev, kode, barisJawaban(soal, data));
-      kabari(`<strong>Pendaftaranmu sudah diterima.</strong> Kode pendaftaranmu <b>${kode}</b>. Simpan kode ini untuk mengecek status pembayaranmu di bawah.${wa ? ` <a href="${esc(wa)}" target="_blank" rel="noopener">Kabari admin di WhatsApp</a>` : ''}`);
+      kabari(`<strong>Pendaftaranmu sudah diterima.</strong> Kode pendaftaranmu <b>${kode}</b>. Simpan kode ini untuk mengecek status pembayaranmu di bawah.${wa ? ` <a href="${esc(wa)}" target="_blank" rel="noopener">Kabari admin di WhatsApp</a>` : ''}<br><button class="pill pill--ink" type="button" id="orang-lain">Daftarkan orang lain</button>`);
+      // Sekeluarga biasanya memakai satu nomor: nomornya tetap terisi, sisanya kosong.
+      $('#orang-lain').addEventListener('click', () => {
+        const nomor = soal.find(q => q.jenis === 'wa');
+        kosongkan();
+        if (nomor) form.elements[nomor.id].value = data[nomor.id];
+        tampak.forEach(x => { x.hidden = false; });
+        notice.hidden = true;
+        tombol.disabled = false;
+        tombol.textContent = tulisan;
+        tampil(0);
+        $('input, textarea, select', form)?.focus({ preventScroll: true });
+        if (!anak.length) form.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      });
       notice.tabIndex = -1;
       notice.focus({ preventScroll: true });
     } catch (err) {

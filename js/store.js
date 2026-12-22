@@ -44,7 +44,7 @@ export async function ambilIsi(url = alamatSkrip(SCRIPT_URL)) {
 }
 
 async function load() {
-  if (!SCRIPT_URL) return { events: fallbackEvents, gallery: fallbackGallery, settings: { ...fallbackSettings }, tanya: fallbackTanya, formulir: fallbackFormulir, source: 'contoh' };
+  if (!SCRIPT_URL) return { events: fallbackEvents, gallery: fallbackGallery, settings: { ...fallbackSettings }, tanya: parseTanya(fallbackTanya), formulir: fallbackFormulir, source: 'contoh' };
   const lama = ambil() || (SALINAN && rapikan(SALINAN));
   const baru = ambilIsi().then(d => { const r = rapikan(d); simpan(r); return { ...r, source: 'sheet' }; });
   const cadangan = () => (lama ? { ...lama, source: 'simpanan' } : { events: [], gallery: [], settings: { ...DASAR }, tanya: [], formulir: [], source: 'gagal' });

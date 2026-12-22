@@ -46,7 +46,7 @@ test('acaraSabtu: halaman jalan Sabtu dari tab Pengaturan', () => {
 
 test('parseAngka dan parseTanya', () => {
   assert.deepEqual(parseAngka('11,3rb: pengikut Instagram | 52: Sabtu setahun | rusak'), [{ n: '11,3rb', t: 'pengikut Instagram' }, { n: '52', t: 'Sabtu setahun' }]);
-  assert.deepEqual(parseTanya([{ pertanyaan: 'A?', jawaban: 'B' }, { pertanyaan: '', jawaban: 'x' }, { nama: 'baris tab lain' }]), [{ t: 'A?', j: 'B' }]);
+  assert.deepEqual(parseTanya([{ pertanyaan: 'A?', jawaban: 'B' }, { pertanyaan: '', jawaban: 'x' }, { nama: 'baris tab lain' }]), [{ t: 'A?', j: 'B', acara: '' }]);
 });
 
 test('alamatSkrip hanya menerima alamat Google Apps Script', () => {

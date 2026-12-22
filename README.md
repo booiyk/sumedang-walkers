@@ -35,8 +35,8 @@ Website komunitas jalan kaki Sumedang Walkers: beranda beranimasi, halaman detai
 | `Acara` | Jadwal dan isi halaman tiap acara |
 | `Formulir` | Pertanyaan pendaftaran, satu baris per pertanyaan |
 | `Dokumentasi` | Foto galeri. Foto yang belum dibagikan ke umum di Drive tidak tampil |
-| `Tanya` | Tanya jawab. Isi di template masih draf |
-| `Peserta` | Terisi otomatis. Admin mengisi `status_bayar`, dan `hadir` di hari acara |
+| `Tanya` | Tanya jawab. Kolom `acara` kosong = tampil di beranda, diisi id acara = tampil di halaman acara itu. Yang belum dijawab tidak tampil |
+| `Peserta` | Terisi otomatis. Admin mengisi `status_bayar`, dan `hadir` di hari acara. Kolom `kabari` berisi link WhatsApp siap kirim begitu `status_bayar` menjadi Lunas atau Ditolak |
 | `Rekap` | Terisi otomatis: jumlah peserta, uang masuk, yang hadir, dan jersey per ukuran |
 
 Penjelasan tiap kolom dan jenis pertanyaan ada di tab **Petunjuk**. Perubahan tampil di website sekitar satu menit kemudian; menu **Website > Tampilkan perubahan sekarang** mempercepatnya.
@@ -55,7 +55,7 @@ Penjelasan tiap kolom dan jenis pertanyaan ada di tab **Petunjuk**. Perubahan ta
 ### 4. Batas waktu, kuota, status, rekap, dan pemberitahuan
 
 - **Kuota**: angka di kolom `kuota` membatasi pendaftaran. Begitu tercapai, website menampilkan "Kuota penuh". Ubah `status_bayar` menjadi `Ditolak` untuk mengosongkan tempatnya. Kolom `id_acara` di tab Peserta dipakai untuk menghitung, jadi jangan diubah.
-- **Batas waktu**: isi `tutup_daftar` di tab Acara. Hari itu masih bisa daftar, besoknya tertutup sendiri; acaranya tetap tampil.
+- **Batas waktu**: isi `tutup_daftar` di tab Acara. Hari itu masih bisa daftar, besoknya tertutup sendiri; acaranya tetap tampil. Kalau kosong, pendaftaran tertutup saat jam acaranya mulai.
 - **Status peserta**: di bawah formulir ada "Sudah daftar? Cek statusnya". Peserta mengisi kode dan nomor WhatsApp-nya, lalu melihat isi `status_bayar`.
 - **Rekap**: diperbarui setiap ada pendaftar dan setiap tab Peserta diubah. Bisa juga lewat menu Website > Perbarui rekap.
 - **Ketentuan**: isi kolom `ketentuan` di tab Acara. Kosong = tidak tampil.

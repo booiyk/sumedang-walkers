@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  parseDate, formatDateID, eventStatus, upcomingEvents, driveImage, normalizePhone, splitLines, nextSaturday, seasonYear, parseKoordinat, lokasiAcara, parseDaftar, parseSusunan, estimasi, hariLagi, formatTanggalPanjang, calendarUrl, buildAskLink, jumlahKolom, namaBarang, acaraUtama,
+  parseDate, formatDateID, eventStatus, upcomingEvents, driveImage, normalizePhone, splitLines, nextSaturday, seasonYear, parseKoordinat, lokasiAcara, parseDaftar, parseSusunan, estimasi, hariLagi, formatTanggalPanjang, calendarUrl, buildAskLink, jumlahKolom, namaBarang, acaraUtama, jamJakarta, parseTanya, fotoAcara,
 } from '../js/data.js';
 
 test('parseDate accepts ISO and Indonesian D/M/Y', () => {
@@ -179,4 +179,27 @@ test('acaraUtama: acara asli terdekat didahulukan dari contoh', () => {
   assert.equal(acaraUtama([a, b]), b);
   assert.equal(acaraUtama([a]), a);
   assert.equal(acaraUtama([]), undefined);
+});
+
+test('pendaftaran tertutup sendiri saat acaranya mulai', () => {
+  const e = { tanggal: '2027-01-02', jam: '05.30', status: 'Buka' };
+  assert.equal(eventStatus(e, '2027-01-02', '05:29'), 'BUKA');
+  assert.equal(eventStatus(e, '2027-01-02', '05:30'), 'DITUTUP');
+  assert.equal(eventStatus({ ...e, status: 'Penuh' }, '2027-01-02', '14:00'), 'DITUTUP');
+  assert.equal(eventStatus(e, '2027-01-01', '23:00'), 'BUKA');
+  assert.equal(eventStatus({ ...e, jam: '' }, '2027-01-02', '23:00'), 'BUKA', 'tanpa jam: terbuka sampai hari itu habis');
+  assert.equal(jamJakarta(new Date('2027-01-01T17:05:00Z')), '00:05');
+});
+
+test('tanya jawab: khusus acara terpisah dari beranda, yang belum dijawab tidak tampil', () => {
+  const semua = parseTanya([{ pertanyaan: 'A', jawaban: '1' }, { pertanyaan: 'B', jawaban: '2', acara: 'lari' }, { pertanyaan: 'C', jawaban: ' ', acara: 'lari' }, { pertanyaan: 'D', acara: 'lari' }]);
+  assert.deepEqual(semua, [{ t: 'A', j: '1', acara: '' }, { t: 'B', j: '2', acara: 'lari' }]);
+});
+
+test('fotoAcara: HP mengunduh foto Drive yang lebih kecil, foto lain apa adanya', () => {
+  const foto = 'https://drive.google.com/file/d/abc_DEF-123456789012345/view';
+  assert.match(fotoAcara({ foto }, true), /sz=w1200$/);
+  assert.match(fotoAcara({ foto }, false), /sz=w1800$/);
+  assert.equal(fotoAcara({ foto: 'assets/a.webp' }, true), 'assets/a.webp');
+  assert.equal(fotoAcara({}, true), '');
 });

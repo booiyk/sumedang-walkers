@@ -54,6 +54,14 @@ export function terapkanTampilan(s) {
 // Foto yang tidak bisa dimuat (mis. belum dibagikan di Drive) dibuang, bukan ditampilkan sebagai kotak kosong.
 export const buangKalauRusak = (img, el, cb) => img.addEventListener('error', () => { el.remove(); cb?.(); }, { once: true });
 
+// Tanya jawab yang bisa dibuka satu per satu, dipakai di beranda dan halaman acara.
+export const tanyaHtml = tanya => tanya.map((x, i) => `<div class="tj__i"><h3><button type="button" aria-expanded="false" aria-controls="tj-${i}"><span>${esc(x.t)}</span><i aria-hidden="true"></i></button></h3>
+    <div class="tj__j" id="tj-${i}"><div><p>${esc(x.j)}</p></div></div></div>`).join('');
+export const setupTanya = el => el.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b) b.setAttribute('aria-expanded', String(b.getAttribute('aria-expanded') !== 'true'));
+});
+
 export function renderMenu(events, settings) {
   const list = $('#menu-events');
   const today = todayJakarta();

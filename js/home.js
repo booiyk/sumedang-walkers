@@ -1,6 +1,6 @@
 import { loadAll } from './store.js';
-import { driveImage, upcomingEvents, acaraUtama, eventStatus, hariLagi, isYa, todayJakarta, formatDateID, formatTanggalPanjang, splitLines, sabtuBerikutnya, parseLibur, parseAngka, parseDaftar, estimasi, seasonYear } from './data.js';
-import { $, $$, esc, safeUrl, eventHref, renderMenu, setupMenu, runLoader, setupSteps, buangKalauRusak, terapkanTampilan } from './ui.js';
+import { driveImage, upcomingEvents, acaraUtama, eventStatus, hariLagi, isYa, todayJakarta, jamJakarta, formatDateID, formatTanggalPanjang, splitLines, sabtuBerikutnya, parseLibur, parseAngka, parseDaftar, estimasi, seasonYear } from './data.js';
+import { $, $$, esc, safeUrl, eventHref, renderMenu, setupMenu, runLoader, setupSteps, buangKalauRusak, terapkanTampilan, tanyaHtml, setupTanya } from './ui.js';
 import { setupFit, linesHtml, maxChars } from './fit.js';
 import { createMontage, loadImg } from './montage.js';
 
@@ -36,12 +36,8 @@ function renderTentang(s) {
 
 function renderTanya(tanya) {
   if (!tanya.length) { $('#tanya-jawab').remove(); $$('a[href$="#tanya-jawab"]').forEach(a => a.remove()); return; }
-  $('#tj').innerHTML = tanya.map((x, i) => `<div class="tj__i"><h3><button type="button" aria-expanded="false" aria-controls="tj-${i}"><span>${esc(x.t)}</span><i aria-hidden="true"></i></button></h3>
-    <div class="tj__j" id="tj-${i}"><div><p>${esc(x.j)}</p></div></div></div>`).join('');
-  $('#tj').addEventListener('click', e => {
-    const b = e.target.closest('button');
-    if (b) b.setAttribute('aria-expanded', String(b.getAttribute('aria-expanded') !== 'true'));
-  });
+  $('#tj').innerHTML = tanyaHtml(tanya);
+  setupTanya($('#tj'));
 }
 
 // Acara terdekat: paling besar, dengan sisa hari dan tombol daftar.
@@ -49,7 +45,7 @@ function renderUtama(ev) {
   const kotak = $('#utama'), tombol = $('#hero-daftar');
   kotak.hidden = $('#judul-terdekat').hidden = !ev;
   if (!ev) { tombol.remove(); return; }
-  const buka = eventStatus(ev, todayJakarta()) === 'BUKA', sisa = hariLagi(ev.tanggal, todayJakarta());
+  const buka = eventStatus(ev, todayJakarta(), jamJakarta()) === 'BUKA', sisa = hariLagi(ev.tanggal, todayJakarta());
   const kapan = isYa(ev.contoh) ? 'Contoh, bukan jadwal resmi' : sisa === 0 ? 'Hari ini!' : sisa === 1 ? 'Besok' : `${sisa} hari lagi`;
   const link = eventHref(ev), foto = photoSrc(ev.foto, 1400), ke = buka ? `${link}#daftar` : link;
   if (tombol) { tombol.href = ke; tombol.textContent = buka ? 'Daftar acara terdekat' : 'Lihat acara terdekat'; }
@@ -178,7 +174,7 @@ async function main() {
     renderHero(d.settings);
     renderTentang(d.settings);
     renderEvents(d.events, d.source);
-    renderTanya(d.tanya);
+    renderTanya(d.tanya.filter(x => !x.acara));
     renderRutin(d.settings);
     renderGallery(d.gallery, anim.zoomFrom, anim.zoomBack);
     renderMenu(d.events, d.settings);

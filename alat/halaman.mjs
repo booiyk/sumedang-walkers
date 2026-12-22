@@ -6,7 +6,7 @@ import { SITE_URL, SCRIPT_URL } from '../js/config.js';
 import { loadAll, ambilIsi, rapikan } from '../js/store.js';
 import { HALAMAN } from '../js/halaman.js';
 import { esc } from '../js/ui.js';
-import { acaraSabtu, driveImage, eventStatus, formatTanggalPanjang, parseJam } from '../js/data.js';
+import { acaraSabtu, driveImage, fotoAcara, eventStatus, formatTanggalPanjang, parseJam } from '../js/data.js';
 
 export const idAman = id => /^[A-Za-z0-9_-]{1,80}$/.test(id);
 
@@ -36,7 +36,11 @@ export function buatHalaman(pola, ev, { situs = '', contoh = false } = {}) {
   const file = `acara-${ev.id}.html`, url = `${situs}/${file}`, img = gambar(ev, situs);
   const ringkas = [ev.ajakan, [ev.jarak, ev.titik_kumpul, ev.biaya].filter(Boolean).join(', ')].filter(Boolean).join(' ');
   const baris = [['Hari', rutin ? kapan : formatTanggalPanjang(ev.tanggal)], ['Jam', rutin ? '' : ev.jam], ['Jarak', ev.jarak], ['Titik kumpul', ev.titik_kumpul], ['Biaya', ev.biaya]].filter(([, v]) => v);
+  // Foto Drive punya dua ukuran, foto dari folder situs hanya satu.
+  const besar = fotoAcara(ev, false), kecil = fotoAcara(ev, true);
+  const muat = (u, layar) => `<link rel="preload" as="image" href="${esc(u)}"${layar ? ` media="${layar}"` : ''} fetchpriority="high">`;
   const kepala = [
+    ...(!/^(https:|assets\/)/.test(besar) ? [] : besar === kecil ? [muat(besar)] : [muat(kecil, '(max-width: 699px)'), muat(besar, '(min-width: 700px)')]),
     situs && `<link rel="canonical" href="${esc(url)}">`,
     situs && `<meta property="og:url" content="${esc(url)}">`,
     contoh && '<meta name="robots" content="noindex">',

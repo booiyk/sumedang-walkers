@@ -31,7 +31,7 @@ const tabel = (kolom, baris) => [kolom, ...baris.map(b => kolom.map(k => b[k] ??
 function dunia({ gagalKirim = false, acara = {}, googleForm = 'https://docs.google.com/forms/d/F1/edit', email = '', gagalEmail = false } = {}) {
   const w = { email: [], berkas: [], jawaban: [], prop: {}, cache: {}, soal: SOAL.map(s => [...s]) };
   const tab = {
-    Acara: tabel(['id', 'nama', 'tanggal', 'biaya', 'status', 'kuota', 'google_form', 'tutup_daftar'], [{ ...ev, google_form: googleForm, ...acara }]),
+    Acara: tabel(['id', 'nama', 'tanggal', 'jam', 'biaya', 'status', 'kuota', 'google_form', 'tutup_daftar'], [{ ...ev, google_form: googleForm, ...acara }]),
     Formulir: tabel(['acara', 'pertanyaan', 'jenis', 'wajib', 'pilihan', 'harga', 'keterangan', 'foto', 'syarat', 'sampai'], fallbackFormulir),
     Pengaturan: [['kunci', 'nilai', 'penjelasan'], ['wa_admin_utama', '0811', 'x'], ['email_panitia', email, 'x']], Tampilan: [['kunci', 'nilai'], ['warna_utama', '#00ff00']],
     Tanya: [['pertanyaan', 'jawaban'], ['A?', 'B']], Dokumentasi: [['foto', 'urutan']], Keuangan: [['rahasia'], ['123']],
@@ -43,7 +43,7 @@ function dunia({ gagalKirim = false, acara = {}, googleForm = 'https://docs.goog
     getRange: (b, k, nb = 1, nk = 1) => { const r = {
       getDisplayValues: () => Array.from({ length: nb }, (_, i) => Array.from({ length: nk }, (_, j) => String(tab[n][b - 1 + i]?.[k - 1 + j] ?? ''))),
       setNumberFormat: () => r, setFontWeight: () => r,
-      setValues: v => { v.forEach((x, i) => x.forEach((y, j) => { (tab[n][b - 1 + i] ??= [])[k - 1 + j] = y; })); return r; }, setValue: v => r.setValues([[v]]) }; return r; },
+      setValues: v => { v.forEach((x, i) => x.forEach((y, j) => { (tab[n][b - 1 + i] ??= [])[k - 1 + j] = y; })); return r; }, setValue: v => r.setValues([[v]]), setRichTextValue: v => { (w.link ??= {})[b] = v.url; return r.setValue(v.teks); } }; return r; },
   };
   const item = s => {
     const as = { createResponse: v => { if (s[2]) for (const x of [v].flat()) assert.ok(s[2].includes(x), `${x} bukan pilihan ${s[1]}`); return { judul: s[1], v }; }, getChoices: () => s[2].map(x => ({ getValue: () => x })) };
@@ -58,13 +58,13 @@ function dunia({ gagalKirim = false, acara = {}, googleForm = 'https://docs.goog
   const buku = { getUrl: () => 'https://docs.google.com/spreadsheets/d/S', getSheetByName: n => lembar(n) || null, insertSheet: n => { tab[n] = []; return lembar(n); }, getName: () => 'Sheet', toast() {} };
   const ctx = vm.createContext({
     console: { log() {}, error() {} },
-    SpreadsheetApp: { getActive: () => buku },
+    SpreadsheetApp: { getActive: () => buku, newRichTextValue: () => { const o = { setText: t => { o.teks = t; return o; }, setLinkUrl: u => { o.url = u; return o; }, build: () => o }; return o; } },
     FormApp: { openByUrl: u => { assert.match(u, /forms/); return form; }, ItemType: Object.fromEntries(SOAL.map(s => [s[0], s[0]])) },
     DriveApp: { createFolder: () => folder, getFolderById: () => folder },
     CacheService: { getScriptCache: () => ({ get: k => w.cache[k] ?? null, put: (k, v) => { w.cache[k] = v; }, remove: k => { delete w.cache[k]; } }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => w.prop[k] ?? null, setProperty: (k, v) => { w.prop[k] = v; } }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
-    Utilities: { base64Decode: s => Buffer.from(s, 'base64'), newBlob: (b, tipe, nama) => ({ b, tipe, nama }), formatDate: () => w.hari || '2026-12-22' },
+    Utilities: { base64Decode: s => Buffer.from(s, 'base64'), newBlob: (b, tipe, nama) => ({ b, tipe, nama }), formatDate: (d, z, pola) => (pola === 'HH:mm' ? w.jam || '09:00' : w.hari || '2026-12-22') },
     MailApp: { sendEmail: o => { if (gagalEmail) throw new Error('jatah habis'); w.email.push(o); } },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: t => ({ setMimeType: () => t }) },
   });
@@ -73,7 +73,7 @@ function dunia({ gagalKirim = false, acara = {}, googleForm = 'https://docs.goog
   w.isi = () => JSON.parse(ctx.doGet({}));
   w.kirim = o => JSON.parse(ctx.doPost({ postData: { contents: typeof o === 'string' ? o : JSON.stringify(o) } }));
   w.rekap = () => { ctx.rekap(); return tab.Rekap; };
-  w.edit = n => ctx.onEdit({ range: { getSheet: () => ({ getName: () => n }) } });
+  w.edit = (n, baris = 2, banyak = 1) => ctx.onEdit({ range: { getSheet: () => lembar(n), getRow: () => baris, getNumRows: () => banyak } });
   w.peserta = () => { const [k, ...b] = tab.Peserta || [[]]; return b.map(r => Object.fromEntries(k.map((x, i) => [x, r[i] ?? '']))); };
   return w;
 }
@@ -262,4 +262,26 @@ test('rekap: pesanan jersey tetap terhitung setelah pemesanannya ditutup, dan di
   assert.ok(w.tab.Rekap.some(r => r[2] === 'L' && r[3] === 2));
   atur(w, 'size jersey', 'sampai', '2026-01-01');
   assert.ok(w.rekap().some(r => r[2] === 'L' && r[3] === 2));
+});
+
+test('di hari acara, pendaftaran ditolak begitu jam mulainya lewat', () => {
+  const w = dunia({ acara: { tanggal: '2027-01-02', jam: '05.30' } }); w.siapkan(); w.hari = '2027-01-02';
+  w.jam = '05:29'; assert.equal(w.kirim(kiriman()).ok, true);
+  w.jam = '05:30'; assert.match(w.kirim(orang(24)).pesan, /ditutup/);
+});
+
+test('kolom kabari: link WhatsApp siap kirim setelah panitia mengubah status bayar', () => {
+  const w = dunia(); w.siapkan(); w.kirim(kiriman()); w.kirim(orang(24));
+  const kolom = k => w.tab.Peserta[0].indexOf(k), ubah = (b, v) => { w.tab.Peserta[b - 1][kolom('status_bayar')] = v; };
+  assert.equal(w.peserta()[0].kabari, '');
+  ubah(2, 'Lunas'); ubah(3, 'Ditolak'); w.edit('Peserta', 2, 2);
+  assert.deepEqual(w.peserta().map(p => p.kabari), ['Kabari lunas', 'Kabari ditolak']);
+  const u = new URL(w.link[2]);
+  assert.equal(u.origin + u.pathname, `https://wa.me/${w.peserta()[0].wa}`);
+  assert.match(u.searchParams.get('text'), /SW-ABC23/);
+  assert.match(u.searchParams.get('text'), /sudah kami terima/);
+  ubah(2, 'Belum dicek'); w.edit('Peserta', 2);
+  assert.equal(w.peserta()[0].kabari, '');
+  w.edit('Peserta', 1); // baris judul tidak ikut berubah
+  assert.equal(w.tab.Peserta[0][kolom('kabari')], 'kabari');
 });

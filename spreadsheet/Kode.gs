@@ -5,7 +5,7 @@ const TAB_WEB = ['Acara', 'Formulir', 'Dokumentasi', 'Tanya', 'Pengaturan', 'Tam
 const KOLOM_RAHASIA = ['google_form', 'catatan_admin'];
 const KUNCI_RAHASIA = ['email_panitia'];
 const TAB_PESERTA = 'Peserta', TAB_REKAP = 'Rekap';
-const KOLOM_PESERTA = ['kode', 'waktu', 'acara', 'nama', 'wa', 'total', 'status_bayar', 'hadir', 'google_form', 'id_acara'];
+const KOLOM_PESERTA = ['kode', 'waktu', 'acara', 'nama', 'wa', 'total', 'status_bayar', 'hadir', 'kabari', 'google_form', 'id_acara'];
 const SOAL_WEBSITE = 'Data dari website (kosongkan)';
 const AKHIRAN = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/heic': '.heic', 'image/heif': '.heif', 'application/pdf': '.pdf' };
 const MAKS_BERKAS = 7100000; // 5 MB setelah diubah menjadi teks
@@ -19,7 +19,25 @@ function onOpen() {
 
 // Rekap ikut berubah begitu panitia mengubah tab Peserta, mis. status_bayar menjadi Lunas.
 function onEdit(e) {
-  if (e && e.range && e.range.getSheet().getName() === TAB_PESERTA) rekap();
+  if (!e || !e.range || e.range.getSheet().getName() !== TAB_PESERTA) return;
+  kabarPeserta(e.range.getSheet(), e.range.getRow(), e.range.getNumRows());
+  rekap();
+}
+
+// Kolom kabari: link WhatsApp yang pesannya sudah tertulis, menurut status_bayar. Panitia tinggal mengetuk dan mengirim.
+function kabarPeserta(tab, dari, banyak) {
+  const isi = tab.getDataRange().getDisplayValues(), judul = isi[0].map(kecil), di = judul.indexOf('kabari');
+  if (di < 0) return;
+  for (let b = Math.max(dari, 2); b < dari + banyak && b <= isi.length; b++) {
+    const p = {}, sel = tab.getRange(b, di + 1);
+    judul.forEach((j, i) => { p[j] = isi[b - 1][i].trim(); });
+    const pesan = {
+      lunas: `Halo ${p.nama}, pembayaranmu untuk ${p.acara} sudah kami terima. Kode pendaftaranmu ${p.kode}. Sampai jumpa di acara!`,
+      ditolak: `Halo ${p.nama}, bukti transfermu untuk ${p.acara} (kode ${p.kode}) belum bisa kami terima. Boleh kirim ulang buktinya di sini?`,
+    }[kecil(p.status_bayar)];
+    if (pesan && /^62\d{8,13}$/.test(p.wa)) sel.setRichTextValue(SpreadsheetApp.newRichTextValue().setText('Kabari ' + kecil(p.status_bayar)).setLinkUrl(`https://wa.me/${p.wa}?text=${encodeURIComponent(pesan)}`).build());
+    else if (isi[b - 1][di]) sel.setValue('');
+  }
 }
 
 // Jalankan sekali, dan setiap kali kolom google_form diisi. Aman dijalankan ulang.
@@ -108,9 +126,9 @@ function terima(d) {
   if (!d || !/^SW-[A-Z0-9]{5}$/.test(d.kode) || !Array.isArray(d.jawaban) || !Array.isArray(d.berkas)) throw tolak('Isian tidak lengkap.');
   const acara = bacaTab('Acara').find(a => a.id === d.acara);
   if (!acara) throw tolak('Acaranya tidak ditemukan.');
-  const st = kecil(acara.status), tgl = tanggalIso(acara.tanggal), tutup = tanggalIso(acara.tutup_daftar), hari = hariIni();
+  const st = kecil(acara.status), tgl = tanggalIso(acara.tanggal), tutup = tanggalIso(acara.tutup_daftar), hari = hariIni(), mulai = String(acara.jam || '').match(/(\d{1,2})[.:](\d{2})/);
   if (st === 'penuh') throw tolak('Kuota acara ini sudah penuh.');
-  if (st === 'tutup' || (tgl && tgl < hari) || (tutup && tutup < hari)) throw tolak('Pendaftaran acara ini sudah ditutup.');
+  if (st === 'tutup' || (tgl && tgl < hari) || (tutup && tutup < hari) || (tgl === hari && mulai && `${mulai[1].padStart(2, '0')}:${mulai[2]}` <= jamIni())) throw tolak('Pendaftaran acara ini sudah ditutup.');
   const semua = bacaFormulir(d.acara), lewat = q => q.sampai && q.sampai < hari, soal = semua.filter(q => !lewat(q));
   // Halaman yang dibuka sebelum tanggal ini masih menampilkan pertanyaannya. Jangan sampai pesanannya hilang diam-diam.
   const telat = semua.find(q => lewat(q) && d.jawaban.some(x => Array.isArray(x) && x[0] === q.judul));
@@ -335,6 +353,7 @@ function pilih(item, v) {
 const kecil = s => String(s === undefined || s === null ? '' : s).trim().toLowerCase();
 const rapat = s => kecil(s).replace(/\s+/g, ' ');
 const hariIni = () => Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd');
+const jamIni = () => Utilities.formatDate(new Date(), 'Asia/Jakarta', 'HH:mm');
 const angka = s => Number(String(s === undefined || s === null ? '' : s).replace(/\D/g, ''));
 function tanggalIso(s) {
   const dua = n => String(n).padStart(2, '0'), t = String(s || '');

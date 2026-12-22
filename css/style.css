@@ -77,8 +77,9 @@ html:not(.js) [data-fit] { font-size: clamp(44px, 14vw, 150px); line-height: .88
   padding: 0 6px 0 16px; border-radius: 22px; background: var(--bg-2);
 }
 .nav__logo { width: 66px; color: var(--orange); display: block; }
-.nav__steps { margin-left: auto; margin-right: 14px; font-size: 13px; line-height: 1.5; color: var(--muted); font-variant-numeric: tabular-nums; }
-.nav__steps b { display: inline-block; width: 5ch; text-align: right; contain: strict; height: 1.5em; vertical-align: bottom; color: var(--white); font-weight: 600; }
+/* Satu gaya untuk angka dan kata, sama dengan tulisan tombol Menu, dan sebaris dengannya. */
+.nav__steps { display: flex; gap: 4px; margin-left: auto; margin-right: 14px; padding-top: 2px; font-family: var(--display); font-weight: 700; font-stretch: 88%; font-size: 13px; line-height: 1; color: var(--white); font-variant-numeric: tabular-nums; }
+.nav__steps b { width: 6ch; height: 1em; text-align: right; font-weight: inherit; contain: strict; }
 .nav__logo img, .nav__logo svg { width: 100%; height: auto; }
 .pill {
   display: inline-flex; align-items: center; gap: 18px; cursor: pointer;

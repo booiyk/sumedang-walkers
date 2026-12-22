@@ -4,21 +4,28 @@
 const TAB_WEB = ['Acara', 'Formulir', 'Dokumentasi', 'Tanya', 'Pengaturan', 'Tampilan'];
 const KOLOM_RAHASIA = ['google_form', 'catatan_admin'];
 const KUNCI_RAHASIA = ['email_panitia'];
-const TAB_PESERTA = 'Peserta';
-const KOLOM_PESERTA = ['kode', 'waktu', 'acara', 'nama', 'wa', 'total', 'status_bayar', 'google_form', 'id_acara'];
+const TAB_PESERTA = 'Peserta', TAB_REKAP = 'Rekap';
+const KOLOM_PESERTA = ['kode', 'waktu', 'acara', 'nama', 'wa', 'total', 'status_bayar', 'hadir', 'google_form', 'id_acara'];
 const SOAL_WEBSITE = 'Data dari website (kosongkan)';
 const AKHIRAN = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/heic': '.heic', 'image/heif': '.heif', 'application/pdf': '.pdf' };
 const MAKS_BERKAS = 7100000; // 5 MB setelah diubah menjadi teks
 const MAKS_PER_NOMOR = 5; // orang yang boleh didaftarkan dengan satu nomor WhatsApp, per acara
 const MAKS_BERUNTUN = 40; // pendaftaran yang diterima dalam 5 menit, untuk menahan spam
+const MAKS_CEK = 10; // cek status untuk satu kode dalam 5 menit, supaya nomornya tidak bisa ditebak-tebak
 
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Website').addItem('Siapkan', 'siapkan').addItem('Tampilkan perubahan sekarang', 'segarkan').addToUi();
+  SpreadsheetApp.getUi().createMenu('Website').addItem('Siapkan', 'siapkan').addItem('Tampilkan perubahan sekarang', 'segarkan').addItem('Perbarui rekap', 'rekap').addToUi();
+}
+
+// Rekap ikut berubah begitu panitia mengubah tab Peserta, mis. status_bayar menjadi Lunas.
+function onEdit(e) {
+  if (e && e.range && e.range.getSheet().getName() === TAB_PESERTA) rekap();
 }
 
 // Jalankan sekali, dan setiap kali kolom google_form diisi. Aman dijalankan ulang.
 function siapkan() {
   tabPeserta();
+  rekap();
   folderBerkas();
   bacaTab('Acara').filter(a => a.google_form).forEach(a => soalWebsite(FormApp.openByUrl(a.google_form)));
   segarkan();
@@ -76,7 +83,9 @@ function penuh(a, peserta) {
 
 function doPost(e) {
   try {
-    const hasil = terima(JSON.parse(e.postData.contents)), { surat, ...jawaban } = hasil;
+    const kiriman = JSON.parse(e.postData.contents);
+    if (kiriman && kiriman.cek !== undefined) return balas(JSON.stringify(cekStatus(kiriman)));
+    const hasil = terima(kiriman), { surat, ...jawaban } = hasil;
     if (surat) kabari(surat);
     return balas(JSON.stringify(jawaban));
   } catch (err) {
@@ -85,15 +94,30 @@ function doPost(e) {
   }
 }
 
+// Peserta mengecek pendaftarannya sendiri. Harus tahu kode dan nomornya; yang dijawab hanya nama acara dan status bayar.
+function cekStatus(d) {
+  const kode = String(d.cek).trim().toUpperCase();
+  if (!/^SW-[A-Z0-9]{5}$/.test(kode)) throw tolak('Kodenya belum benar. Contoh: SW-AB234.');
+  tahan('cek-' + kode, MAKS_CEK, 'Terlalu sering dicek. Coba lagi beberapa menit lagi.');
+  const p = bacaTab(TAB_PESERTA).find(x => x.kode === kode && (x.wa || '') === String(d.wa || ''));
+  if (!p) throw tolak('Pendaftaran tidak ditemukan. Periksa lagi kode dan nomor WhatsApp-nya.');
+  return { ok: true, acara: p.acara || '', status: kecil(p.status_bayar) };
+}
+
 function terima(d) {
   if (!d || !/^SW-[A-Z0-9]{5}$/.test(d.kode) || !Array.isArray(d.jawaban) || !Array.isArray(d.berkas)) throw tolak('Isian tidak lengkap.');
   const acara = bacaTab('Acara').find(a => a.id === d.acara);
   if (!acara) throw tolak('Acaranya tidak ditemukan.');
-  const st = kecil(acara.status), tgl = tanggalIso(acara.tanggal);
+  const st = kecil(acara.status), tgl = tanggalIso(acara.tanggal), tutup = tanggalIso(acara.tutup_daftar), hari = hariIni();
   if (st === 'penuh') throw tolak('Kuota acara ini sudah penuh.');
-  if (st === 'tutup' || (tgl && tgl < Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd'))) throw tolak('Pendaftaran acara ini sudah ditutup.');
-  const soal = bacaFormulir(d.acara), jawab = periksa(soal, d);
+  if (st === 'tutup' || (tgl && tgl < hari) || (tutup && tutup < hari)) throw tolak('Pendaftaran acara ini sudah ditutup.');
+  const semua = bacaFormulir(d.acara), lewat = q => q.sampai && q.sampai < hari, soal = semua.filter(q => !lewat(q));
+  // Halaman yang dibuka sebelum tanggal ini masih menampilkan pertanyaannya. Jangan sampai pesanannya hilang diam-diam.
+  const telat = semua.find(q => lewat(q) && d.jawaban.some(x => Array.isArray(x) && x[0] === q.judul));
+  if (telat) throw tolak(`"${telat.judul}" sudah ditutup. Muat ulang halaman ini, lalu periksa lagi totalnya.`);
+  const jawab = periksa(soal, d);
   const total = hitungTotal(acara.biaya, soal, jawab);
+  if (d.total !== undefined && String(d.total) !== total) throw tolak('Biaya acara ini baru saja berubah. Muat ulang halaman ini, lalu periksa lagi totalnya.');
 
   const kunci = LockService.getScriptLock();
   kunci.waitLock(30000);
@@ -114,7 +138,7 @@ function terima(d) {
       const b = jawab[q.judul], file = `${d.kode} ${nama.replace(/[^\p{L}\p{N} .'-]/gu, '').slice(0, 60)}${i ? ` ${i + 1}` : ''}${AKHIRAN[b.tipe]}`;
       link[q.judul] = folderBerkas().createFile(Utilities.newBlob(Utilities.base64Decode(b.isi), b.tipe, file)).getUrl();
     });
-    const baris = { kode: d.kode, waktu: new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }), acara: acara.nama, nama, wa: milik('wa'), total, status_bayar: total ? 'Belum dicek' : '', google_form: acara.google_form ? 'Sedang dikirim' : '', id_acara: acara.id };
+    const baris = { kode: d.kode, waktu: new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }), acara: acara.nama, nama, wa: milik('wa'), total, status_bayar: total ? 'Belum dicek' : '', hadir: '', google_form: acara.google_form ? 'Sedang dikirim' : '', id_acara: acara.id };
     const pertama = ['nama', 'wa'].map(j => soal.find(q => q.jenis === j));
     soal.forEach(q => { if (jawab[q.judul] && !pertama.includes(q)) baris[q.judul] = link[q.judul] || teks(q, jawab[q.judul]); });
     // Ditulis lebih dulu ke Spreadsheet, jadi data tetap ada walaupun Google Form menolaknya.
@@ -124,6 +148,7 @@ function terima(d) {
       try { isiForm(FormApp.openByUrl(acara.google_form), d.kode, soal, jawab, total, link); } catch (err) { hasil = 'GAGAL: ' + (err.message || err); }
       sel('google_form').setValue(aman(hasil));
     }
+    try { rekap(); } catch (err) { console.error(err); } // pendaftarannya sudah tercatat
     if (penuh(acara, bacaTab(TAB_PESERTA))) segarkan(); // website langsung menampilkan penuh
     return { ok: true, kode: d.kode, total, surat: { kode: d.kode, nama, wa: milik('wa'), total, acara: acara.nama } };
   } finally {
@@ -131,10 +156,47 @@ function terima(d) {
   }
 }
 
-function tahanSpam() {
-  const cache = CacheService.getScriptCache(), k = 'ramai-' + Math.floor(Date.now() / 300000), n = Number(cache.get(k)) || 0;
-  if (n >= MAKS_BERUNTUN) throw tolak('Pendaftaran sedang sangat ramai. Coba lagi beberapa menit lagi, isianmu masih ada.');
+const tahanSpam = () => tahan('ramai', MAKS_BERUNTUN, 'Pendaftaran sedang sangat ramai. Coba lagi beberapa menit lagi, isianmu masih ada.');
+function tahan(nama, maks, pesan) {
+  const cache = CacheService.getScriptCache(), k = nama + '-' + Math.floor(Date.now() / 300000), n = Number(cache.get(k)) || 0;
+  if (n >= maks) throw tolak(pesan);
   cache.put(k, String(n + 1), 600);
+}
+
+// ---------- Rekap panitia ----------
+// Ditulis ulang seluruhnya setiap kali ada perubahan. Peserta yang status_bayar-nya Ditolak hanya dihitung di kolom Ditolak.
+function rekap() {
+  const peserta = bacaTab(TAB_PESERTA), acara = bacaTab('Acara').filter(a => a.id && peserta.some(p => p.id_acara === a.id)), LEBAR = 8;
+  const st = p => kecil(p.status_bayar), uang = x => x.reduce((n, p) => n + angka(p.total), 0), kosong = ['', '', '', '', '', '', '', ''];
+  const baris = [['Rekap pendaftaran. Terisi otomatis, jangan diubah di sini.', ...kosong.slice(1)], kosong, ['Acara', 'Peserta', 'Lunas', 'Belum dicek', 'Ditolak', 'Uang lunas', 'Uang belum dicek', 'Hadir']], tebal = [1, 3];
+  acara.forEach(a => {
+    const semua = peserta.filter(p => p.id_acara === a.id), ikut = semua.filter(p => st(p) !== 'ditolak'), lunas = ikut.filter(p => st(p) === 'lunas'), belum = ikut.filter(p => st(p) === 'belum dicek');
+    baris.push([aman(a.nama), ikut.length, lunas.length, belum.length, semua.length - ikut.length, uang(lunas), uang(belum), ikut.filter(p => /^(ya|y|hadir)$/.test(kecil(p.hadir))).length]);
+  });
+  const uangSampai = baris.length;
+  baris.push(kosong, ['Acara', 'Pertanyaan', 'Jawaban', 'Jumlah', 'Jumlah lunas', '', '', '']);
+  tebal.push(baris.length);
+  // Pesanan paling atas. Pertanyaan bersyarat dilewati, karena jawabannya pasti sama.
+  const direkap = id => { const s = bacaFormulir(id); return [...s.filter(q => q.jenis === 'pesanan'), ...s.filter(q => ['pilihan', 'daftar', 'centang'].includes(q.jenis) && !q.syarat)]; };
+  acara.forEach(a => direkap(a.id).forEach(q => q.pilihan.forEach(o => {
+    const ikut = peserta.filter(p => p.id_acara === a.id && st(p) !== 'ditolak'), n = x => x.reduce((s, p) => s + banyak(q, o, p[kecil(q.judul)]), 0);
+    baris.push([aman(a.nama), aman(q.judul), aman(o), n(ikut), n(ikut.filter(p => st(p) === 'lunas')), '', '', '']);
+  })));
+  const buku = SpreadsheetApp.getActive(), tab = buku.getSheetByName(TAB_REKAP) || buku.insertSheet(TAB_REKAP);
+  tab.clear();
+  tab.getRange(1, 1, baris.length, LEBAR).setValues(baris);
+  tebal.forEach(b => tab.getRange(b, 1, 1, LEBAR).setFontWeight('bold'));
+  if (uangSampai > 3) tab.getRange(4, 6, uangSampai - 3, 2).setNumberFormat('"Rp"#,##0');
+  return baris;
+}
+
+// Berapa kali pilihan ini ada di jawaban yang sudah berbentuk teks, mis. "L ×2, 2XL ×1".
+function banyak(q, pilihan, jawaban) {
+  const t = `, ${jawaban || ''}, `;
+  if (q.jenis === 'pilihan' || q.jenis === 'daftar') return jawaban === pilihan ? 1 : 0;
+  if (q.jenis === 'centang') return t.includes(`, ${pilihan}, `) ? 1 : 0;
+  const i = t.indexOf(`, ${pilihan} ×`);
+  return i < 0 ? 0 : parseInt(t.slice(i + pilihan.length + 4), 10) || 0;
 }
 
 // Email ringkas ke panitia. Alamat rumah dan riwayat kesehatan sengaja tidak ikut dikirim.
@@ -155,7 +217,7 @@ function bacaFormulir(id) {
     const cocok = JENIS.find(j => j[0].test(kecil(r.jenis)));
     let jenis = cocok ? cocok[1] : 'teks';
     if (['centang', 'daftar', 'pilihan', 'pesanan'].includes(jenis) && !pilihan.length) jenis = 'teks';
-    return { judul: n > 1 ? `${r.pertanyaan} (${n})` : r.pertanyaan, jenis, pilihan, wajib: /^(ya|y|wajib)$/.test(kecil(r.wajib)), harga: angka(r.harga), syarat: r.syarat || '' };
+    return { judul: n > 1 ? `${r.pertanyaan} (${n})` : r.pertanyaan, jenis, pilihan, wajib: /^(ya|y|wajib)$/.test(kecil(r.wajib)), harga: angka(r.harga), syarat: r.syarat || '', sampai: tanggalIso(r.sampai) };
   }).filter(q => q.jenis);
 }
 
@@ -272,6 +334,7 @@ function pilih(item, v) {
 // ---------- Kecil-kecil ----------
 const kecil = s => String(s === undefined || s === null ? '' : s).trim().toLowerCase();
 const rapat = s => kecil(s).replace(/\s+/g, ' ');
+const hariIni = () => Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd');
 const angka = s => Number(String(s === undefined || s === null ? '' : s).replace(/\D/g, ''));
 function tanggalIso(s) {
   const dua = n => String(n).padStart(2, '0'), t = String(s || '');

@@ -36,7 +36,8 @@ Website komunitas jalan kaki Sumedang Walkers: beranda beranimasi, halaman detai
 | `Formulir` | Pertanyaan pendaftaran, satu baris per pertanyaan |
 | `Dokumentasi` | Foto galeri. Foto yang belum dibagikan ke umum di Drive tidak tampil |
 | `Tanya` | Tanya jawab. Isi di template masih draf |
-| `Peserta` | Terisi otomatis. Admin mengisi `status_bayar` |
+| `Peserta` | Terisi otomatis. Admin mengisi `status_bayar`, dan `hadir` di hari acara |
+| `Rekap` | Terisi otomatis: jumlah peserta, uang masuk, yang hadir, dan jersey per ukuran |
 
 Penjelasan tiap kolom dan jenis pertanyaan ada di tab **Petunjuk**. Perubahan tampil di website sekitar satu menit kemudian; menu **Website > Tampilkan perubahan sekarang** mempercepatnya.
 
@@ -45,13 +46,19 @@ Penjelasan tiap kolom dan jenis pertanyaan ada di tab **Petunjuk**. Perubahan ta
 - Urutan baris di tab Formulir = urutan di website. Tambah, hapus, atau pindahkan baris sesukanya.
 - Kolom `acara` diisi id acaranya. Baris yang kolom `acara`-nya kosong dipakai semua acara yang tidak punya baris sendiri.
 - Kolom `syarat` membatasi jawaban: `Setuju` untuk Pilihan, atau `17-60` untuk Angka. Untuk Jalan Panjang, usia diisi `5-99` sebagai batas wajar saja; ganti dengan batas usia panitia.
+- Kolom `sampai` = tanggal terakhir pertanyaan itu dipakai, mis. batas pesan jersey. Setelah itu hilang dari formulir.
 - Jenis **Pesanan** menghitung total otomatis: `biaya` acara + jumlah × `harga`.
 - Jenis **Unggah berkas** menerima foto atau PDF sampai 5 MB. Foto besar dikecilkan otomatis. Berkasnya masuk ke folder "Berkas pendaftar" di Google Drive pemilik skrip.
 - Tulisan di kolom `pertanyaan` menjadi judul kolom di tab Peserta. Kalau diubah setelah ada pendaftar, jawaban berikutnya masuk ke kolom baru.
 
-### 4. Kuota, pendaftar ganda, spam, dan pemberitahuan
+### 4. Batas waktu, kuota, status, rekap, dan pemberitahuan
 
 - **Kuota**: angka di kolom `kuota` membatasi pendaftaran. Begitu tercapai, website menampilkan "Kuota penuh". Ubah `status_bayar` menjadi `Ditolak` untuk mengosongkan tempatnya. Kolom `id_acara` di tab Peserta dipakai untuk menghitung, jadi jangan diubah.
+- **Batas waktu**: isi `tutup_daftar` di tab Acara. Hari itu masih bisa daftar, besoknya tertutup sendiri; acaranya tetap tampil.
+- **Status peserta**: di bawah formulir ada "Sudah daftar? Cek statusnya". Peserta mengisi kode dan nomor WhatsApp-nya, lalu melihat isi `status_bayar`.
+- **Rekap**: diperbarui setiap ada pendaftar dan setiap tab Peserta diubah. Bisa juga lewat menu Website > Perbarui rekap.
+- **Ketentuan**: isi kolom `ketentuan` di tab Acara. Kosong = tidak tampil.
+- **Menghapus data**: isi `data_dihapus` di tab Pengaturan, mis. `30 hari setelah acara`. Penghapusannya tidak otomatis: hapus baris acaranya di tab Peserta, lalu berkasnya di folder Drive "Berkas pendaftar" (nama berkas diawali kode peserta).
 - **Pendaftar ganda**: nama dan nomor WhatsApp yang sama hanya diterima sekali per acara. Satu nomor boleh mendaftarkan sampai 5 orang.
 - **Spam**: paling banyak 40 pendaftaran per 5 menit. Angkanya bisa diubah di bagian atas `Kode.gs`.
 - **Email**: isi `email_panitia` di tab Pengaturan. Isinya nama, nomor WhatsApp, kode, dan total; data lain hanya ada di Spreadsheet. Google membatasi jumlah email per hari; kalau habis, pendaftaran tetap tercatat.

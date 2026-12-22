@@ -153,3 +153,11 @@ test('buildAskLink', () => {
   assert.match(decodeURIComponent(url), /mau tanya tentang Extreme Walk \(12 JUN 2027\)/);
   assert.equal(buildAskLink('', { nama: 'X' }), '');
 });
+
+test('eventStatus: pendaftaran tertutup setelah tutup_daftar, tapi acaranya tetap tampil', () => {
+  const e = { nama: 'A', tanggal: '2027-01-02', status: 'Buka', tutup_daftar: '28/12/2026' };
+  assert.equal(eventStatus(e, '2026-12-28'), 'BUKA');
+  assert.equal(eventStatus(e, '2026-12-29'), 'DITUTUP');
+  assert.equal(eventStatus(e, '2027-01-03'), 'SELESAI');
+  assert.equal(upcomingEvents([e], '2026-12-29').length, 1);
+});

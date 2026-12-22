@@ -73,3 +73,9 @@ test('syarat: jawaban yang diterima untuk pilihan, rentang untuk angka', () => {
   assert.match(e.q1, /17 sampai 60/);
   assert.match(e.q2, /paling sedikit 100/i);
 });
+
+test('pertanyaan dengan batas tanggal hilang setelah lewat', () => {
+  const r = [{ pertanyaan: 'Nama', jenis: 'Nama' }, { pertanyaan: 'Jersey', jenis: 'Pesanan', pilihan: 'S', sampai: '25/12/2026' }];
+  assert.equal(bacaFormulir(r, 'x', '2026-12-25')[1].sampai, '2026-12-25');
+  assert.deepEqual(bacaFormulir(r, 'x', '2026-12-26').map(q => q.judul), ['Nama']);
+});

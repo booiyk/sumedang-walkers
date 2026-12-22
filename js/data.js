@@ -33,12 +33,14 @@ export function eventStatus(ev, today) {
   const d = parseDate(ev.tanggal);
   if (d && d < today) return 'SELESAI';
   if (st === 'penuh') return 'PENUH';
+  const tutup = parseDate(ev.tutup_daftar);
+  if (tutup && tutup < today) return 'DITUTUP'; // acaranya masih tampil, pendaftarannya sudah tidak
   return 'BUKA';
 }
 
 export function upcomingEvents(evs, today) {
   return evs
-    .filter(e => parseDate(e.tanggal) && ['BUKA', 'PENUH'].includes(eventStatus(e, today)))
+    .filter(e => parseDate(e.tanggal) && ['BUKA', 'PENUH', 'DITUTUP'].includes(eventStatus(e, today)))
     .sort((a, b) => parseDate(a.tanggal).localeCompare(parseDate(b.tanggal)));
 }
 

@@ -1,18 +1,18 @@
 import { loadAll, alamatSkrip } from './store.js';
 import { SCRIPT_URL } from './config.js';
 import {
-  driveImage, eventStatus, formatDateID, todayJakarta, splitLines, formatRupiah,
+  driveImage, eventStatus, parseDate, formatDateID, todayJakarta, splitLines, formatRupiah,
   lokasiAcara, parseDaftar, parseSusunan, estimasi, hariLagi, formatTanggalPanjang, calendarUrl, buildAskLink,
   isYa, linkDaftar, normalizePhone, acaraSabtu,
 } from './data.js';
 import { bacaFormulir } from './formulir.js';
-import { formHtml, setupForm } from './form.js';
+import { formHtml, setupForm, cekHtml, setupCek } from './form.js';
 import { TEMPAT, adaPeta, petaHtml, buatPeta } from './peta.js';
 import { parseTitik, petunjukRute } from './rute.js';
 import { $, $$, esc, safeUrl, renderMenu, setupMenu, setupSteps, fetchTemperature, buangKalauRusak, eventHref, terapkanTampilan } from './ui.js';
 import { setupFit, linesHtml, maxChars } from './fit.js';
 
-const STATUS_TEXT = { BUKA: 'Pendaftaran dibuka', PENUH: 'Kuota penuh', SELESAI: 'Acara selesai', TUTUP: 'Pendaftaran ditutup', RUTIN: 'Gratis, tanpa daftar' };
+const STATUS_TEXT = { BUKA: 'Pendaftaran dibuka', PENUH: 'Kuota penuh', SELESAI: 'Acara selesai', TUTUP: 'Pendaftaran ditutup', DITUTUP: 'Pendaftaran ditutup', RUTIN: 'Gratis, tanpa daftar' };
 
 function notFound() {
   document.title = 'Acara tidak ditemukan — Sumedang Walkers';
@@ -42,6 +42,7 @@ function render(ev, settings, source, formulir) {
   const tautan = st === 'BUKA' ? linkDaftar(ev) : '';
   const tujuan = alamatSkrip(SCRIPT_URL);
   const bisaDaftar = st === 'BUKA' && !tautan && soal.length > 0 && (tujuan || source === 'contoh');
+  const denganCek = !rutin && st !== 'SELESAI' && !linkDaftar(ev) && soal.some(q => q.jenis !== 'penjelasan') && (tujuan || source === 'contoh');
   const poster = safeUrl(driveImage(ev.poster, 1600));
   const ig = safeUrl(settings.link_instagram);
   const foto = safeUrl(driveImage(ev.foto, 1800));
@@ -63,6 +64,7 @@ function render(ev, settings, source, formulir) {
     ...soal.filter(q => q.jenis === 'pesanan' && q.harga).map(q => [esc(q.judul), formatRupiah(q.harga)]),
     ['Kuota', esc(ev.kuota)],
     ['Finish', esc(ev.titik_finish)],
+    ['Daftar paling lambat', st === 'BUKA' && ev.tutup_daftar && esc(formatTanggalPanjang(parseDate(ev.tutup_daftar) || ev.tutup_daftar))],
   ].filter(([, v]) => v);
 
   const titikSheet = parseTitik(ev.titik_rute);
@@ -73,7 +75,7 @@ function render(ev, settings, source, formulir) {
   const berpeta = !!lokasi && adaPeta([lokasi, ...titik]);
   const rute = lokasi ? `https://www.google.com/maps/dir/?api=1&destination=${lokasi.lat},${lokasi.lon}` : maps;
   const susunan = parseSusunan(ev.susunan_acara);
-  const daftar = [['Yang kamu dapat', parseDaftar(ev.fasilitas)], ['Yang perlu dibawa', parseDaftar(ev.bawaan)]].filter(([, x]) => x.length);
+  const daftar = [['Yang kamu dapat', parseDaftar(ev.fasilitas)], ['Yang perlu dibawa', parseDaftar(ev.bawaan)], ['Ketentuan', parseDaftar(ev.ketentuan), 'ketentuan']].filter(([, x]) => x.length);
   const catatan = parseDaftar(ev.info_tambahan);
   const tanya = buildAskLink(ev.wa_admin || settings.wa_admin_utama, ev);
   const kalender = st === 'SELESAI' ? '' : calendarUrl(ev);
@@ -87,7 +89,7 @@ function render(ev, settings, source, formulir) {
     <p class="closed">Pendaftaran lewat formulir resmi panitia${/^https:\/\/(docs\.google\.com\/forms|forms\.gle)\//.test(tautan) ? ' di Google Form' : ''}.</p>
     <div class="btn-row"><a class="pill pill--ink" href="${esc(tautan)}"${keluar}>Isi formulir pendaftaran</a>
     ${ig ? '<a class="pill pill--line" data-link="ig" href="#" target="_blank" rel="noopener">Tanya di Instagram</a>' : ''}</div>`
-    : bisaDaftar ? formHtml(ev, soal, { tujuan, tombol: settings.tombol_kirim || 'Kirim pendaftaran' })
+    : bisaDaftar ? formHtml(ev, soal, { tujuan, tombol: settings.tombol_kirim || 'Kirim pendaftaran', dihapus: settings.data_dihapus })
     : rutin ? `<p class="closed">${!ev.tanggal ? 'Jalan Sabtu sedang libur. Kabar berikutnya ada di grup WhatsApp.' : `Tidak perlu daftar. Datang saja ke titik kumpul${ev.jam ? ` sebelum jam ${esc(ev.jam)}` : ''}, lalu jalan bareng. Kabar terbaru ada di grup WhatsApp.`}</p>
        <div class="btn-row"><a class="pill pill--ink" data-link="grup" href="#" target="_blank" rel="noopener">Gabung Grup WhatsApp</a>
        <a class="pill pill--line" href="index.html#acara">Lihat acara besar</a></div>`
@@ -123,12 +125,13 @@ function render(ev, settings, source, formulir) {
     </section>` : ''}
     ${susunan.length ? `<section class="susunan"><h2 class="lead">Susunan acara</h2>
       <ol>${susunan.map(s => `<li><svg aria-hidden="true"><use href="#jejak"/></svg><b>${esc(s.jam)}</b><span>${esc(s.isi)}</span></li>`).join('')}</ol></section>` : ''}
-    ${daftar.length ? `<section class="bekal">${daftar.map(([j, x]) => `<div><h2 class="lead">${j}</h2><ul>${x.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>`).join('')}</section>` : ''}
+    ${daftar.length ? `<section class="bekal">${daftar.map(([j, x, id]) => `<div${id ? ` id="${id}"` : ''}><h2 class="lead">${j}</h2><ul>${x.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>`).join('')}</section>` : ''}
     ${catatan.length || tanya || ig ? `<section class="tanya">${catatan.map(c => `<p>${esc(c)}</p>`).join('')}
       ${tanya || ig ? `<div class="tanya__baris"><strong>Ada yang ingin ditanyakan?</strong><a class="pill" href="${esc(tanya || ig)}" target="_blank" rel="noopener">${tanya ? 'Tanya admin' : 'Tanya di Instagram'}</a></div>` : ''}</section>` : ''}
     <section class="reg field" id="daftar">
       <h2 class="display" data-fit="${innerWidth < 700 ? '.28' : '.14'}">${linesHtml([st === 'BUKA' || rutin ? settings.judul_daftar || 'Ikut jalan' : STATUS_TEXT[st]])}</h2>
       ${form}
+      ${denganCek ? cekHtml(soal.some(q => q.jenis === 'wa')) : ''}
     </section>
     <div class="infobar pergi" id="infobar">
       <div class="infobar__isi">
@@ -147,6 +150,7 @@ function render(ev, settings, source, formulir) {
   });
 
   if (bisaDaftar) setupForm(ev, soal, { tujuan, admin });
+  if (denganCek) setupCek(ev, { tujuan });
   setupBagikan(ev);
   setupPoster();
   return berpeta ? { lokasi, titik } : null;

@@ -30,8 +30,10 @@ export async function siapkanBerkas(file) {
 }
 
 // text/plain supaya browser tidak meminta izin dulu ke Google (Apps Script tidak menjawabnya).
-export async function kirimPendaftaran(url, isi) {
+// Mengirim pendaftaran, atau { cek, wa } untuk menanyakan statusnya.
+export async function kirim(url, isi) {
   const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(isi), signal: AbortSignal.timeout(90000) });
   const j = await r.json();
   if (!j.ok) throw j.tampil ? untukPengunjung(j.pesan) : new Error('ditolak');
+  return j;
 }

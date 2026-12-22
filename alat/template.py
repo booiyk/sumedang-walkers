@@ -69,6 +69,7 @@ kunci_nilai('Tampilan', [
 kunci_nilai('Pengaturan', [
     ('wa_admin_utama', '', 'Nomor WhatsApp admin, mis. 081234567890. Dipakai tombol Tanya admin dan Kabari admin. Kosong = tombolnya menuju Instagram.'),
     ('email_panitia', '', 'Email yang diberi tahu setiap ada pendaftar baru. Boleh lebih dari satu, dipisah koma. Tidak pernah tampil di website. Kosong = tanpa email.'),
+    ('data_dihapus', '', 'Kapan data peserta dihapus, mis. 30 hari setelah acara. Tampil di bawah formulir. Menghapusnya tetap dilakukan panitia, tidak otomatis. Kosong = tidak ditampilkan.'),
     ('link_grup_wa', s['link_grup_wa'], 'Link undangan grup WhatsApp. Ini diambil dari bio Instagram; pastikan masih berlaku.'),
     ('link_instagram', s['link_instagram'], 'Link Instagram.'),
     ('sabtu_jam', s['sabtu_jam'], 'Jam mulai jalan Sabtu.'),
@@ -86,11 +87,12 @@ kunci_nilai('Pengaturan', [
 
 KA = [('id', 24, 'Kode acara: huruf kecil, angka, dan tanda hubung. Jadi alamat halamannya; jangan diubah setelah link-nya dibagikan.'),
       ('nama', 27, 'Nama acara.'), ('tanggal', 13, 'Mis. 2027-08-21 atau 21/08/2027.'), ('jam', 9, 'Mis. 05.30.'), ('jarak', 9, 'Mis. 5K. Perkiraan langkah dan waktu dihitung otomatis.'),
-      ('batas_waktu', 13, 'Mis. 7 jam.'), ('titik_kumpul', 26, 'Nama tempat start.'), ('titik_finish', 24, 'Kalau berbeda dari titik kumpul.'),
+      ('batas_waktu', 13, 'Mis. 7 jam.'), ('tutup_daftar', 14, 'Tanggal terakhir pendaftaran, mis. 28/12/2026. Hari itu masih bisa daftar, besoknya tertutup sendiri. Kosong = dibuka sampai hari acara.'), ('titik_kumpul', 26, 'Nama tempat start.'), ('titik_finish', 24, 'Kalau berbeda dari titik kumpul.'),
       ('biaya', 13, 'Gratis atau mis. Rp50.000. Menjadi dasar hitungan total transfer di formulir.'), ('status', 11, 'Buka = bisa daftar. Penuh = tampil, tidak bisa daftar. Tutup = tidak tampil di daftar acara.'),
       ('kuota', 16, 'Mis. 500 peserta. Pendaftaran otomatis tertutup begitu jumlahnya tercapai. Peserta dengan status_bayar Ditolak tidak dihitung. Kosong = tidak dibatasi.'), ('foto', 34, 'Link foto Google Drive.'), ('posisi_foto', 13, 'Bagian foto yang tetap terlihat di layar HP.'),
       ('poster', 34, 'Link gambar poster. Kalau diisi, muncul tombol Lihat poster.'), ('ajakan', 32, 'Kalimat besar di halaman acara.'), ('deskripsi', 44, 'Penjelasan acara.'),
       ('susunan_acara', 36, 'Satu kegiatan per baris, diawali jam.'), ('fasilitas', 28, 'Yang didapat peserta, satu per baris.'), ('bawaan', 30, 'Yang perlu dibawa, satu per baris.'), ('info_tambahan', 34, 'Catatan lain, satu per baris.'),
+      ('ketentuan', 44, 'Aturan acara, satu per baris: uang kembali atau tidak kalau batal, kalau acara diundur, cara mengambil jersey. Kosong = tidak tampil.'),
       ('koordinat', 24, 'Letak titik kumpul, mis. -6.8597, 107.92074. Di Google Maps: tekan lama lokasinya, lalu salin angkanya.'),
       ('titik_rute', 44, 'Titik rute dari start sampai finish, satu per baris: Nama titik: lintang, bujur. Baris berisi angka saja hanya membelokkan garis.'),
       ('link_maps', 26, 'Link Google Maps.'), ('wa_admin', 17, 'Nomor admin khusus acara ini.'), ('link_daftar', 30, 'Kalau pendaftaran memakai situs lain, isi link-nya di sini. Formulir di website tidak dipakai.'),
@@ -106,7 +108,8 @@ def acara(id, contoh):
 
 TIGA = ['jalan-panjang-eiger-2027', 'night-walk-fest-2027', 'extreme-walk-2027']
 w = tab('Acara', [k for k, _, _ in KA], [acara(i, i != TIGA[0]) for i in TIGA], [x for _, x, _ in KA], range(1, len(KA) + 1), 40)
-pilihan(w, 'J2:J200', '"Buka,Penuh,Tutup"'); pilihan(w, 'M2:M200', '"kiri,tengah,kanan"')
+huruf = lambda k: L([x for x, _, _ in KA].index(k) + 1)
+pilihan(w, f"{huruf('status')}2:{huruf('status')}200", '"Buka,Penuh,Tutup"'); pilihan(w, f"{huruf('posisi_foto')}2:{huruf('posisi_foto')}200", '"kiri,tengah,kanan"')
 
 JENIS = [('Nama', 'Nama peserta. Dipakai sebagai nama di tab Peserta, jadi sebaiknya selalu ada satu.'), ('Nomor WhatsApp', 'Nomor peserta. Nomor yang salah tulis ditolak.'), ('Nomor telepon', 'Nomor orang lain, mis. kontak darurat. Harus berbeda dari nomor peserta.'),
          ('Teks singkat', 'Jawaban satu baris.'), ('Teks panjang', 'Jawaban beberapa baris, mis. alamat.'), ('Angka', 'Hanya menerima angka, mis. usia.'), ('Email', 'Alamat email.'), ('Tanggal', 'Peserta memilih tanggal.'),
@@ -114,19 +117,21 @@ JENIS = [('Nama', 'Nama peserta. Dipakai sebagai nama di tab Peserta, jadi sebai
          ('Pesanan', 'Peserta mengisi jumlah untuk tiap pilihan, mis. ukuran jersey. Kolom harga = harga satu barang, otomatis masuk ke total.'),
          ('Unggah berkas', 'Foto atau PDF, mis. bukti transfer. Tersimpan di Google Drive, link-nya masuk ke tab Peserta.'),
          ('Penjelasan', 'Bukan pertanyaan. Judul dari kolom pertanyaan, poin-poinnya dari kolom pilihan, mis. pernyataan peserta.'), ('Pembayaran', 'Bukan pertanyaan. Menampilkan total otomatis dan langkah bayar dari kolom pilihan.')]
-KF = ['acara', 'pertanyaan', 'jenis', 'wajib', 'pilihan', 'harga', 'keterangan', 'foto', 'syarat']
-w = tab('Formulir', KF, [[br(x.get(k)) for k in KF] for x in d['f']], [28, 56, 18, 9, 50, 13, 40, 34, 22], range(1, 10), 120)
+KF = ['acara', 'pertanyaan', 'jenis', 'wajib', 'pilihan', 'harga', 'keterangan', 'foto', 'syarat', 'sampai']
+w = tab('Formulir', KF, [[br(x.get(k)) for k in KF] for x in d['f']], [28, 56, 18, 9, 50, 13, 40, 34, 22, 14], range(1, 11), 120)
 pilihan(w, 'A2:A300', "Acara!$A$2:$A$200"); pilihan(w, 'C2:C300', f"Petunjuk!$A$JENIS"); pilihan(w, 'D2:D300', '"ya,tidak"')
 validasi_jenis = w.data_validations.dataValidation[1]
 tab('Dokumentasi', ['foto', 'keterangan', 'acara', 'urutan'], [], [60, 40, 26, 10], range(1, 5), 60)
 tab('Tanya', ['pertanyaan', 'jawaban'], [[x['t'], x['j']] for x in d['t']], [46, 90], [1, 2], 30)
 
-KP = ['kode', 'waktu', 'acara', 'nama', 'wa', 'total', 'status_bayar', 'google_form', 'id_acara']
+KP = ['kode', 'waktu', 'acara', 'nama', 'wa', 'total', 'status_bayar', 'hadir', 'google_form', 'id_acara']
 w = wb.create_sheet('Peserta')
 for i, k in enumerate(KP, 1):
-    c = w.cell(1, i, k); c.font = judul; c.fill = kepala; w.column_dimensions[L(i)].width = [12, 20, 28, 28, 18, 14, 15, 18, 26][i - 1]
+    c = w.cell(1, i, k); c.font = judul; c.fill = kepala; w.column_dimensions[L(i)].width = [12, 20, 28, 28, 18, 14, 15, 9, 18, 26][i - 1]
 w.freeze_panes = 'E2'; w.row_dimensions[1].height = 24
-pilihan(w, 'G2:G5000', '"Belum dicek,Lunas,Ditolak"')
+pilihan(w, 'G2:G5000', '"Belum dicek,Lunas,Ditolak"'); pilihan(w, 'H2:H5000', '"ya"')
+w = wb.create_sheet('Rekap'); w.cell(1, 1, 'Terisi otomatis setelah skrip dipasang. Jangan diubah di sini.').font = abu
+for i, x in enumerate([32, 40, 20, 14, 14, 16, 18, 10], 1): w.column_dimensions[L(i)].width = x
 
 p = wb['Sheet']; p.title = 'Petunjuk'; p.column_dimensions['A'].width = 24; p.column_dimensions['B'].width = 112; p.sheet_view.showGridLines = False
 r = 1; sub = Font(name=F, size=13, bold=True, color='C22E0C')
@@ -143,7 +148,8 @@ tulis('Spreadsheet admin Sumedang Walkers', gaya=Font(name=F, size=18, bold=True
 tulis('Isi tiap tab', gaya=sub)
 for a, b in [('Tampilan', 'Warna, logo, judul, tulisan, dan bagian yang disembunyikan.'), ('Pengaturan', 'Nomor admin, link, dan jalan Sabtu.'), ('Acara', 'Jadwal dan isi halaman tiap acara. Satu baris = satu acara.'),
              ('Formulir', 'Pertanyaan pendaftaran. Satu baris = satu pertanyaan, urutannya sama dengan di website.'), ('Dokumentasi', 'Foto di galeri beranda.'), ('Tanya', 'Tanya jawab. Isinya masih draf; sesuaikan dulu.'),
-             ('Peserta', 'Terisi otomatis dari pendaftaran di website. Yang diisi admin hanya status_bayar. Kolom baru muncul sendiri kalau ada pertanyaan baru.')]: tulis(a, b)
+             ('Peserta', 'Terisi otomatis dari pendaftaran di website. Yang diisi admin hanya status_bayar, dan hadir di hari acara. Kolom baru muncul sendiri kalau ada pertanyaan baru.'),
+             ('Rekap', 'Terisi otomatis: jumlah peserta, uang masuk, yang belum dicek, yang hadir, dan jumlah tiap ukuran jersey.')]: tulis(a, b)
 r += 1; tulis('Cara mengisi', gaya=sub)
 tulis('Sel kuning', 'Hanya sel kuning yang diisi. Nama tab dan baris judul jangan diubah. Baris boleh ditambah.')
 tulis('Lebih dari satu isi', 'Tulis satu per baris di dalam sel yang sama: Alt+Enter di komputer (Option+Enter di Mac).')
@@ -161,10 +167,11 @@ validasi_jenis.formula1 = f'Petunjuk!$A${awal}:$A${r - 1}'
 r += 1; tulis('Kolom di tab Formulir', gaya=sub)
 for a, b in [('acara', 'id acaranya, sama dengan di tab Acara. Kosong = dipakai semua acara yang tidak punya baris sendiri.'), ('pertanyaan', 'Tulisan pertanyaannya. Jadi judul kolom di tab Peserta; kalau diubah, jawaban berikutnya masuk ke kolom baru.'), ('jenis', 'Pilih dari daftar di atas.'),
              ('wajib', 'ya = harus diisi.'), ('pilihan', 'Untuk Pilihan, Daftar turun, Centang, dan Pesanan. Satu per baris.'), ('harga', 'Khusus Pesanan, mis. Rp120.000.'), ('keterangan', 'Bantuan kecil di dekat pertanyaan.'), ('foto', 'Link foto Google Drive, mis. gambar jersey.'),
-             ('syarat', 'Boleh kosong. Untuk Pilihan: jawaban yang boleh lanjut, mis. Setuju. Untuk Angka: rentangnya, mis. 17-60. Peserta yang tidak memenuhi tidak bisa mendaftar.')]: tulis(a, b)
+             ('syarat', 'Boleh kosong. Untuk Pilihan: jawaban yang boleh lanjut, mis. Setuju. Untuk Angka: rentangnya, mis. 17-60. Peserta yang tidak memenuhi tidak bisa mendaftar.'),
+             ('sampai', 'Boleh kosong. Tanggal terakhir pertanyaan ini dipakai, mis. 25/12/2026 untuk pesanan jersey. Setelah itu hilang dari formulir.')]: tulis(a, b)
 r += 1; tulis('Kolom di tab Acara', gaya=sub)
 for k, _, b in KA: tulis(k, b)
 wb.move_sheet('Petunjuk', -(len(wb.sheetnames) - 1)) if wb.sheetnames[0] != 'Petunjuk' else None
 wb.active = 0
-for w in wb: w.sheet_properties.tabColor = {'Petunjuk': INK, 'Peserta': '2E7D32'}.get(w.title, OR)
+for w in wb: w.sheet_properties.tabColor = {'Petunjuk': INK, 'Peserta': '2E7D32', 'Rekap': '2E7D32'}.get(w.title, OR)
 out = R / 'sheet-template/Sheet Admin Sumedang Walkers.xlsx'; wb.save(out); print(wb.sheetnames, 'jenis', validasi_jenis.formula1)

@@ -1,6 +1,6 @@
 // Formulir pendaftaran yang disusun admin di tab Formulir. Logika murni, tanpa DOM.
 // Aturannya diperiksa lagi oleh spreadsheet/Kode.gs; kalau mengubah jenis pertanyaan, ubah keduanya.
-import { parseDaftar, normalizePhone, formatRupiah } from './data.js';
+import { parseDaftar, parseDate, todayJakarta, normalizePhone, formatRupiah } from './data.js';
 
 const JENIS = [
   [/^nama/, 'nama'], [/whatsapp/, 'wa'], [/telepon/, 'telp'], [/panjang/, 'paragraf'], [/^angka/, 'angka'], [/^email/, 'email'], [/^tanggal/, 'tanggal'],
@@ -14,7 +14,8 @@ const angka = s => Number(String(s ?? '').replace(/\D/g, ''));
 export const adaIsian = q => !TANPA_ISIAN.includes(q.jenis);
 
 // Baris milik acara itu, sesuai urutannya di Sheet. Kalau tidak ada, dipakai baris yang kolom acaranya kosong.
-export function bacaFormulir(rows, id) {
+// Pertanyaan yang tanggal di kolom sampai-nya sudah lewat tidak ditampilkan lagi.
+export function bacaFormulir(rows, id, hari = todayJakarta()) {
   const isi = (rows || []).filter(r => String(r.pertanyaan ?? '').trim());
   const sendiri = isi.filter(r => kecil(r.acara) === kecil(id));
   const pernah = {};
@@ -23,8 +24,8 @@ export function bacaFormulir(rows, id) {
     const pilihan = parseDaftar(r.pilihan);
     let jenis = JENIS.find(([p]) => p.test(kecil(r.jenis)))?.[1] || 'teks';
     if (BERPILIHAN.includes(jenis) && !pilihan.length) jenis = 'teks';
-    return { id: `q${i}`, judul: n > 1 ? `${judul} (${n})` : judul, jenis, wajib: /^(ya|y|wajib)$/.test(kecil(r.wajib)), pilihan, harga: angka(r.harga), syarat: String(r.syarat ?? '').trim(), bantuan: String(r.keterangan ?? '').trim(), foto: String(r.foto ?? '').trim() };
-  });
+    return { id: `q${i}`, sampai: parseDate(r.sampai) || '', judul: n > 1 ? `${judul} (${n})` : judul, jenis, wajib: /^(ya|y|wajib)$/.test(kecil(r.wajib)), pilihan, harga: angka(r.harga), syarat: String(r.syarat ?? '').trim(), bantuan: String(r.keterangan ?? '').trim(), foto: String(r.foto ?? '').trim() };
+  }).filter(q => !q.sampai || q.sampai >= hari);
 }
 
 export const rincian = pesanan => (pesanan || []).map(([p, n]) => `${p} ×${n}`).join(', ');

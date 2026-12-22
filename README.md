@@ -38,8 +38,9 @@ Website komunitas jalan kaki Sumedang Walkers: beranda beranimasi, halaman detai
 | `ajakan` | Kalimat besar di halaman acara |
 | `deskripsi` | Penjelasan acara |
 | `wa_admin` | Nomor WA khusus acara ini (boleh kosong, nanti memakai nomor utama) |
-| `koordinat` | Letak titik kumpul untuk peta, mis. `-6.8597, 107.92074`. Caranya: di Google Maps tekan lama lokasinya, lalu salin angkanya. Boleh kosong kalau `titik_kumpul` memuat "Alun-alun Sumedang", "Gedung Negara", atau "IPDN", karena sudah dikenal otomatis |
+| `koordinat` | Letak titik kumpul untuk peta, mis. `-6.8597, 107.92074`. Caranya: di Google Maps tekan lama lokasinya, lalu salin angkanya. Boleh kosong kalau `titik_kumpul` memuat "Alun-alun Sumedang", "Gedung Negara", "0 KM Sumedang", atau "IPDN", karena sudah dikenal otomatis |
 | `kuota` | mis. `500 peserta` |
+| `titik_rute` | Titik-titik rute berurutan dari start sampai finish, satu per baris (Alt+Enter): `Nama titik: -6.85611, 107.91749`. Garis rutenya dicarikan otomatis lewat jalan. Baris berisi koordinat saja (tanpa nama) hanya membelokkan garis dan tidak tampil sebagai titik. Boleh kosong: peta hanya menampilkan titik kumpul |
 | `susunan_acara` | Satu kegiatan per baris (Alt+Enter di dalam sel) atau dipisah `\|`, diawali jam: `05.30 Registrasi ulang` |
 | `fasilitas` | Yang didapat peserta, satu per baris atau dipisah `\|` |
 | `bawaan` | Yang perlu dibawa peserta, satu per baris atau dipisah `\|` |
@@ -47,7 +48,9 @@ Website komunitas jalan kaki Sumedang Walkers: beranda beranimasi, halaman detai
 
 Kolom yang kosong tidak ditampilkan. Perkiraan langkah dan waktu dihitung otomatis dari `jarak` (1 langkah = 75 cm, 5 km/jam).
 
-**Peta** tersedia untuk pusat kota Sumedang dan Jatinangor–Tanjungsari. Di luar itu halaman hanya menampilkan tombol ke Google Maps.
+**Peta** tersedia untuk pusat kota Sumedang, Jatinangor–Tanjungsari, dan koridor Sumedang–Bandung (jalan utama saja). Di luar itu halaman hanya menampilkan tombol ke Google Maps.
+
+**Kalau garis rute lewat jalan yang salah**, tambahkan satu baris koordinat tanpa nama di jalan yang benar, di antara dua titik yang bermasalah. Jarak KM tiap titik dihitung dari garis rute itu, jadi tetap cocokkan dengan hasil survei panitia.
 
 Acara yang tanggalnya sudah lewat otomatis hilang dari daftar. Perubahan di Sheet muncul di website dalam beberapa menit.
 
@@ -96,6 +99,7 @@ Pengunjung mengisi form → tekan **Daftar via WhatsApp** → WhatsApp terbuka d
 - Tes logika: `npm test` (Node 18+).
 - Animasi: GSAP 3.15 + ScrollTrigger + Lenis 1.3 (di `vendor/`). Pengunjung dengan pengaturan "kurangi gerakan" mendapat versi tanpa animasi besar.
 - `js/fit.js` membuat judul selebar layar, `js/montage.js` mewarnai dan mengganti foto pembuka, `js/anim.js` berisi semua animasi (gerakan yang mengikuti gulir memakai ViewTimeline, dengan cadangan ScrollTrigger untuk browser lama).
+- `js/rute.js` mencari rute lewat jalan dari titik-titik di kolom `titik_rute`.
 - `js/peta.js` menggambar peta dari `assets/peta/*.js` (jalan, sungai, taman). Data © OpenStreetMap contributors dan Overture Maps Foundation, lisensi ODbL; tulisan sumber di peta wajib dipertahankan.
 - Suhu di halaman acara dari Open-Meteo (gratis, tanpa kunci); kalau gagal, kolom suhu disembunyikan.
 - Font: Archivo (variable) dan Inter, disimpan lokal di `assets/fonts/` (lisensi OFL).

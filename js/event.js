@@ -4,6 +4,7 @@ import {
   lokasiAcara, parseDaftar, parseSusunan, estimasi, hariLagi, formatTanggalPanjang, calendarUrl, buildAskLink,
 } from './data.js';
 import { TEMPAT, adaPeta, petaHtml, buatPeta } from './peta.js';
+import { parseTitik, petunjukRute } from './rute.js';
 import { $, $$, esc, safeUrl, renderMenu, setupMenu, setupSteps, fetchTemperature } from './ui.js';
 import { setupFit, linesHtml, maxChars } from './fit.js';
 
@@ -40,8 +41,12 @@ function render(ev, settings) {
     ['Kuota', esc(ev.kuota)],
   ].filter(([, v]) => v);
 
-  const lokasi = lokasiAcara(ev, TEMPAT);
-  const berpeta = adaPeta(lokasi);
+  const titikSheet = parseTitik(ev.titik_rute);
+  const lokasi = lokasiAcara(ev, TEMPAT) || titikSheet[0] || null;
+  const semuaTitik = titikSheet.length > 1 ? titikSheet : [];
+  // Rute di luar wilayah peta: tampilkan titik kumpulnya saja, rutenya tetap bisa dibuka di Google Maps.
+  const titik = lokasi && adaPeta([lokasi, ...semuaTitik]) ? semuaTitik : [];
+  const berpeta = !!lokasi && adaPeta([lokasi, ...titik]);
   const rute = lokasi ? `https://www.google.com/maps/dir/?api=1&destination=${lokasi.lat},${lokasi.lon}` : maps;
   const susunan = parseSusunan(ev.susunan_acara);
   const daftar = [['Yang kamu dapat', parseDaftar(ev.fasilitas)], ['Yang perlu dibawa', parseDaftar(ev.bawaan)]].filter(([, x]) => x.length);
@@ -93,8 +98,9 @@ function render(ev, settings) {
     <div class="ev-details">${detail.map(([k, v]) => `<div><span class="label">${k}</span><strong>${v}</strong></div>`).join('')}</div>
     ${ev.titik_kumpul || berpeta ? `<section class="peta" id="lokasi">
       <div class="peta__head"><div><h2 class="lead">Titik kumpul</h2><strong>${esc(ev.titik_kumpul)}</strong></div>
-        ${rute ? `<a class="pill pill--solid" href="${esc(rute)}" target="_blank" rel="noopener">${lokasi ? 'Buka rute' : 'Cari di Google Maps'}</a>` : ''}</div>
-      ${berpeta ? `<div class="peta__isi">${petaHtml(ev.titik_kumpul || ev.nama)}</div>` : ''}
+        ${rute ? `<a class="pill pill--solid" href="${esc(rute)}" target="_blank" rel="noopener">${lokasi ? 'Arah ke sini' : 'Cari di Google Maps'}</a>` : ''}</div>
+      ${berpeta ? `<div class="peta__isi">${petaHtml(ev.titik_kumpul || ev.nama, titik)}</div>` : ''}
+      ${semuaTitik.length ? `<a class="peta__gmaps" href="${esc(petunjukRute(semuaTitik))}" target="_blank" rel="noopener">Buka rute lengkap di Google Maps</a>` : ''}
     </section>` : ''}
     ${susunan.length ? `<section class="susunan"><h2 class="lead">Susunan acara</h2>
       <ol>${susunan.map(s => `<li><svg aria-hidden="true"><use href="#jejak"/></svg><b>${esc(s.jam)}</b><span>${esc(s.isi)}</span></li>`).join('')}</ol></section>` : ''}
@@ -119,7 +125,7 @@ function render(ev, settings) {
 
   if (st === 'BUKA') setupForm(ev, settings, adaKaos);
   setupBagikan(ev);
-  return berpeta ? lokasi : null;
+  return berpeta ? { lokasi, titik } : null;
 }
 
 function setupBagikan(ev) {
@@ -139,12 +145,17 @@ function setupBagikan(ev) {
 }
 
 // Peta baru dimuat saat hampir terlihat, dan animasinya mulai saat masuk layar.
-function setupPeta(lokasi, tenang) {
+function setupPeta(peta, tenang) {
   const el = $('.peta__isi');
   let siap;
   const lihat = (margin, cb) => { const o = new IntersectionObserver(([e]) => { if (e.isIntersecting) { o.disconnect(); cb(); } }, { rootMargin: margin }); o.observe(el); };
-  lihat('700px 0px', () => { siap = buatPeta(el, lokasi, tenang); siap.catch(() => el.remove()); });
-  lihat('0px 0px -22% 0px', () => siap?.then(masuk => masuk(), () => {}));
+  const muat = () => {
+    if (!siap) { siap = buatPeta(el, { ...peta, tenang }); siap.catch(e => { console.warn('[Sumedang Walkers] Peta gagal dimuat:', e.message); el.remove(); }); }
+    return siap;
+  };
+  setTimeout(() => lihat('700px 0px', muat), tenang ? 0 : 1600); // jangan berebut dengan animasi pembuka
+  // Kalau halaman langsung melompat ke peta, pemicu ini bisa datang lebih dulu; muat() memastikan petanya tetap dimuat.
+  lihat('0px 0px -22% 0px', () => muat().then(masuk => masuk(), () => {}));
 }
 
 function setupForm(ev, settings, adaKaos) {
@@ -189,14 +200,14 @@ async function main() {
   const id = new URLSearchParams(location.search).get('id');
   const ev = data.events.find(e => e.id === id);
   if (!ev) { notFound(); await setupFit(); setupSteps(); anim.openCurtain(); return; }
-  const lokasi = render(ev, data.settings);
+  const peta = render(ev, data.settings);
   renderMenu(data.events, data.settings); // isi ulang link grup di bagian baru
   const place = () => $('#event-root').style.setProperty('--dh', $('.ev-date').offsetHeight + 'px');
   await setupFit(() => requestAnimationFrame(place));
   place();
   setupSteps();
   anim.eventIntro();
-  if (lokasi) setupPeta(lokasi, anim.reduced);
+  if (peta) setupPeta(peta, anim.reduced);
   anim.openCurtain();
 }
 

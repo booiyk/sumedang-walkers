@@ -96,6 +96,6 @@ Pengunjung mengisi form → tekan **Daftar via WhatsApp** → WhatsApp terbuka d
 - Tes logika: `npm test` (Node 18+).
 - Animasi: GSAP 3.15 + ScrollTrigger + Lenis 1.3 (di `vendor/`). Pengunjung dengan pengaturan "kurangi gerakan" mendapat versi tanpa animasi besar.
 - `js/fit.js` membuat judul selebar layar, `js/montage.js` mewarnai dan mengganti foto pembuka, `js/anim.js` berisi semua animasi (gerakan yang mengikuti gulir memakai ViewTimeline, dengan cadangan ScrollTrigger untuk browser lama).
-- `js/peta.js` menggambar peta dari `assets/peta/*.json` (jalan, sungai, taman). Data © OpenStreetMap contributors dan Overture Maps Foundation, lisensi ODbL; tulisan sumber di peta wajib dipertahankan.
+- `js/peta.js` menggambar peta dari `assets/peta/*.js` (jalan, sungai, taman). Data © OpenStreetMap contributors dan Overture Maps Foundation, lisensi ODbL; tulisan sumber di peta wajib dipertahankan.
 - Suhu di halaman acara dari Open-Meteo (gratis, tanpa kunci); kalau gagal, kolom suhu disembunyikan.
 - Font: Archivo (variable) dan Inter, disimpan lokal di `assets/fonts/` (lisensi OFL).

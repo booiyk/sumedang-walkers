@@ -35,7 +35,7 @@ const TINGKAT = [7.4, 4.7, 3, 1.9, 1.15]; // meter per piksel
 const HALUS = 'cubic-bezier(.16, 1, .3, 1)';
 
 export async function buatPeta(el, lokasi, tenang) {
-  const data = await fetch(`assets/peta/${wilayahOf(lokasi)}.json`).then(r => { if (!r.ok) throw new Error('peta ' + r.status); return r.json(); });
+  const { default: data } = await import(`../assets/peta/${wilayahOf(lokasi)}.js`);
   const [W, , , N] = data.bbox;
   const canvas = $('canvas', el), kotak = $('.peta__kotak', el), g = canvas.getContext('2d');
   const kx = Math.cos(lokasi.lat * Math.PI / 180) * 1.1132, ky = 1.1057; // satuan data (1e-5 derajat) ke meter

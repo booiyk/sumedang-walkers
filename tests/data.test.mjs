@@ -1,9 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  parseCSV, rowsToObjects, parseSettings, parseDate, formatDateID,
-  eventStatus, upcomingEvents, driveImage, normalizePhone,
-  validateRegistration, buildWaLink, splitLines, nextSaturday, seasonYear,
+  parseCSV, rowsToObjects, parseSettings, parseDate, formatDateID, eventStatus, upcomingEvents, driveImage, normalizePhone, validateRegistration, buildWaLink, splitLines, nextSaturday, seasonYear, parseKoordinat, lokasiAcara, parseDaftar, parseSusunan, estimasi, hariLagi, formatTanggalPanjang, calendarUrl, buildAskLink,
 } from '../js/data.js';
 
 test('parseCSV handles quotes, commas and newlines in cells', () => {
@@ -129,4 +127,73 @@ test('nextSaturday memakai waktu WIB', () => {
 test('seasonYear: Desember sudah dihitung musim tahun depan', () => {
   assert.equal(seasonYear(new Date('2026-12-22T05:00:00Z')), 2027);
   assert.equal(seasonYear(new Date('2027-03-01T05:00:00Z')), 2027);
+});
+
+test('parseKoordinat: angka biasa dan link Google Maps panjang', () => {
+  const alun = { lat: -6.8597, lon: 107.92074 };
+  assert.deepEqual(parseKoordinat('-6.8597, 107.92074'), alun);
+  assert.deepEqual(parseKoordinat('https://www.google.com/maps/@-6.8597,107.92074,17z'), alun);
+  // !3d!4d = letak tempatnya, lebih tepat daripada @ (tengah layar)
+  assert.deepEqual(parseKoordinat('https://www.google.com/maps/place/X/@-6.1,107.1,17z/data=!3m1!3d-6.8597!4d107.92074'), alun);
+  assert.deepEqual(parseKoordinat('https://maps.google.com/?q=-6.8597,107.92074'), alun);
+  assert.equal(parseKoordinat('https://maps.app.goo.gl/abc123'), null);
+  assert.equal(parseKoordinat('Alun-alun'), null);
+  assert.equal(parseKoordinat('-96.8, 107.9'), null);
+  assert.equal(parseKoordinat(undefined), null);
+});
+
+test('lokasiAcara: koordinat, lalu link, lalu nama tempat yang dikenal', () => {
+  const tempat = [{ cari: 'gedung negara', lat: 1, lon: 2 }];
+  assert.deepEqual(lokasiAcara({ koordinat: '-6.5,107.5', titik_kumpul: 'Gedung Negara' }, tempat), { lat: -6.5, lon: 107.5 });
+  assert.deepEqual(lokasiAcara({ link_maps: 'https://maps.google.com/?q=-6.6,107.6', titik_kumpul: 'Gedung Negara' }, tempat), { lat: -6.6, lon: 107.6 });
+  assert.deepEqual(lokasiAcara({ titik_kumpul: 'GEDUNG NEGARA Sumedang' }, tempat), { lat: 1, lon: 2 });
+  assert.equal(lokasiAcara({ titik_kumpul: '0 KM Sumedang' }, tempat), null);
+  assert.equal(lokasiAcara({}, tempat), null);
+});
+
+test('parseDaftar dan parseSusunan: pisah baris baru atau garis tegak', () => {
+  assert.deepEqual(parseDaftar('Air minum | Topi\nJas hujan\n\n'), ['Air minum', 'Topi', 'Jas hujan']);
+  assert.deepEqual(parseDaftar(undefined), []);
+  assert.deepEqual(parseSusunan('05.30 Registrasi ulang | 6:00 - Start\nHiburan'), [
+    { jam: '05.30', isi: 'Registrasi ulang' }, { jam: '06.00', isi: 'Start' }, { jam: '', isi: 'Hiburan' },
+  ]);
+});
+
+test('estimasi langkah dan waktu dari jarak', () => {
+  assert.deepEqual(estimasi('7K'), { langkah: 9300, waktu: '1 jam 25 menit' });
+  assert.deepEqual(estimasi('7,5 km'), { langkah: 10000, waktu: '1 jam 30 menit' });
+  assert.deepEqual(estimasi('45K'), { langkah: 60000, waktu: '9 jam' });
+  assert.deepEqual(estimasi('3K'), { langkah: 4000, waktu: '35 menit' });
+  assert.equal(estimasi('jauh'), null);
+  assert.equal(estimasi(''), null);
+});
+
+test('hariLagi dan formatTanggalPanjang', () => {
+  assert.equal(hariLagi('2027-04-24', '2026-12-22'), 123);
+  assert.equal(hariLagi('2026-12-22', '2026-12-22'), 0);
+  assert.equal(hariLagi('2026-12-21', '2026-12-22'), null);
+  assert.equal(hariLagi('segera', '2026-12-22'), null);
+  assert.equal(formatTanggalPanjang('2027-04-24'), 'Sabtu, 24 April 2027');
+  assert.equal(formatTanggalPanjang('segera'), 'segera');
+});
+
+test('calendarUrl memakai waktu WIB dan perkiraan selesai', () => {
+  const u = new URL(calendarUrl({ nama: 'Hari Jadi Walk', tanggal: '2027-04-24', jam: '06.00', jarak: '7K', titik_kumpul: 'Gedung Negara' }));
+  assert.equal(u.hostname, 'calendar.google.com');
+  assert.equal(u.searchParams.get('text'), 'Hari Jadi Walk');
+  assert.equal(u.searchParams.get('dates'), '20270424T060000/20270424T090000');
+  assert.equal(u.searchParams.get('ctz'), 'Asia/Jakarta');
+  assert.equal(u.searchParams.get('location'), 'Gedung Negara');
+  // lewat tengah malam, dan jarak panjang
+  assert.equal(new URL(calendarUrl({ nama: 'A', tanggal: '2027-12-31', jam: '22.00', jarak: '45K' })).searchParams.get('dates'), '20271231T220000/20280101T070000');
+  // tanpa jam: seharian
+  assert.equal(new URL(calendarUrl({ nama: 'A', tanggal: '2027-12-31' })).searchParams.get('dates'), '20271231/20280101');
+  assert.equal(calendarUrl({ nama: 'A', tanggal: 'segera' }), '');
+});
+
+test('buildAskLink', () => {
+  const url = buildAskLink('0812-1111-2222', { nama: 'Extreme Walk', tanggal: '2027-06-12' });
+  assert.ok(url.startsWith('https://wa.me/6281211112222?text='));
+  assert.match(decodeURIComponent(url), /mau tanya tentang Extreme Walk \(12 JUN 2027\)/);
+  assert.equal(buildAskLink('', { nama: 'X' }), '');
 });

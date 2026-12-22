@@ -1,5 +1,9 @@
 import { loadAll } from './store.js';
-import { driveImage, eventStatus, formatDateID, todayJakarta, validateRegistration, buildWaLink, splitLines } from './data.js';
+import {
+  driveImage, eventStatus, formatDateID, todayJakarta, validateRegistration, buildWaLink, splitLines,
+  lokasiAcara, parseDaftar, parseSusunan, estimasi, hariLagi, formatTanggalPanjang, calendarUrl, buildAskLink,
+} from './data.js';
+import { TEMPAT, adaPeta, petaHtml, buatPeta } from './peta.js';
 import { $, $$, esc, safeUrl, renderMenu, setupMenu, setupSteps, fetchTemperature } from './ui.js';
 import { setupFit, linesHtml, maxChars } from './fit.js';
 
@@ -23,12 +27,29 @@ function render(ev, settings) {
     (ev.titik_kumpul ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.titik_kumpul + ', Sumedang')}` : '');
   document.title = `${ev.nama} — Sumedang Walkers`;
 
+  // Baris yang kosong di Sheet tidak ditampilkan.
+  const est = estimasi(ev.jarak);
   const detail = [
-    ['Jam', ev.jam ? `${esc(ev.jam)} WIB` : '-'],
-    ['Titik kumpul', maps ? `<a href="${esc(maps)}" target="_blank" rel="noopener">${esc(ev.titik_kumpul || 'Lihat peta')}</a>` : esc(ev.titik_kumpul || '-')],
-    ['Jarak', esc(ev.jarak || '-')],
-    ['Biaya', esc(ev.biaya || '-')],
-  ];
+    ['Hari', esc(formatTanggalPanjang(ev.tanggal))],
+    ['Jam', ev.jam && `${esc(ev.jam)} WIB`],
+    ['Jarak', esc(ev.jarak)],
+    ['Perkiraan langkah', est && `±${est.langkah.toLocaleString('id-ID')}`],
+    ['Perkiraan waktu jalan', est && `±${est.waktu}`],
+    ['Biaya', esc(ev.biaya)],
+    ['Kaos peserta', adaKaos && 'Ada'],
+    ['Kuota', esc(ev.kuota)],
+  ].filter(([, v]) => v);
+
+  const lokasi = lokasiAcara(ev, TEMPAT);
+  const berpeta = adaPeta(lokasi);
+  const rute = lokasi ? `https://www.google.com/maps/dir/?api=1&destination=${lokasi.lat},${lokasi.lon}` : maps;
+  const susunan = parseSusunan(ev.susunan_acara);
+  const daftar = [['Yang kamu dapat', parseDaftar(ev.fasilitas)], ['Yang perlu dibawa', parseDaftar(ev.bawaan)]].filter(([, x]) => x.length);
+  const catatan = parseDaftar(ev.info_tambahan);
+  const tanya = buildAskLink(ev.wa_admin || settings.wa_admin_utama, ev);
+  const kalender = st === 'SELESAI' ? '' : calendarUrl(ev);
+  const sisa = st === 'SELESAI' ? null : hariLagi(ev.tanggal, todayJakarta());
+  const sisaTeks = sisa === null ? '' : sisa === 0 ? ' · Hari ini!' : sisa === 1 ? ' · Besok' : ` · ${sisa} hari lagi`;
 
   const form = st === 'BUKA' ? `
     <form class="form" id="reg-form" novalidate>
@@ -60,12 +81,26 @@ function render(ev, settings) {
     </section>
     ${foto ? `<figure class="ev-photo bw"><div class="ev-zoom"><img src="${esc(foto)}" alt="${esc(ev.nama)}"></div></figure>` : ''}
     <div class="display ev-date" data-fit="${innerWidth < 700 ? '.17' : '.1'}">${linesHtml([formatDateID(ev.tanggal)])}</div>
-    <p class="ev-status" data-s="${st}">${STATUS_TEXT[st]}</p>
+    <p class="ev-status" data-s="${st}">${STATUS_TEXT[st]}<span>${sisaTeks}</span></p>
     <section class="ev-copy">
       ${ev.ajakan ? `<h2>${esc(ev.ajakan)}</h2>` : ''}
       ${ev.deskripsi ? `<p>${esc(ev.deskripsi)}</p>` : ''}
+      <div class="btn-row">
+        ${kalender ? `<a class="pill" href="${esc(kalender)}" target="_blank" rel="noopener">Simpan ke kalender</a>` : ''}
+        <button class="pill" type="button" id="bagikan">Bagikan</button>
+      </div>
     </section>
     <div class="ev-details">${detail.map(([k, v]) => `<div><span class="label">${k}</span><strong>${v}</strong></div>`).join('')}</div>
+    ${ev.titik_kumpul || berpeta ? `<section class="peta" id="lokasi">
+      <div class="peta__head"><div><h2 class="lead">Titik kumpul</h2><strong>${esc(ev.titik_kumpul)}</strong></div>
+        ${rute ? `<a class="pill pill--solid" href="${esc(rute)}" target="_blank" rel="noopener">${lokasi ? 'Buka rute' : 'Cari di Google Maps'}</a>` : ''}</div>
+      ${berpeta ? `<div class="peta__isi">${petaHtml(ev.titik_kumpul || ev.nama)}</div>` : ''}
+    </section>` : ''}
+    ${susunan.length ? `<section class="susunan"><h2 class="lead">Susunan acara</h2>
+      <ol>${susunan.map(s => `<li><svg aria-hidden="true"><use href="#jejak"/></svg><b>${esc(s.jam)}</b><span>${esc(s.isi)}</span></li>`).join('')}</ol></section>` : ''}
+    ${daftar.length ? `<section class="bekal">${daftar.map(([j, x]) => `<div><h2 class="lead">${j}</h2><ul>${x.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>`).join('')}</section>` : ''}
+    ${catatan.length || tanya ? `<section class="tanya">${catatan.map(c => `<p>${esc(c)}</p>`).join('')}
+      ${tanya ? `<div class="tanya__baris"><strong>Ada yang ingin ditanyakan?</strong><a class="pill" href="${esc(tanya)}" target="_blank" rel="noopener">Tanya admin</a></div>` : ''}</section>` : ''}
     <section class="reg field" id="daftar">
       <h2 class="display" data-fit="${innerWidth < 700 ? '.28' : '.14'}">${linesHtml([st === 'BUKA' ? 'Ikut jalan' : STATUS_TEXT[st]])}</h2>
       ${form}
@@ -83,6 +118,33 @@ function render(ev, settings) {
   });
 
   if (st === 'BUKA') setupForm(ev, settings, adaKaos);
+  setupBagikan(ev);
+  return berpeta ? lokasi : null;
+}
+
+function setupBagikan(ev) {
+  const btn = $('#bagikan');
+  btn.addEventListener('click', async () => {
+    const data = { title: ev.nama, text: `${ev.nama}, ${formatTanggalPanjang(ev.tanggal)}`, url: location.href };
+    try {
+      if (navigator.share) { await navigator.share(data); return; }
+      await navigator.clipboard.writeText(data.url);
+      btn.textContent = 'Link disalin';
+    } catch (e) {
+      if (e.name === 'AbortError') return; // pengunjung menutup menu bagikan
+      btn.textContent = 'Salin link dari bilah alamat';
+    }
+    setTimeout(() => { btn.textContent = 'Bagikan'; }, 2500);
+  });
+}
+
+// Peta baru dimuat saat hampir terlihat, dan animasinya mulai saat masuk layar.
+function setupPeta(lokasi, tenang) {
+  const el = $('.peta__isi');
+  let siap;
+  const lihat = (margin, cb) => { const o = new IntersectionObserver(([e]) => { if (e.isIntersecting) { o.disconnect(); cb(); } }, { rootMargin: margin }); o.observe(el); };
+  lihat('700px 0px', () => { siap = buatPeta(el, lokasi, tenang); siap.catch(() => el.remove()); });
+  lihat('0px 0px -22% 0px', () => siap?.then(masuk => masuk(), () => {}));
 }
 
 function setupForm(ev, settings, adaKaos) {
@@ -127,13 +189,14 @@ async function main() {
   const id = new URLSearchParams(location.search).get('id');
   const ev = data.events.find(e => e.id === id);
   if (!ev) { notFound(); await setupFit(); setupSteps(); anim.openCurtain(); return; }
-  render(ev, data.settings);
+  const lokasi = render(ev, data.settings);
   renderMenu(data.events, data.settings); // isi ulang link grup di bagian baru
   const place = () => $('#event-root').style.setProperty('--dh', $('.ev-date').offsetHeight + 'px');
   await setupFit(() => requestAnimationFrame(place));
   place();
   setupSteps();
   anim.eventIntro();
+  if (lokasi) setupPeta(lokasi, anim.reduced);
   anim.openCurtain();
 }
 

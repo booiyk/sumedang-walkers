@@ -156,3 +156,77 @@ export function seasonYear(now = new Date()) {
   const local = new Date(now.getTime() + WIB);
   return local.getUTCFullYear() + (local.getUTCMonth() === 11 ? 1 : 0);
 }
+
+// ---------- Informasi lengkap acara ----------
+
+// "-6.8597, 107.92074" atau link Google Maps panjang. Link pendek (maps.app.goo.gl) tidak memuat koordinat.
+export function parseKoordinat(str) {
+  const s = String(str ?? '').trim();
+  const N = '(-?\\d{1,3}(?:\\.\\d+)?)';
+  const m = s.match(new RegExp(`!3d${N}!4d${N}`)) || s.match(new RegExp(`@${N},${N}`)) ||
+    s.match(new RegExp(`[?&](?:q|query|ll|destination)=${N}(?:,|%2C)\\s*${N}`, 'i')) || s.match(new RegExp(`^${N}\\s*[,;]\\s*${N}$`));
+  if (!m) return null;
+  const lat = +m[1], lon = +m[2];
+  return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null;
+}
+
+export function lokasiAcara(ev, tempat) {
+  const dikenal = () => {
+    const nama = (ev.titik_kumpul || '').toLowerCase();
+    const t = tempat.find(x => nama.includes(x.cari));
+    return t ? { lat: t.lat, lon: t.lon } : null;
+  };
+  return parseKoordinat(ev.koordinat) || parseKoordinat(ev.link_maps) || dikenal();
+}
+
+export const parseDaftar = str => String(str ?? '').split(/[|\n]/).map(x => x.trim()).filter(Boolean);
+
+export const parseSusunan = str => parseDaftar(str).map(x => {
+  const m = x.match(/^(\d{1,2})[.:](\d{2})\s*(?:WIB)?\s*[-–:]?\s*(.*)$/i);
+  return m ? { jam: `${pad(m[1])}.${m[2]}`, isi: m[3] } : { jam: '', isi: x };
+});
+
+const kmOf = jarak => {
+  const m = String(jarak ?? '').match(/(\d+(?:[.,]\d+)?)\s*k/i);
+  return m ? parseFloat(m[1].replace(',', '.')) : 0;
+};
+
+// Perkiraan: 1 langkah = 75 cm, jalan santai 5 km/jam.
+export function estimasi(jarak) {
+  const km = kmOf(jarak);
+  if (!km) return null;
+  const menit = Math.round(km / 5 * 60 / 5) * 5;
+  const j = Math.floor(menit / 60), m = menit % 60;
+  return { langkah: Math.round(km * 1000 / 0.75 / 100) * 100, waktu: [j && `${j} jam`, m && `${m} menit`].filter(Boolean).join(' ') };
+}
+
+const utcDay = iso => { const p = parseDate(iso); return p ? Date.parse(p + 'T00:00:00Z') : NaN; };
+
+export function hariLagi(tanggal, today) {
+  const n = Math.round((utcDay(tanggal) - utcDay(today)) / 86400e3);
+  return n >= 0 ? n : null;
+}
+
+export function formatTanggalPanjang(iso) {
+  const t = utcDay(iso);
+  if (Number.isNaN(t)) return iso || '';
+  return new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(t);
+}
+
+// Link "tambah ke Google Kalender". Lama acara: minimal 3 jam, atau selama perkiraan jalan.
+export function calendarUrl(ev) {
+  const day = utcDay(ev.tanggal);
+  if (Number.isNaN(day)) return '';
+  const m = String(ev.jam ?? '').match(/(\d{1,2})[.:](\d{2})/);
+  const fmt = (t, full) => new Date(t).toISOString().replace(/[-:]/g, '').slice(0, full ? 15 : 8);
+  const start = m ? day + (+m[1] * 60 + +m[2]) * 60e3 : day;
+  const end = m ? start + Math.max(3, kmOf(ev.jarak) / 5) * 3600e3 : day + 86400e3;
+  const q = new URLSearchParams({ action: 'TEMPLATE', text: ev.nama || '', dates: `${fmt(start, m)}/${fmt(end, m)}`, ctz: 'Asia/Jakarta', location: ev.titik_kumpul || '', details: ev.deskripsi || '' });
+  return `https://calendar.google.com/calendar/render?${q}`;
+}
+
+export function buildAskLink(admin, ev) {
+  const no = normalizePhone(admin);
+  if (!no) return '';
+  return `https://wa.me/${no}?text=${encodeURIComponent(`Halo Sumedang Walkers! Saya mau tanya tentang ${ev.nama} (${formatDateID(ev.tanggal)}).`)}`;
+}

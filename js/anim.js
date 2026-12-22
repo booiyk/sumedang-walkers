@@ -323,7 +323,7 @@ export async function zoomBack(thumb, img, box) {
 }
 
 export function eventIntro() {
-  if (!ok() || reduced) return;
+  if (!ok() || reduced) { $$('.susunan li').forEach(li => li.classList.add('on')); return; }
   riseLetters('.ev-head h1', .2, false);
   riseLetters('.ev-date', .55, false);
   const photo = $('.ev-photo');
@@ -342,11 +342,26 @@ export function eventIntro() {
     row.style.setProperty('--on', 0);
     gsap.from(row.children, { y: 26, opacity: 0, duration: 1, stagger: .08, ease: OUT, scrollTrigger: { trigger: row, start: 'top 95%', onEnter: () => row.style.setProperty('--on', 1) } });
   });
+  riseIn('.ev-copy .btn-row > *');
+  riseIn('.peta__head > *');
+  // Susunan acara: tiap kegiatan satu langkah, jejaknya menyala saat terlewati.
+  riseIn('.susunan h2');
+  $$('.susunan li').forEach(li => {
+    gsap.from($$('b, span', li), { y: 24, opacity: 0, duration: 1, stagger: .06, ease: OUT, clearProps: 'transform,opacity', scrollTrigger: { trigger: li, start: 'top 94%' } });
+    ScrollTrigger.create({ trigger: li, start: 'top 82%', once: true, onEnter: () => li.classList.add('on') });
+  });
+  $$('.bekal > div').forEach(d => gsap.from(d.querySelectorAll('h2, li'), { y: 24, opacity: 0, duration: 1, stagger: .05, ease: OUT, clearProps: 'transform,opacity', scrollTrigger: { trigger: d, start: 'top 92%' } }));
+  riseIn('.tanya > *');
   riseLetters('.reg h2');
   riseIn('.form > :not([hidden]), .reg .closed, .reg .btn-row > *', { stagger: .06 });
   // Bilah info muncul di awal, lalu menyingkir saat form terlihat supaya tidak menutupi isian.
   const bar = $('.infobar');
   gsap.from(bar, { yPercent: 200, duration: 1.1, delay: .8, ease: OUT });
-  whenPast('.reg', 'top 65%', on => gsap.to(bar, { yPercent: on ? 200 : 0, duration: .7, ease: OUT, overwrite: true }));
+  let hid = false;
+  const checkBar = () => {
+    const on = $('.reg').getBoundingClientRect().top < innerHeight * .65 || (scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 4);
+    if (on !== hid) gsap.to(bar, { yPercent: (hid = on) ? 200 : 0, duration: .7, ease: OUT, overwrite: true });
+  };
+  ScrollTrigger.create({ start: 0, end: 'max', onUpdate: checkBar });
   progressBar();
 }

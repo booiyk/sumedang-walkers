@@ -245,6 +245,48 @@ section { position: relative; }
 .ev-details strong { font-family: var(--display); font-weight: 800; font-stretch: 80%; font-size: clamp(24px, 6.4vw, 44px); line-height: 1.02; text-align: right; }
 .ev-details a { color: var(--orange); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 
+/* Peta titik kumpul */
+.ev-copy .btn-row { margin-top: 16px; }
+.ev-status span { color: var(--white); }
+.ev-details .label { font-size: 15px; }
+.peta__head { display: flex; justify-content: space-between; align-items: end; gap: 16px; padding: 0 var(--pad) 14px; }
+.peta__head strong { display: block; margin-top: 4px; font-family: var(--display); font-weight: 800; font-stretch: 80%; font-size: clamp(27px, 7.4vw, 56px); line-height: .98; letter-spacing: -.01em; color: var(--orange); text-wrap: balance; }
+.peta__head .pill { flex: none; }
+.peta__isi { position: relative; height: clamp(340px, 96vw, 62svh); overflow: hidden; background: #121214; }
+.peta__kotak, .peta__kotak canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.peta__isi:not(.siap) > * { opacity: 0; }
+.peta__titik { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.peta .ring { position: absolute; left: 0; top: 0; translate: -50% -50%; border: 1.5px solid var(--orange); border-radius: 50%; }
+.peta .ring[data-r="800"] { border-style: dashed; opacity: .75; }
+.ring b { position: absolute; left: 50%; top: 0; translate: -50% -50%; padding: 1px 7px; border-radius: 99px; background: var(--orange); color: var(--ink); font-size: 12px; font-weight: 600; font-style: normal; white-space: nowrap; }
+.ring[data-r="400"] b { top: 100%; }
+.pin { position: absolute; left: -22px; top: -55px; width: 44px; height: 55px; }
+.pin path { fill: var(--orange); }
+.pin use { fill: var(--ink); }
+.denyut { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; border-radius: 50%; background: var(--orange); opacity: 0; animation: denyut 2.4s ease-out 1.6s infinite; }
+@keyframes denyut { from { transform: scale(.2); opacity: .6; } to { transform: scale(1.5); opacity: 0; } }
+.peta__zoom { position: absolute; right: var(--pad); top: 14px; display: grid; gap: 6px; }
+.peta__zoom button { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: var(--white); color: var(--ink); font-size: 24px; font-weight: 600; line-height: 1; cursor: pointer; transition: scale .35s cubic-bezier(.16, 1, .3, 1), opacity .25s; }
+.peta__zoom button:active { scale: .9; }
+.peta__zoom button:disabled { opacity: .35; cursor: default; }
+.peta__zoom button:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.peta__sumber { position: absolute; left: 0; bottom: 0; padding: 4px 10px 4px var(--pad); background: rgba(18, 18, 20, .82); color: #b9b4ad; font-size: 11px; text-decoration: none; }
+
+/* Susunan acara: tiap kegiatan satu langkah */
+.susunan, .bekal, .tanya { padding: 24px var(--pad) 0; }
+.susunan ol { list-style: none; margin: 10px 0 0; padding: 0; }
+.susunan li { display: grid; grid-template-columns: 34px minmax(3.1em, auto) 1fr; align-items: center; column-gap: 12px; padding: 7px 0; font-size: 18px; line-height: 1.25; }
+.susunan svg { width: 17px; height: 42px; fill: #3a3a40; rotate: 8deg; transition: fill .5s, scale .6s cubic-bezier(.16, 1, .3, 1); scale: .8; }
+.susunan li:nth-child(even) svg { justify-self: end; transform: scaleX(-1); }
+.susunan li.on svg { fill: var(--orange); scale: 1; }
+.susunan b { font-family: var(--display); font-weight: 800; font-stretch: 80%; font-size: clamp(26px, 7vw, 40px); line-height: 1; font-variant-numeric: tabular-nums; }
+.bekal { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 22px 40px; }
+.bekal ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.bekal li { padding: 9px 0; border-top: 1px solid var(--line); font-size: 18px; line-height: 1.3; }
+.tanya { padding-bottom: 26px; }
+.tanya p { margin: 0 0 10px; max-width: 38em; font-size: 17px; line-height: 1.4; }
+.tanya__baris { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 18px; }
+
 .reg { padding: 22px var(--pad) 40px; }
 .form { display: grid; gap: 16px; max-width: 640px; margin-top: 18px; }
 .f label, .f legend { display: block; padding: 0; margin-bottom: 7px; font-size: 16px; font-weight: 600; color: var(--ink); }

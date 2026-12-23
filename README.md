@@ -2,6 +2,68 @@
 
 Website komunitas jalan kaki Sumedang Walkers: beranda beranimasi, halaman detail acara, dan formulir pendaftaran. Semua isinya diatur dari **satu Google Spreadsheet**, dan data peserta masuk ke Spreadsheet yang sama.
 
+**[Buka website](https://booiyk.github.io/sumedang-walkers/)** · [Fitur](#fitur) · [Animasi](#animasi) · [Panduan admin](#panduan-admin)
+
+[![Video animasi Sumedang Walkers](dokumen/video-sumedang-walkers.webp)](dokumen/video-sumedang-walkers.mp4)
+
+*Ketuk gambarnya untuk membuka video dengan suara (18 detik).*
+
+![Beranda, halaman acara, peta rute, dan halaman absen panitia di HP](dokumen/tampilan.jpg)
+
+> Selama Spreadsheet belum disambungkan, website memakai data contoh dan formulirnya belum mengirim pendaftaran. Cara menyambungkannya ada di [Panduan admin](#panduan-admin).
+
+## Fitur
+
+**Untuk peserta**
+
+- **Jadwal acara** dengan halaman sendiri untuk tiap acara: tanggal, jam, jarak, biaya, susunan acara, bawaan, serta perkiraan langkah dan waktu jalan.
+- **Peta rute** dari start sampai finish, dengan titik-titik yang bisa diketuk dan link ke Google Maps.
+- **Pendaftaran langsung di website**, dibagi beberapa langkah. Jersey boleh lebih dari satu dan totalnya terhitung sendiri.
+- **Upload bukti transfer**, berupa foto atau PDF. Foto besar dikecilkan otomatis.
+- **Isian tidak hilang** kalau halaman tertutup atau sinyal putus sebelum terkirim.
+- **Kode pendaftaran**, gambar bukti daftar yang bisa disimpan, dan cek status pembayaran.
+- **Jalan Sabtu**: hitung mundur, titik kumpul, rute, dan hari libur.
+- **Simpan ke kalender dan bagikan.** Pratinjau link di WhatsApp memuat nama, tanggal, dan jarak acaranya.
+- **Dokumentasi foto dan tanya jawab.**
+
+**Untuk panitia**
+
+- **Satu Google Spreadsheet** untuk isi website, pertanyaan formulir, data peserta, dan rekap. Tidak perlu mengubah kode.
+- **Kuota dan batas waktu** menutup pendaftaran sendiri. Pendaftar ganda ditolak.
+- **Absen lewat HP** dengan PIN: tandai **Hadir** saat berangkat dan **Finish** saat tiba, jamnya tercatat sendiri.
+- **Tetap jalan tanpa sinyal.** Tandanya dikirim saat sinyal kembali.
+- **Kontak darurat** peserta bisa dibuka dari halaman absen.
+- **Rekap otomatis**: jumlah peserta, uang masuk, ukuran jersey, yang hadir, dan yang finish.
+- **Email pemberitahuan** setiap ada pendaftar, dan pesan WhatsApp siap kirim setelah pembayaran dicek.
+- **Bisa dipasang di layar utama HP** seperti aplikasi.
+
+**Keamanan dan kenyamanan**
+
+- Data peserta hanya ada di Spreadsheet panitia dan tidak pernah dikirim ke halaman umum.
+- Ada batas untuk menahan spam, dan jenis berkas yang diunggah diperiksa dari isinya.
+- Kalau Google lambat, pengunjung tetap melihat salinan isi terakhir.
+- Foto baru dimuat saat hampir terlihat, supaya hemat kuota.
+
+## Animasi
+
+| Bagian | Gerakannya |
+|---|---|
+| Pindah halaman | Tirai oranye turun, jejak kaki melangkah, dan nama halaman tujuan tampil |
+| Pembuka | Foto dua warna saling membuka, huruf judul naik satu per satu |
+| Menu | Panel terbuka rata dari atas ke bawah, isinya menyusul berurutan, lalu naik lagi saat ditutup |
+| Penghitung langkah | Angka di header bertambah selama halaman digulir |
+| Jejak kaki | Tercetak kiri dan kanan mengikuti guliran |
+| Pita tulisan | Berjalan sendiri dan terdorong saat digulir |
+| Kalimat tentang komunitas | Kata-katanya menyala satu per satu |
+| Daftar acara | Baris merapat saat digulir. Di komputer, foto acara mengikuti kursor |
+| Hitung mundur | Angka lama turun, angka baru masuk dari atas |
+| Galeri | Foto masuk dari samping, dan membesar dari tempatnya saat diketuk |
+| Halaman acara | Garis rincian tergambar dari kiri, jejak di susunan acara menyala saat terlewati |
+
+Animasinya dibuat ringan supaya tetap halus di HP. Pengunjung yang mengaktifkan "kurangi gerakan" mendapat versi yang lebih tenang.
+
+## Halaman
+
 - `index.html`: beranda (pembuka, tentang, daftar acara, dokumentasi, tanya jawab, jalan Sabtu, gabung)
 - `acara.html?id=<id-acara>`: detail acara + formulir pendaftaran
 - `acara-<id-acara>.html`: halaman yang sama, dibuat otomatis per acara supaya link yang dibagikan di WhatsApp memuat nama acaranya
@@ -138,6 +200,7 @@ Domain sendiri bisa ditambahkan di **Settings > Pages > Custom domain**.
 
 ## Untuk pengembang
 
+- `dokumen/` berisi gambar dan video untuk README ini, dan tidak ikut dipasang ke website.
 - Tanpa proses build selain `alat/halaman.mjs`, yang membuat `acara-<id>.html` dari `acara.html` (jangan mengubah hasilnya dengan tangan). Jalankan lokal: `python3 -m http.server` lalu buka `http://localhost:8000` (harus lewat server, bukan klik ganda file, karena memakai ES modules).
 - Tes logika: `npm test` (Node 18+).
 - `js/formulir.js` (aturan formulir) dan `js/form.js` (tampilannya) membaca tab Formulir. Aturan yang sama diperiksa ulang di `spreadsheet/Kode.gs`; kalau menambah jenis pertanyaan, ubah keduanya.

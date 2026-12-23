@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fallbackEvents, fallbackSettings, fallbackFormulir, fallbackTanya } from '../js/fallback.js';
 import { formHtml, cekHtml } from '../js/form.js';
-import { bacaFormulir } from '../js/formulir.js';
+import { bacaFormulir, nomorSalin } from '../js/formulir.js';
 import { petaHtml } from '../js/peta.js';
 
 const akar = new URL('../', import.meta.url), baca = f => readFileSync(new URL(f, akar), 'utf8');
@@ -35,4 +35,8 @@ test('formulir dan peta tanpa nomor contoh dan tanpa link keluar', () => {
     assert.deepEqual(keluar(h).filter(u => !u.includes('w3.org')), [], ev.id);
     assert.match(h, /© OpenStreetMap/, 'sumber peta tetap disebut');
   }
+});
+
+test('nomor rekening tidak ada di website selama pendaftaran belum aktif', () => {
+  assert.deepEqual(fallbackFormulir.flatMap(q => String(q.pilihan || '').split(' | ')).filter(nomorSalin), []);
 });

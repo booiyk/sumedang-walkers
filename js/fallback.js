@@ -95,7 +95,7 @@ export const fallbackFormulir = [
   soal(EIGER, 'Saya mengikuti kegiatan ini secara sadar, memahami risiko yang ada, dan siap bertanggung jawab atas diri saya sendiri', 'Pilihan', 'ya', { pilihan: 'Setuju | Tidak', syarat: 'Setuju' }),
   soal(EIGER, 'Pembayaran', 'Langkah'),
   soal(EIGER, 'Size jersey official event (khusus yang pesan)', 'Pesanan', '', { pilihan: 'S | M | L | XL | 2XL | 3XL | 4XL', harga: 'Rp120.000', sampai: '2026-12-26' }),
-  soal(EIGER, 'Total transfer', 'Pembayaran', '', { pilihan: 'Transfer ke BJB 0108078715100 a/n Mohamad Agus Taofik | Unggah foto bukti transfernya di bawah | Kirim pendaftaran' }),
+  soal(EIGER, 'Total transfer', 'Pembayaran', '', { pilihan: 'Nomor rekening tampil di sini setelah pendaftaran aktif | Unggah foto bukti transfernya di bawah | Kirim pendaftaran' }),
   soal(EIGER, 'Upload bukti transfer HTM', 'Unggah berkas', 'ya'),
   // Contoh formulir untuk acara contoh.
   soal(NIGHT, 'Nama lengkap', 'Nama', 'ya'),

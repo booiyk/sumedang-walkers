@@ -91,7 +91,7 @@ Begitu tersambung, acara contoh hilang dan website hanya menampilkan isi Spreads
 
 - [ ] `wa_admin_utama` dan `email_panitia` di tab Pengaturan
 - [ ] link keluar, yang sekarang hanya Instagram: isi `link_grup_wa` untuk menampilkan tombol grup WhatsApp, dan `tombol_maps` = ya untuk tombol Google Maps (tab Pengaturan)
-- [ ] nomor rekening dan nama pemiliknya di tab Formulir, baris "Total transfer"
+- [ ] nomor rekening dan nama pemiliknya di tab Formulir, baris "Total transfer". Di template sengaja belum diisi
 - [ ] `kuota` dan `ketentuan` lain di tab Acara
 - [ ] Tiga usulan untuk Jalan Panjang, cocokkan dengan panitia: pendaftaran tutup 30 Desember 2026 (`tutup_daftar` di tab Acara), jersey bisa dipesan sampai 26 Desember 2026 (`sampai` di tab Formulir), dan usia minimal 17 tahun (`syarat` di tab Formulir, `ketentuan` di tab Acara)
 - [ ] jam, titik kumpul, dan jarak jalan Sabtu di tab Pengaturan

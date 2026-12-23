@@ -46,7 +46,7 @@
   .absen__tahap button:hover { background: #2f2f35; }
   .absen__pilah button:hover { border-color: var(--white); background: #2f2f35; }
   .absen__pilah button[aria-pressed="true"]:hover { background: #dcd8d1; }
-  .absen__daftar [data-kode]:hover { background: color-mix(in srgb, var(--orange) 24%, var(--bg)); }
-  .absen :is(.absen__tahap button, [data-kode])[aria-pressed="true"]:hover { background: color-mix(in srgb, var(--orange) 82%, var(--white)); }
+  .absen__daftar [data-kode]:hover { background: var(--orange-samar); }
+  .absen :is(.absen__tahap button, [data-kode])[aria-pressed="true"]:hover { background: var(--orange-terang); }
   .absen :is([data-kontak], .absen__pasang button):hover { text-decoration-thickness: 2.5px; }
 }

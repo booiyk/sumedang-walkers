@@ -1,4 +1,5 @@
 // Mencari rute lewat jalan yang sebenarnya, dari titik-titik yang ditulis admin di Sheet. Tanpa DOM, bisa diuji di Node.
+import { terakhir } from './data.js';
 
 // "Pos 1 – Jl. Kutamaya: -6.85, 107.92", satu per baris atau dipisah "|".
 // Tanpa nama = titik bantu: garisnya dibelokkan lewat situ, tapi titiknya tidak ditampilkan.
@@ -118,12 +119,27 @@ export async function cariRute(g, titik) {
   return { garis, km, indeks, titik: t.map(o => [g.X[o.v], g.Y[o.v]]) };
 }
 
+// Pandangan yang memuat seluruh rute di kotak w × h piksel: titik tengah dan skala (meter per piksel). Garis dan titiknya dalam meter.
+export function pandanganRute(garis, kumpul, w, h) {
+  let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+  garis.forEach(([x, y]) => { a = Math.min(a, x); c = Math.max(c, x); b = Math.min(b, y); d = Math.max(d, y); });
+  const [atas, bawah, kiri] = [76, 38, 30]; // atas: setinggi pin start (55px) ditambah sela
+  const skala = kanan => Math.max((c - a) / (w - kiri - kanan), (d - b) / (h - atas - bawah));
+  // Di HP, titik kumpul di ujung kanan atas bisa tertutup tombol zoom: beri ruang di kanan.
+  const pojok = kumpul[0] > c - 50 * skala(34) && kumpul[1] < b + 110 * skala(34);
+  const kanan = w >= 700 ? 110 : pojok ? 84 : 34;
+  const mpp = skala(kanan);
+  // Rute yang melebar punya sisa ruang di atas dan bawah: turunkan sedikit, supaya pin tidak di balik tombol zoom.
+  const turun = Math.min(40, (h - atas - bawah - (d - b) / mpp) / 2);
+  return { x: (a + c) / 2 + (kanan - kiri) / 2 * mpp, y: (b + d) / 2 - ((atas - bawah) / 2 + turun) * mpp, mpp };
+}
+
 // Rute yang sama di Google Maps (paling banyak 9 titik antara).
 export function petunjukRute(titik) {
   const s = p => `${+p.lat.toFixed(5)},${+p.lon.toFixed(5)}`;
   const tengah = titik.slice(1, -1), n = Math.min(9, tengah.length);
   const pilih = Array.from({ length: n }, (_, i) => tengah[n > 1 ? Math.round(i * (tengah.length - 1) / (n - 1)) : 0]);
-  const q = new URLSearchParams({ api: 1, travelmode: 'walking', origin: s(titik[0]), destination: s(titik.at(-1)) });
+  const q = new URLSearchParams({ api: 1, travelmode: 'walking', origin: s(titik[0]), destination: s(terakhir(titik)) });
   if (n) q.set('waypoints', pilih.map(s).join('|'));
   return `https://www.google.com/maps/dir/?${q}`;
 }

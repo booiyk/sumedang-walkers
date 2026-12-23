@@ -43,7 +43,7 @@ test('idAman dan peta situs', () => {
 test('foto acara mulai diunduh lebih awal, ukurannya sesuai layar', () => {
   const h = buatHalaman(pola, ev);
   assert.match(h, /<link rel="preload" as="image" href="https:\/\/drive\.google\.com\/thumbnail\?id=[\w-]+&amp;sz=w1200" media="\(max-width: 699px\)" fetchpriority="high">/);
-  assert.match(h, /sz=w1800" media="\(min-width: 700px\)"/);
+  assert.match(h, /sz=w2560" media="\(min-width: 700px\)"/);
   assert.equal(buatHalaman(pola, { ...ev, foto: 'assets/a.webp' }).match(/as="image"/g).length, 1);
   assert.doesNotMatch(buatHalaman(pola, { ...ev, foto: '' }), /as="image"/);
 });

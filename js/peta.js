@@ -1,7 +1,8 @@
 // Peta titik kumpul dan rute, digambar sendiri dari data jalan di assets/peta/ (tanpa kunci API, tanpa layanan luar).
 // Data: © OpenStreetMap contributors, Overture Maps Foundation (ODbL).
 import { $, $$, esc } from './ui.js';
-import { buatGraf, cariRute } from './rute.js';
+import { terakhir } from './data.js';
+import { buatGraf, cariRute, pandanganRute } from './rute.js';
 
 // Wilayah yang datanya tersedia: [barat, selatan, timur, utara]. Urut dari yang paling rinci.
 const WILAYAH = {
@@ -67,24 +68,30 @@ const halus = t => (t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const kmTeks = n => n.toLocaleString('id-ID', { maximumFractionDigits: 1 });
 
 export async function buatPeta(el, { lokasi, titik = [], tenang }) {
-  const semua = [lokasi, ...titik];
-  const { default: data } = await import(`../assets/peta/${wilayahOf(semua)}.js`);
+  const nama = wilayahOf([lokasi, ...titik]);
+  // Layar lebar memperlihatkan daerah di kiri dan kanan wilayah ini juga: datanya terpisah, HP tidak perlu mengunduhnya.
+  const menyusul = innerWidth > 700 ? import(`../assets/peta/${nama}-luar.js`).then(m => m.default, () => null) : null;
+  const { default: data } = await import(`../assets/peta/${nama}.js`), luar = await menyusul;
   const [W, S, , N] = data.bbox;
   // Semua hitungan dalam meter dari pojok barat laut wilayah.
   const kx = Math.cos((S + N) / 2 * Math.PI / 180) * 1.1132, ky = 1.1057;
   const meter = ({ lat, lon }) => [(lon - W) * 1e5 * kx, (N - lat) * 1e5 * ky];
-  const urai = d => {
-    const p = new Float32Array(d.length); let x = 0, y = 0, a = Infinity, b = Infinity, c = -Infinity, e = -Infinity;
+  const urai = (d, x = 0, y = 0) => {
+    const p = new Float32Array(d.length); let a = Infinity, b = Infinity, c = -Infinity, e = -Infinity;
     for (let i = 0; i < d.length; i += 2) { x += d[i]; y += d[i + 1]; const X = p[i] = x * kx, Y = p[i + 1] = y * ky; a = Math.min(a, X); c = Math.max(c, X); b = Math.min(b, Y); e = Math.max(e, Y); }
     return { p, kotak: [a, b, c, e] };
   };
-  const jalan = [[], [], [], [], [], []];
-  for (let i = 0; i < data.jalan.length; i++) {
-    const [k, n, d] = data.jalan[i];
-    jalan[k].push({ ...urai(d), n });
-    if (i % 2500 === 2499) await jeda();
+  const jalan = [[], [], [], [], [], []], sungai = [], air = [], hijau = [], namaJalan = [];
+  for (const b of luar ? [data, luar] : [data]) {
+    const x0 = Math.round((b.bbox[0] - W) * 1e5), y0 = Math.round((N - b.bbox[3]) * 1e5); // pojok data ini dari pojok wilayah utama
+    const nomorNama = b.nama.map(t => { const i = namaJalan.indexOf(t); return i < 0 ? namaJalan.push(t) - 1 : i; }); // jalan yang bersambung cukup ditulis sekali
+    for (let i = 0; i < b.jalan.length; i++) {
+      const [k, n, d] = b.jalan[i];
+      jalan[k].push({ ...urai(d, x0, y0), n: n < 0 ? n : nomorNama[n] });
+      if (i % 2500 === 2499) await jeda();
+    }
+    [[sungai, b.sungai], [air, b.air], [hijau, b.hijau]].forEach(([ke, dari]) => dari.forEach(d => ke.push(urai(d, x0, y0))));
   }
-  const [sungai, air, hijau] = [data.sungai, data.air, data.hijau].map(x => x.map(urai));
 
   const rute = titik.length > 1 ? await cariRute(await buatGraf([data]), titik) : null;
   const garis = rute?.garis.map(([x, y]) => [x * kx, y * ky]);
@@ -92,17 +99,17 @@ export async function buatPeta(el, { lokasi, titik = [], tenang }) {
   const jauh = ([x, y]) => Math.hypot(x - kumpul[0], y - kumpul[1]);
   // Titik kumpul biasanya sedikit di luar jalan: sambungkan garisnya sampai ke pin.
   if (rute && jauh(garis[0]) < 300) garis.unshift(kumpul);
-  if (rute && jauh(garis.at(-1)) < 300) garis.push(kumpul);
-  const total = rute?.km.at(-1);
+  if (rute && jauh(terakhir(garis)) < 300) garis.push(kumpul);
+  const total = rute && terakhir(rute.km);
 
   const kotak = $('.peta__kotak', el), kanvas = $$('canvas', el), svg = $('.peta__garis', el), grup = $('g', svg);
   const pos = $$('.pos', el).map(b => ({ b, i: +b.dataset.t, m: rute.titik[+b.dataset.t].map((v, j) => v * (j ? ky : kx)) }));
   const kartu = $$('.kartu', el), cincin = $$('.ring', el), label = $$('.jarak', el), pin = $('.titik--kumpul', el), walker = $('.walker', el);
   // Start dan finish di tempat yang sama: cukup satu pin.
-  const putar = rute && jauh(pos.at(-1).m) < 80;
+  const putar = rute && jauh(terakhir(pos).m) < 80;
   if (putar) pos.pop().b.remove();
 
-  const [maksX, maksY] = meter({ lat: S, lon: data.bbox[2] });
+  const tepi = (luar || data).bbox, [minX, minY] = meter({ lon: tepi[0], lat: tepi[3] }), [maksX, maksY] = meter({ lon: tepi[2], lat: tepi[1] });
   let w, h, v, pilihan = rute ? 'semua' : 0, depan = 0;
   const lihatKanvas = [null, null]; // pandangan saat tiap kanvas digambar
 
@@ -135,7 +142,7 @@ export async function buatPeta(el, { lokasi, titik = [], tenang }) {
       ada.forEach(({ p, n }) => { if (n >= 0) (bernama[n] ??= []).push(Array.from({ length: p.length / 2 }, (_, i) => [X(p[2 * i]), Y(p[2 * i + 1])])); });
     }
     // Tepi data dihaluskan supaya jalannya tidak tampak terpotong.
-    const [x1, y1, x2, y2] = [X(0), Y(0), X(maksX), Y(maksY)], f = 36;
+    const [x1, y1, x2, y2] = [X(minX), Y(minY), X(maksX), Y(maksY)], f = 36;
     [[x1, 0, x1 + f, 0, x1, 0, f, lh], [x2, 0, x2 - f, 0, x2 - f, 0, f, lh], [0, y1, 0, y1 + f, 0, y1, lw, f], [0, y2, 0, y2 - f, 0, y2 - f, lw, f]].forEach(r => {
       const pudar = g.createLinearGradient(...r.splice(0, 4));
       pudar.addColorStop(0, '#121214'); pudar.addColorStop(1, 'rgba(18, 18, 20, 0)');
@@ -176,7 +183,7 @@ export async function buatPeta(el, { lokasi, titik = [], tenang }) {
     // Nama jalan mengikuti arah jalannya, di potongan lurus yang paling dekat ke tengah
     g.font = '600 12px Inter, sans-serif'; g.textAlign = 'center';
     Object.entries(bernama).forEach(([n, garis]) => {
-      const nama = data.nama[n].replace(/^Jalan /, 'Jl. ');
+      const nama = namaJalan[n].replace(/^Jalan /, 'Jl. ');
       if (nama.length > 32) return;
       const l = g.measureText(nama).width + 8, calon = [];
       garis.forEach(p => {
@@ -242,21 +249,9 @@ export async function buatPeta(el, { lokasi, titik = [], tenang }) {
 
   const batas = { min: .9, max: 9 };
   const jepit = (x, a, b) => Math.min(b, Math.max(a, x));
-  const rapikan = t => ({ x: jepit(t.x, 0, maksX), y: jepit(t.y, 0, maksY), mpp: jepit(t.mpp, batas.min, batas.max) });
+  const rapikan = t => ({ x: jepit(t.x, minX, maksX), y: jepit(t.y, minY, maksY), mpp: jepit(t.mpp, batas.min, batas.max) });
 
-  function muatRute() { // pandangan yang memuat seluruh rute
-    let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
-    garis.forEach(([x, y]) => { a = Math.min(a, x); c = Math.max(c, x); b = Math.min(b, y); d = Math.max(d, y); });
-    const [atas, bawah, kiri] = [76, 38, 30]; // atas: setinggi pin start (55px) ditambah sela
-    const skala = kanan => Math.max((c - a) / (w - kiri - kanan), (d - b) / (h - atas - bawah));
-    // Di HP, titik kumpul di ujung kanan atas bisa tertutup tombol zoom: beri ruang di kanan.
-    const pojok = kumpul[0] > c - 50 * skala(34) && kumpul[1] < b + 110 * skala(34);
-    const kanan = w >= 700 ? 110 : pojok ? 84 : 34;
-    const mpp = skala(kanan);
-    // Rute yang melebar punya sisa ruang di atas dan bawah: turunkan sedikit, supaya pin tidak di balik tombol zoom.
-    const turun = Math.min(40, (h - atas - bawah - (d - b) / mpp) / 2);
-    return { x: (a + c) / 2 + (kanan - kiri) / 2 * mpp, y: (b + d) / 2 - ((atas - bawah) / 2 + turun) * mpp, mpp };
-  }
+  const muatRute = () => pandanganRute(garis, kumpul, w, h);
 
   let gerak = 0;
   // Kanvas yang skalanya jauh dari pandangan sekarang dipudarkan (kalau tidak, gambarnya pecah). Garis rute dan titik tetap tajam.
@@ -343,7 +338,7 @@ export async function buatPeta(el, { lokasi, titik = [], tenang }) {
   const jumlah = [0];
   garis?.forEach(([x, y], i) => { if (i) jumlah.push(jumlah[i - 1] + Math.hypot(x - garis[i - 1][0], y - garis[i - 1][1])); });
   function diRute(bagian) {
-    const m = bagian * jumlah.at(-1);
+    const m = bagian * terakhir(jumlah);
     let a = 0, b = jumlah.length - 1;
     while (b - a > 1) { const t = (a + b) >> 1; if (jumlah[t] <= m) a = t; else b = t; }
     const f = (m - jumlah[a]) / (jumlah[b] - jumlah[a] || 1);
@@ -373,7 +368,8 @@ export async function buatPeta(el, { lokasi, titik = [], tenang }) {
     const b = kotak.getBoundingClientRect();
     if (!b.width || (b.width === w && b.height === h)) return;
     w = b.width; h = b.height;
-    batas.max = rute ? Math.max(9, muatRute().mpp) : 9;
+    const penuh = w < 700 ? 9 : Math.min(9, (maksX - minX) / w); // layar lebar: jangan sampai lebih lebar dari datanya
+    batas.max = rute ? Math.max(penuh, muatRute().mpp) : penuh;
     if (!v || pilihan === 'semua') v = rute ? muatRute() : { x: kumpul[0], y: kumpul[1], mpp: dasarDekat() };
     terap(); tandaiZoom();
     await segarkan();

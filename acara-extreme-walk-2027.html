@@ -39,15 +39,17 @@
     document.documentElement.style.setProperty('--ke', JSON.stringify(document.title.replace(/ — .*/, '')));
     // Warna pilihan admin dari kunjungan sebelumnya.
     try { const w = JSON.parse(localStorage.getItem('sw-warna') || '{}'); for (const k in w) document.documentElement.style.setProperty(k, w[k]); } catch {}
-    // Kalau script gagal dimuat, tampilkan isi seadanya; jangan terjebak di layar pembuka.
+    // Kalau script gagal dimuat atau tidak terbaca browser lama, tampilkan isi seadanya; jangan terjebak di layar pembuka.
     window.swGagal = function () { if (!window.swJalan) document.documentElement.className = 'tanpa-js'; };
+    window.addEventListener('error', function (e) { if (/\/js\/[\w-]+\.js/.test(e.filename)) window.swGagal(); }); // hanya berkas kita, bukan skrip sisipan aplikasi lain
     setTimeout(window.swGagal, 15000);
   </script>
   <script src="vendor/gsap.min.js" defer></script>
   <script src="vendor/ScrollTrigger.min.js" defer></script>
   <script src="vendor/lenis.min.js" defer></script>
   <script type="module" src="js/event.js" onerror="swGagal()"></script>
-  <link rel="preload" as="image" href="assets/demo/pendaki.webp" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/demo/pendaki.webp" media="(max-width: 699px)" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/demo/besar/pendaki.webp" media="(min-width: 700px)" fetchpriority="high">
   <meta name="robots" content="noindex">
 </head>
 <body>

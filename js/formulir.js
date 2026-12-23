@@ -1,6 +1,6 @@
 // Formulir pendaftaran yang disusun admin di tab Formulir. Logika murni, tanpa DOM.
 // Aturannya diperiksa lagi oleh spreadsheet/Kode.gs; kalau mengubah jenis pertanyaan, ubah keduanya.
-import { parseDaftar, parseDate, todayJakarta, normalizePhone, formatRupiah, namaBarang } from './data.js';
+import { parseDaftar, parseDate, todayJakarta, normalizePhone, formatRupiah, namaBarang, terakhir } from './data.js';
 
 const JENIS = [
   [/^nama/, 'nama'], [/whatsapp/, 'wa'], [/telepon/, 'telp'], [/panjang/, 'paragraf'], [/^angka/, 'angka'], [/^email/, 'email'], [/^tanggal/, 'tanggal'],
@@ -31,7 +31,7 @@ export function bacaFormulir(rows, id, hari = todayJakarta()) {
 // Baris berjenis Langkah membagi formulir menjadi beberapa halaman kecil. Tanpa baris itu, semuanya di satu halaman.
 export function bagiLangkah(soal) {
   const bagian = [{ judul: '', soal: [] }];
-  for (const q of soal) if (q.jenis === 'langkah') bagian.push({ judul: q.judul, soal: [] }); else bagian.at(-1).soal.push(q);
+  for (const q of soal) if (q.jenis === 'langkah') bagian.push({ judul: q.judul, soal: [] }); else terakhir(bagian).soal.push(q);
   return bagian.filter(b => b.soal.length);
 }
 
@@ -48,8 +48,13 @@ export function isiSisa(lebar) {
 
 // Nomor rekening atau dompet digital di langkah pembayaran, untuk tombol Salin. Nominal rupiah dan tanggal bukan nomor.
 export function nomorSalin(teks) {
-  const m = String(teks ?? '').match(/(?<![\d.,/]|rp\s?)\d(?:[ -]?\d){7,}(?![\d.,]*\d|\/)/i);
-  return m ? m[0].replace(/\D/g, '') : '';
+  const s = String(teks ?? ''), pola = /(^|[^\d.,/])(\d(?:[ -]?\d){7,})(?![\d.,]*\d|\/)/g;
+  for (let m; (m = pola.exec(s));) {
+    const awal = m.index + m[1].length;
+    if (!/rp\s?$/i.test(s.slice(0, awal))) return m[2].replace(/\D/g, '');
+    pola.lastIndex = awal + 1;
+  }
+  return '';
 }
 
 export const rincian = pesanan => (pesanan || []).map(([p, n]) => `${p} ×${n}`).join(', ');

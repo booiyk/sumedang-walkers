@@ -1,5 +1,5 @@
 import { SCRIPT_URL, TUNGGU_MS, BATAS_MS, INSTAGRAM } from './config.js';
-import { parseDate, parseTanya } from './data.js';
+import { parseDate, parseTanya, batasWaktu } from './data.js';
 import { SALINAN } from './salinan.js';
 import { fallbackEvents, fallbackGallery, fallbackSettings, fallbackTanya, fallbackFormulir } from './fallback.js';
 
@@ -44,7 +44,7 @@ function catat(halaman) {
 
 // Langsung dari Spreadsheet. `mentah` = jawaban skrip apa adanya, dipakai alat/halaman.mjs untuk membuat salinan.
 export async function ambilIsi(url = alamatSkrip(SCRIPT_URL)) {
-  const res = await fetch(url, { signal: AbortSignal.timeout(BATAS_MS) });
+  const res = await fetch(url, { signal: batasWaktu(BATAS_MS) });
   const d = await res.json();
   if (!d.ok || !Array.isArray(d.acara)) throw new Error('jawabannya tidak dikenal');
   return d;

@@ -66,7 +66,7 @@ export function setupWipe() {
       if (!to) return;
       e.preventDefault();
       if (url.hash !== location.hash) history.pushState(null, '', url.hash || url.pathname);
-      if (lenis) lenis.scrollTo(to, { duration: 1.4, easing: t => 1 - (1 - t) ** 4 }); else to.scrollIntoView({ behavior: 'smooth' });
+      if (lenis) { lenis.reset(); lenis.scrollTo(to, { duration: 1.4, easing: t => 1 - (1 - t) ** 4 }); } else to.scrollIntoView({ behavior: 'smooth' }); // reset = mulai dari posisi layar yang sebenarnya
       return;
     }
     e.preventDefault();
@@ -359,6 +359,8 @@ export function eventIntro() {
     drive('.ev-photo img', [{ transform: 'translateY(-5%)' }, { transform: 'translateY(5%)' }], photo);
   }
   riseIn('.ev-status', { delay: .5 });
+  // Tombol yang sudah ada di layar pertama ikut animasi pembuka, tidak menunggu digulir.
+  riseIn('.btn-row--acara > *', $('.btn-row--acara').getBoundingClientRect().top < innerHeight ? { delay: .65, scrollTrigger: null } : {});
   $$('.ev-copy h2').forEach(el => {
     const words = splitWords(el);
     gsap.from(words, { opacity: 0, y: 26, duration: 1, stagger: .06, ease: OUT, scrollTrigger: { trigger: el, start: 'top 92%' } });
@@ -369,7 +371,6 @@ export function eventIntro() {
     row.style.setProperty('--on', 0);
     gsap.from(row.children, { y: 26, opacity: 0, duration: 1, stagger: .08, ease: OUT, scrollTrigger: { trigger: row, start: 'top 95%', onEnter: () => row.style.setProperty('--on', 1) } });
   });
-  riseIn('.ev-copy .btn-row > *');
   galeriAnim();
   riseIn('.peta__head > *');
   // Susunan acara: tiap kegiatan satu langkah, jejaknya menyala saat terlewati.

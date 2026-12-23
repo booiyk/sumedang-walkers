@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync } from 'node:fs';
 import { sudahMulai,
   parseDate, formatDateID, eventStatus, upcomingEvents, driveImage, normalizePhone, splitLines, nextSaturday, tahunIni, parseKoordinat, lokasiAcara, parseDaftar, parseSusunan, estimasi, hariLagi, formatTanggalPanjang, calendarUrl, buildAskLink, jumlahKolom, namaBarang, acaraUtama, jamJakarta, parseTanya, fotoAcara,
 } from '../js/data.js';
@@ -49,6 +50,8 @@ test('driveImage converts Drive links and leaves others', () => {
   assert.equal(driveImage('assets/img/a.jpg'), 'assets/img/a.jpg');
   assert.equal(driveImage('assets/demo/gang.webp', 800), 'assets/demo/kecil/gang.webp', 'foto demo juga punya ukuran kecil');
   assert.equal(driveImage('assets/demo/gang.webp', 900), 'assets/demo/gang.webp');
+  assert.equal(driveImage('assets/demo/gang.webp', 1800), 'assets/demo/gang.webp');
+  assert.equal(driveImage('assets/demo/gang.webp', 2560), 'assets/demo/besar/gang.webp', 'dan ukuran besar untuk layar komputer');
   assert.equal(driveImage(''), '');
   assert.equal(driveImage(undefined), '');
 });
@@ -214,7 +217,13 @@ test('tanya jawab: khusus acara terpisah dari beranda, yang belum dijawab tidak 
 test('fotoAcara: HP mengunduh foto Drive yang lebih kecil, foto lain apa adanya', () => {
   const foto = 'https://drive.google.com/file/d/abc_DEF-123456789012345/view';
   assert.match(fotoAcara({ foto }, true), /sz=w1200$/);
-  assert.match(fotoAcara({ foto }, false), /sz=w1800$/);
+  assert.match(fotoAcara({ foto }, false), /sz=w2560$/, 'layar komputer besar dan layar tajam butuh lebih dari 1800');
   assert.equal(fotoAcara({ foto: 'assets/a.webp' }, true), 'assets/a.webp');
   assert.equal(fotoAcara({}, true), '');
+});
+
+test('setiap foto demo punya ukuran kecil dan besar', () => {
+  const ada = f => readdirSync(new URL(`../assets/demo/${f}`, import.meta.url)).filter(x => x.endsWith('.webp')).sort();
+  assert.deepEqual(ada('kecil'), ada(''));
+  assert.deepEqual(ada('besar'), ada(''));
 });

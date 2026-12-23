@@ -3,6 +3,8 @@
 Hanya untuk demo. Ini BUKAN foto kegiatan Sumedang Walkers; ganti dengan foto asli sebelum website dibuka untuk umum.
 Lisensi: https://unsplash.com/license (gratis dipakai, tidak wajib mencantumkan fotografer).
 
+Tiap foto punya tiga ukuran: folder `kecil/` untuk HP, folder ini untuk galeri dan beranda, folder `besar/` untuk foto utama halaman acara di komputer (hitam putih, karena di website memang ditampilkan hitam putih).
+
 - `fajar.webp`: https://images.unsplash.com/photo-1513593771513-7b58b6c4af38
 - `sahabat.webp`: https://images.unsplash.com/photo-1539635278303-d4002c07eae3
 - `rangkul.webp`: https://images.unsplash.com/photo-1529156069898-49953e39b3ac

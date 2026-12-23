@@ -10,7 +10,7 @@ import { setupGaleri } from './galeri.js';
 import { formHtml, setupForm, cekHtml, ringkasHtml, setupCek } from './form.js';
 import { TEMPAT, adaPeta, petaHtml, buatPeta } from './peta.js';
 import { parseTitik, petunjukRute } from './rute.js';
-import { $, $$, esc, safeUrl, renderMenu, setupMenu, setupSteps, fetchTemperature, buangKalauRusak, eventHref, terapkanTampilan, tanyaHtml, setupTanya, jedaTirai } from './ui.js';
+import { $, $$, esc, safeUrl, renderMenu, setupMenu, setupSteps, fetchTemperature, buangKalauRusak, eventHref, terapkanTampilan, tanyaHtml, setupTanya, jedaTirai, salinTeks } from './ui.js';
 import { setupFit, linesHtml, maxChars } from './fit.js';
 
 const STATUS_TEXT = { BUKA: 'Pendaftaran dibuka', PENUH: 'Kuota penuh', SELESAI: 'Acara selesai', TUTUP: 'Pendaftaran ditutup', DITUTUP: 'Pendaftaran ditutup', RUTIN: 'Gratis, tanpa daftar' };
@@ -117,17 +117,15 @@ function render(ev, settings, source, formulir, tj, fotoAcaraIni) {
     ${foto ? `<figure class="ev-photo bw"><div class="ev-zoom"><img src="${esc(foto)}" alt="${esc(ev.nama)}" fetchpriority="high"${posisi ? ` style="object-position: ${posisi} 50%"` : ''}></div></figure>` : ''}
     <div class="display ev-date" data-fit="${innerWidth < 700 ? '.17' : '.1'}">${linesHtml([rutin ? 'Setiap Sabtu' : formatDateID(ev.tanggal)])}</div>
     <p class="ev-status" data-s="${st}">${bisaDaftar && !tujuan ? 'Pendaftaran belum aktif' : STATUS_TEXT[st]}<span>${sisaTeks}</span></p>
-    <section class="ev-copy">
-      ${ev.ajakan ? `<h2>${esc(ev.ajakan)}</h2>` : ''}
-      <div>
-      ${ev.deskripsi ? `<p>${esc(ev.deskripsi)}</p>` : ''}
+    <section class="ev-copy${ev.ajakan ? ' ev-copy--dua' : ''}">
       <div class="btn-row btn-row--acara">
         ${ajakan ? `<a class="pill pill--solid" href="${esc(tautan) || '#daftar'}"${keluar}>${rutin ? 'Cara ikut' : esc(settings.tombol_daftar || 'Daftar sekarang')}</a>` : ''}
         ${kalender ? `<a class="pill" href="${esc(kalender)}" download="${esc(ev.id)}.ics" aria-label="Simpan ke kalender"><span class="utuh">Simpan ke kalender</span><span class="singkat">Kalender</span></a>` : ''}
         <button class="pill" type="button" id="bagikan">Bagikan</button>
         ${poster ? '<button class="pill" type="button" id="lihat-poster">Lihat poster</button>' : ''}
       </div>
-      </div>
+      ${ev.ajakan ? `<h2>${esc(ev.ajakan)}</h2>` : ''}
+      ${ev.deskripsi ? `<p>${esc(ev.deskripsi)}</p>` : ''}
     </section>
     ${st === 'SELESAI' ? galeri : ''}
     <div class="ev-details" style="--kolom:${jumlahKolom(detail.length, [4, 5, 3])};--kolom-sedang:${jumlahKolom(detail.length, [3, 2])}">${detail.map(([k, v]) => `<div><span class="label">${k}</span><strong>${v}</strong></div>`).join('')}</div>
@@ -150,7 +148,7 @@ function render(ev, settings, source, formulir, tj, fotoAcaraIni) {
       <h2 class="display" data-fit="${innerWidth < 700 ? '.28' : '.14'}">${linesHtml([st === 'BUKA' || rutin ? settings.judul_daftar || 'Ikut jalan' : STATUS_TEXT[st]])}</h2>
       ${bisaDaftar ? `<div class="reg__isi"><div>${form}${cek}</div>${ringkasHtml(ev, soal)}</div>` : form + cek}
     </section>
-    <div class="infobar pergi" id="infobar">
+    <div class="infobar pergi" id="infobar" inert>
       <div class="infobar__isi">
         <div><span class="label">Acara</span><strong>${esc(ev.nama)}</strong></div>
         <div><span class="label">${rutin ? 'Hari' : 'Tanggal'}</span><strong>${rutin ? 'Setiap Sabtu' : esc(formatDateID(ev.tanggal))}</strong></div>
@@ -177,19 +175,38 @@ function render(ev, settings, source, formulir, tj, fotoAcaraIni) {
   return berpeta ? { lokasi, titik } : null;
 }
 
-// Bilah bawah: selalu ada jalan ke pendaftaran, dan menyingkir begitu bagian daftar terlihat
+// Layar komputer: tombol daftarnya di samping tulisan, jadi di layar pertama diwakili tombol kecil di pojok.
+// Di HP dan tablet, tombolnya tepat di bawah tanggal. (Batasnya sama dengan di css/style.css.)
+const pojok = matchMedia('(min-width: 1000px) and (min-height: 500px)');
+
+// Tinggi foto mengikuti sisa layar, supaya tanggal, status, dan jalan ke pendaftaran selalu muat di layar pertama.
+function aturFoto() {
+  const isi = $('#event-root'), foto = $('.ev-photo');
+  isi.style.setProperty('--dh', $('.ev-date').offsetHeight + 'px');
+  if (!foto) return;
+  // Dijumlahkan dari offsetTop, bukan getBoundingClientRect, supaya tidak terpengaruh animasi pembuka yang sedang berjalan.
+  const batas = $(pojok.matches ? '.ev-status' : '.btn-row--acara');
+  let akhir = batas.offsetHeight;
+  for (let e = batas; e && e !== isi; e = e.offsetParent) akhir += e.offsetTop;
+  isi.style.setProperty('--sisa', Math.ceil(akhir - foto.offsetHeight + (pojok.matches ? $('#infobar').offsetHeight + 32 : 16)) + 'px');
+}
+
+// Bilah bawah: jalan ke pendaftaran setelah tombol utamanya terlewat. Menyingkir begitu bagian daftar terlihat,
 // supaya tidak menutupi isian atau tombol kirim (juga saat gerak dikurangi).
 function setupBilah(tenang) {
-  const bar = $('#infobar');
-  let daftar = false, siap = false, tanggal = false, utama = false;
-  const lebar = matchMedia('(min-width: 800px) and (min-height: 500px)'); // di sini bilahnya tinggal tombol kecil di pojok
-  const atur = () => { const pergi = daftar || !siap || tanggal || (utama && lebar.matches); bar.classList.toggle('pergi', pergi); bar.inert = pergi; };
-  new IntersectionObserver(([e]) => { daftar = e.isIntersecting || e.boundingClientRect.top < 0; atur(); }, { rootMargin: '0px 0px -110px 0px' }).observe($('#daftar'));
-  // Layar pendek (HP miring): tunggu sampai tanggal acaranya terlewati, supaya tidak tertutup bilah.
-  new IntersectionObserver(([e]) => { tanggal = innerHeight < 500 && e.boundingClientRect.bottom > 0; atur(); }, { threshold: [0, 1] }).observe($('.ev-date'));
-  const tombol = $('.btn-row--acara .pill--solid');
-  if (tombol) new IntersectionObserver(([e]) => { utama = e.isIntersecting; atur(); }, { rootMargin: '-70px 0px 0px', threshold: .6 }).observe(tombol);
-  lebar.addEventListener('change', atur);
+  const bar = $('#infobar'), baris = $('.btn-row--acara'), daftar = $('#daftar');
+  let siap = false;
+  // Dihitung tiap gulir, bukan dengan IntersectionObserver: di dalam iframe, jarak pemicunya (rootMargin) diabaikan browser.
+  const atur = () => {
+    const tombol = baris.getBoundingClientRect();
+    const terlewat = tombol.bottom < 60, belum = pojok.matches && tombol.top > innerHeight * .94; // 94% = saat tombolnya mulai muncul (riseIn di anim.js)
+    const pergi = !siap || !(terlewat || belum) || daftar.getBoundingClientRect().top < innerHeight - 110;
+    if (pergi === bar.inert) return;
+    bar.classList.toggle('pergi', pergi);
+    bar.inert = pergi;
+  };
+  addEventListener('scroll', atur, { passive: true });
+  addEventListener('resize', () => { aturFoto(); atur(); });
   setTimeout(() => { siap = true; atur(); }, tenang ? 0 : 900);
 }
 
@@ -212,14 +229,9 @@ function setupBagikan(ev) {
   const btn = $('#bagikan');
   btn.addEventListener('click', async () => {
     const data = { title: ev.nama, text: `${ev.nama}, ${eventStatus(ev, '') === 'RUTIN' ? 'setiap Sabtu' : formatTanggalPanjang(ev.tanggal)}`, url: new URL(eventHref(ev), location.href).href };
-    try {
-      if (navigator.share) { await navigator.share(data); return; }
-      await navigator.clipboard.writeText(data.url);
-      btn.textContent = 'Link disalin';
-    } catch (e) {
-      if (e.name === 'AbortError') return; // pengunjung menutup menu bagikan
-      btn.textContent = 'Salin link dari bilah alamat';
-    }
+    try { if (navigator.share) { await navigator.share(data); return; } }
+    catch (e) { if (e.name === 'AbortError') return; } // pengunjung menutup menu bagikan
+    btn.textContent = await salinTeks(data.url) ? 'Link disalin' : 'Gagal salin';
     setTimeout(() => { btn.textContent = 'Bagikan'; }, 2500);
   });
 }
@@ -256,9 +268,9 @@ async function main() {
   const peta = render(ev, data.settings, data.source, data.formulir, data.tanya.filter(x => x.acara === ev.id), data.gallery.filter(g => g.acara === ev.id));
   if ($('#gallery-grid')) setupGaleri(data.gallery.filter(g => g.acara === ev.id), anim.zoomFrom, anim.zoomBack);
   renderMenu(data.events, data.settings); // isi ulang link grup di bagian baru
-  const place = () => $('#event-root').style.setProperty('--dh', $('.ev-date').offsetHeight + 'px');
-  await setupFit(() => requestAnimationFrame(place));
-  place();
+  await setupFit(() => requestAnimationFrame(aturFoto));
+  aturFoto();
+  document.fonts?.ready.then(aturFoto); // di sinyal lambat, huruf judulnya baru datang sekarang dan tinggi barisnya berubah
   setupSteps();
   if (!anim.reduced) await jedaTirai();
   anim.eventIntro();

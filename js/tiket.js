@@ -1,4 +1,6 @@
 // Gambar bukti daftar yang bisa disimpan peserta: nama, kode, dan acaranya. Dibuat di HP peserta, tidak dikirim ke mana pun.
+import { terakhir } from './data.js';
+
 const L = 1080, T = 1350, TEPI = 80;
 const judul = u => `800 ${u}px Archivo, "Arial Narrow", sans-serif`, isiHuruf = u => `600 ${u}px Inter, sans-serif`;
 const gaya = nama => getComputedStyle(document.documentElement).getPropertyValue(nama).trim();
@@ -6,8 +8,8 @@ const gaya = nama => getComputedStyle(document.documentElement).getPropertyValue
 function baris(x, teks, lebar) {
   const hasil = [''];
   for (const k of teks.split(/\s+/)) {
-    const coba = `${hasil.at(-1)} ${k}`.trim();
-    if (hasil.at(-1) && x.measureText(coba).width > lebar) hasil.push(k); else hasil[hasil.length - 1] = coba;
+    const coba = `${terakhir(hasil)} ${k}`.trim();
+    if (terakhir(hasil) && x.measureText(coba).width > lebar) hasil.push(k); else hasil[hasil.length - 1] = coba;
   }
   return hasil;
 }

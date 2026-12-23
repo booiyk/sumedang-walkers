@@ -24,7 +24,7 @@ Website komunitas jalan kaki Sumedang Walkers: beranda beranimasi, halaman detai
 - **Kode pendaftaran**, gambar bukti daftar yang bisa disimpan, dan cek status pembayaran.
 - **Jalan Sabtu**: hitung mundur, titik kumpul, rute, dan hari libur.
 - **Simpan ke kalender HP dan bagikan.** Pratinjau link di WhatsApp memuat nama, tanggal, dan jarak acaranya.
-- **Dokumentasi foto dan tanya jawab.**
+- **Dokumentasi foto dan tanya jawab.** Foto dibuka besar dengan satu ketukan, lalu digeser dengan jari untuk melihat yang berikutnya.
 
 **Untuk panitia**
 
@@ -43,7 +43,8 @@ Website komunitas jalan kaki Sumedang Walkers: beranda beranimasi, halaman detai
 - Data peserta hanya ada di Spreadsheet panitia dan tidak pernah dikirim ke halaman umum.
 - Ada batas untuk menahan spam, dan jenis berkas yang diunggah diperiksa dari isinya.
 - Kalau Google lambat, pengunjung tetap melihat salinan isi terakhir.
-- Foto baru dimuat saat hampir terlihat, supaya hemat kuota.
+- Foto baru dimuat saat hampir terlihat, supaya hemat kuota. HP mendapat foto kecil, komputer mendapat foto besar yang tajam.
+- Tetap jalan di HP lama, termasuk iPhone dengan iOS 15.
 
 ## Animasi
 
@@ -58,7 +59,7 @@ Website komunitas jalan kaki Sumedang Walkers: beranda beranimasi, halaman detai
 | Kalimat tentang komunitas | Kata-katanya menyala satu per satu |
 | Daftar acara | Baris merapat saat digulir. Di komputer, foto acara mengikuti kursor |
 | Hitung mundur | Angka lama turun, angka baru masuk dari atas |
-| Galeri | Foto masuk dari samping, dan membesar dari tempatnya saat diketuk. Di komputer ada tombol panah, juga di foto yang sudah besar |
+| Galeri | Foto masuk dari samping, dan membesar dari tempatnya saat diketuk. Foto yang sudah besar mengikuti geseran jari di HP. Di komputer ada tombol panah |
 | Halaman acara | Garis rincian tergambar dari kiri, jejak di susunan acara menyala saat terlewati |
 
 Animasinya dibuat ringan supaya tetap halus di HP. Pengunjung yang mengaktifkan "kurangi gerakan" mendapat versi yang lebih tenang.
@@ -205,12 +206,13 @@ Domain sendiri bisa ditambahkan di **Settings > Pages > Custom domain**.
 
 - `dokumen/` berisi gambar dan video untuk README ini, dan tidak ikut dipasang ke website.
 - Tanpa proses build selain `alat/halaman.mjs`, yang membuat `acara-<id>.html` dari `acara.html` (jangan mengubah hasilnya dengan tangan). Jalankan lokal: `python3 -m http.server` lalu buka `http://localhost:8000` (harus lewat server, bukan klik ganda file, karena memakai ES modules).
-- Tes logika: `npm test` (Node 18+).
+- Tes logika: `npm test` (Node 18+). Tes ini juga menolak pola JavaScript dan CSS yang belum dikenal iPhone dengan iOS 15 (`tests/perangkat-lama.test.mjs`), karena satu pola saja bisa membuat formulirnya tidak tampil di sana.
 - `js/formulir.js` (aturan formulir) dan `js/form.js` (tampilannya) membaca tab Formulir. Aturan yang sama diperiksa ulang di `spreadsheet/Kode.gs`; kalau menambah jenis pertanyaan, ubah keduanya.
 - `alat/template.py` membuat ulang file di `sheet-template/` dari `js/fallback.js` (perlu Python dan openpyxl).
 - Animasi: GSAP 3.15 + ScrollTrigger + Lenis 1.3 (di `vendor/`). Pengunjung dengan pengaturan "kurangi gerakan" mendapat versi tanpa animasi besar.
+- Warna turunan (tua, terang, samar) dihitung di `warnaTampilan()` di `js/data.js`. Nilai bawaannya di `:root` pada `css/style.css` harus sama; `npm test` memeriksanya.
 - `js/fit.js` membuat judul selebar layar, `js/montage.js` mewarnai dan mengganti foto pembuka, `js/anim.js` berisi semua animasi (gerakan yang mengikuti gulir memakai ViewTimeline, dengan cadangan ScrollTrigger untuk browser lama).
 - `js/rute.js` mencari rute lewat jalan dari titik-titik di kolom `titik_rute`.
-- `js/peta.js` menggambar peta dari `assets/peta/*.js` (jalan, sungai, taman). Data © OpenStreetMap contributors dan Overture Maps Foundation, lisensi ODbL; tulisan sumber di peta wajib dipertahankan.
+- `js/peta.js` menggambar peta dari `assets/peta/*.js` (jalan, sungai, taman). Berkas `*-luar.js` berisi daerah di sekitarnya supaya peta memenuhi layar lebar; HP tidak mengunduhnya. Data © OpenStreetMap contributors dan Overture Maps Foundation, lisensi ODbL; tulisan sumber di peta wajib dipertahankan.
 - Suhu di halaman acara dari Open-Meteo (gratis, tanpa kunci); kalau gagal, kolom suhu disembunyikan.
 - Font: Archivo (variable) dan Inter, disimpan lokal di `assets/fonts/` (lisensi OFL).

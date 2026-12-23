@@ -1,4 +1,6 @@
 // Mengirim pendaftaran beserta berkasnya ke skrip Spreadsheet (spreadsheet/Kode.gs).
+import { batasWaktu } from './data.js';
+
 const bacaBase64 = b => new Promise((ok, gagal) => {
   const r = new FileReader();
   r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1));
@@ -32,7 +34,7 @@ export async function siapkanBerkas(file) {
 // text/plain supaya browser tidak meminta izin dulu ke Google (Apps Script tidak menjawabnya).
 // Mengirim pendaftaran, atau { cek, wa } untuk menanyakan statusnya.
 export async function kirim(url, isi) {
-  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(isi), signal: AbortSignal.timeout(90000) });
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(isi), signal: batasWaktu(90000) });
   const j = await r.json();
   if (!j.ok) throw j.tampil ? untukPengunjung(j.pesan) : new Error('ditolak');
   return j;

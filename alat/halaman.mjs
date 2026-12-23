@@ -38,7 +38,7 @@ export function buatHalaman(pola, ev, { situs = '', contoh = false, bagikan = ''
   const file = `acara-${ev.id}.html`, url = `${situs}/${file}`, img = bagikan ? `${situs}/${bagikan}` : gambar(ev, situs);
   const ringkas = [ev.ajakan, [ev.jarak, ev.titik_kumpul, ev.biaya].filter(Boolean).join(', ')].filter(Boolean).join(' ');
   const baris = [['Hari', rutin ? kapan : formatTanggalPanjang(ev.tanggal)], ['Jam', rutin ? '' : ev.jam], ['Jarak', ev.jarak], ['Titik kumpul', ev.titik_kumpul], ['Biaya', ev.biaya]].filter(([, v]) => v);
-  // Foto Drive punya dua ukuran, foto dari folder situs hanya satu.
+  // Foto Drive dan foto demo punya ukuran HP dan ukuran komputer, foto lain di folder situs hanya satu.
   const besar = fotoAcara(ev, false), kecil = fotoAcara(ev, true);
   const muat = (u, layar) => `<link rel="preload" as="image" href="${esc(u)}"${layar ? ` media="${layar}"` : ''} fetchpriority="high">`;
   const kepala = [

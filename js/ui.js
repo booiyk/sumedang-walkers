@@ -1,6 +1,6 @@
 // Bagian tampilan yang dipakai bersama oleh semua halaman.
 import { LOKASI } from './config.js';
-import { formatDateID, upcomingEvents, todayJakarta, driveImage, warnaAman, barisJudul, parseDaftar } from './data.js';
+import { formatDateID, upcomingEvents, todayJakarta, driveImage, warnaTampilan, VARIABEL_WARNA, barisJudul, parseDaftar } from './data.js';
 import { HALAMAN } from './halaman.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
@@ -25,9 +25,8 @@ const BAGIAN = { 'teks berjalan': '.marquee', acara: '#acara', dokumentasi: '#do
 
 // Warna, logo, tulisan, dan bagian yang disembunyikan, dari tab Tampilan. Yang kosong memakai bawaan di HTML dan CSS.
 export function terapkanTampilan(s) {
-  const gaya = document.documentElement.style, utama = warnaAman(s.warna_utama, '#160503', 4.5), latar = warnaAman(s.warna_latar, '#8a8a90', 4.5);
-  const warna = { ...(utama ? { '--orange': utama, ...(utama !== '#fe4119' ? { '--peralihan': `color-mix(in srgb, ${utama} 38%, #160503)` } : {}) } : {}), ...(latar ? { '--bg': latar } : {}) };
-  for (const k of ['--orange', '--peralihan', '--bg']) if (warna[k]) gaya.setProperty(k, warna[k]); else gaya.removeProperty(k);
+  const gaya = document.documentElement.style, warna = warnaTampilan(s);
+  for (const k of VARIABEL_WARNA) if (warna[k]) gaya.setProperty(k, warna[k]); else gaya.removeProperty(k);
   document.documentElement.classList.toggle('warna-lain', !!warna['--peralihan']);
   // Dipakai skrip di <head> pada kunjungan berikutnya, supaya warnanya tidak berganti setelah halaman tampil.
   try { localStorage.setItem('sw-warna', JSON.stringify(warna)); } catch { /* penyimpanan diblokir */ }
@@ -177,4 +176,20 @@ export async function fetchTemperature() {
 export function splitWords(el) {
   el.innerHTML = el.textContent.trim().split(/\s+/).map(w => `<span>${esc(w)}</span>`).join(' ');
   return $$('span', el);
+}
+
+// Menyalin teks; true kalau berhasil. Browser di dalam aplikasi (Instagram, Facebook) sering menolak cara yang baru,
+// jadi setelah itu dicoba cara lama: kotak tulisan yang tidak terlihat, dipilih lalu disalin.
+export async function salinTeks(teks) {
+  try { await navigator.clipboard.writeText(teks); return true; } catch { /* lanjut ke cara lama */ }
+  const semula = document.activeElement, kotak = document.createElement('textarea');
+  kotak.value = teks; kotak.readOnly = true;
+  kotak.style.cssText = 'position: fixed; top: 0; left: 0; opacity: 0; font-size: 16px'; // 16px: iPhone tidak memperbesar halaman
+  document.body.append(kotak);
+  kotak.select(); kotak.setSelectionRange(0, teks.length);
+  let bisa = false;
+  try { bisa = document.execCommand('copy'); } catch { /* diblokir */ }
+  kotak.remove();
+  semula?.focus({ preventScroll: true });
+  return bisa;
 }

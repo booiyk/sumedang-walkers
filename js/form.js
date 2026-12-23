@@ -1,5 +1,5 @@
 // Menggambar dan menjalankan formulir pendaftaran dari baris-baris tab Formulir.
-import { $, $$, esc, safeUrl, buangKalauRusak } from './ui.js';
+import { $, $$, esc, safeUrl, buangKalauRusak, salinTeks } from './ui.js';
 import { driveImage, formatRupiah, formatTanggalPanjang, normalizePhone, buildWaLink, kodeDaftar } from './data.js';
 import { adaIsian, bagiLangkah, isiSisa, periksaJawaban, hitungTotal, rincianBiaya, susunJawaban, barisJawaban, cekBerkas, nomorSalin } from './formulir.js';
 import { siapkanBerkas, kirim } from './kirim.js';
@@ -174,7 +174,9 @@ export function setupForm(ev, soal, { tujuan, admin }) {
     if (!pertama) return true;
     const di = langkah.findIndex(l => l.soal.includes(pertama));
     if (di !== kini) tampil(di, false);
-    $('input, textarea, select', $(`[data-f="${pertama.id}"]`, form)).focus();
+    const kotak = $(`[data-f="${pertama.id}"]`, form);
+    $('input, textarea, select', kotak).focus();
+    kotak.scrollIntoView({ block: 'nearest' }); // nama kolomnya juga terlihat, tidak tertutup header
     return false;
   };
   const lanjut = () => { if (periksa(langkah[kini].soal.filter(adaIsian))) { tampil(kini + 1); simpan(); } };
@@ -217,8 +219,7 @@ export function setupForm(ev, soal, { tujuan, admin }) {
     const b = e.target.closest('[data-salin]');
     if (!b) return;
     const asli = (b.dataset.asli ??= b.textContent);
-    try { await navigator.clipboard.writeText(b.dataset.salin === 'total' ? total.textContent.replace(/\D/g, '') : b.dataset.salin); b.textContent = 'Tersalin'; }
-    catch { b.textContent = 'Tekan lama angkanya'; }
+    b.textContent = await salinTeks(b.dataset.salin === 'total' ? total.textContent.replace(/\D/g, '') : b.dataset.salin) ? 'Tersalin' : 'Tekan lama angkanya';
     clearTimeout(b.jeda);
     b.jeda = setTimeout(() => { b.textContent = asli; }, 2200);
   });
@@ -287,7 +288,7 @@ export function setupForm(ev, soal, { tujuan, admin }) {
       const tampak = $$(':scope > :not(#reg-notice)', form).filter(x => !x.hidden);
       tampak.forEach(x => { x.hidden = true; });
       const wa = admin && buildWaLink(admin, ev, kode, barisJawaban(soal, data));
-      kabari(`<strong>Pendaftaranmu sudah diterima.</strong> Kode pendaftaranmu <b>${kode}</b>. Simpan kode ini untuk mengecek status pembayaranmu di bawah.${wa ? ` <a href="${esc(wa)}" target="_blank" rel="noopener">Kabari admin di WhatsApp</a>` : ''}<br><span class="btn-row"><button class="pill pill--ink" type="button" id="simpan-bukti">Simpan bukti daftar</button><button class="pill" type="button" id="orang-lain">Daftarkan orang lain</button></span>`);
+      kabari(`<strong>Pendaftaranmu sudah diterima.</strong> Kode pendaftaranmu <b>${kode}</b>. Simpan kode ini untuk mengecek status pembayaranmu di bawah.${wa ? ` <a href="${esc(wa)}" target="_blank" rel="noopener">Kabari admin di WhatsApp</a>` : ''}<br><span class="btn-row"><button class="pill pill--solid" type="button" id="simpan-bukti">Simpan bukti daftar</button><button class="pill" type="button" id="orang-lain">Daftarkan orang lain</button></span>`);
       setupBukti(ev, kode, data[soal.find(q => q.jenis === 'nama')?.id] || '');
       // Sekeluarga biasanya memakai satu nomor: nomornya tetap terisi, sisanya kosong.
       $('#orang-lain').addEventListener('click', () => {

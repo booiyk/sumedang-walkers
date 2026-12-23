@@ -1,6 +1,14 @@
 // Logika murni: tanpa DOM, bisa diuji di Node.
 
 const pad = n => String(n).padStart(2, '0');
+export const terakhir = a => a[a.length - 1];
+
+// Sinyal yang membatalkan unduhan setelah `ms`. Yang bawaan browser baru ada di iOS 16.
+export function batasWaktu(ms) {
+  const c = new AbortController();
+  setTimeout(() => c.abort(), ms).unref?.(); // unref: alat pembuat halaman di Node tidak ikut menunggu
+  return c.signal;
+}
 
 export function parseDate(str) {
   const s = (str ?? '').trim();
@@ -68,13 +76,14 @@ export const namaBarang = judul => (/jersey/i.test(judul) ? 'Jersey' : /kaos/i.t
 export function driveImage(url, w = 1600) {
   const u = (url ?? '').trim();
   if (!u) return '';
-  if (!/drive\.google\.com/.test(u)) return w > 800 ? u : u.replace(/^assets\/demo\/(?=[\w-]+\.webp$)/, '$&kecil/'); // foto demo punya dua ukuran
+  // Foto demo punya tiga ukuran: kecil/ untuk HP, yang biasa, dan besar/ untuk foto utama di layar komputer.
+  if (!/drive\.google\.com/.test(u)) return u.replace(/^assets\/demo\/(?=[\w-]+\.webp$)/, `$&${w > 1800 ? 'besar/' : w > 800 ? '' : 'kecil/'}`);
   const m = u.match(/\/d\/([\w-]+)/) || u.match(/[?&]id=([\w-]+)/);
   return m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w${w}` : u;
 }
 
 // Foto besar di halaman acara. alat/halaman.mjs memakai alamat yang sama supaya fotonya mulai diunduh lebih awal.
-export const fotoAcara = (ev, hp) => driveImage(ev.foto, hp ? 1200 : 1800);
+export const fotoAcara = (ev, hp) => driveImage(ev.foto, hp ? 1200 : 2560);
 
 export function normalizePhone(str) {
   const raw = (str ?? '').trim();
@@ -104,6 +113,30 @@ export function warnaAman(str, lawan, minimal) {
   const [a, b] = [terang(h), terang(lawan)].sort((x, y) => y - x);
   return (a + .05) / (b + .05) >= minimal ? h : '';
 }
+// Campuran dua warna #rrggbb; `bagian` = porsi warna pertama (0–1).
+export const campurWarna = (a, b, bagian) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * bagian + parseInt(b.slice(i, i + 2), 16) * (1 - bagian)).toString(16).padStart(2, '0')).join('');
+
+// Warna dari tab Tampilan → variabel CSS, lengkap dengan warna turunannya (dihitung di sini karena color-mix() belum dikenal iPhone lama).
+// Yang kosong memakai bawaan di :root (css/style.css).
+const TINTA = '#160503';
+const susunWarna = (utama, latar, peralihan) => ({
+  '--orange': utama, '--peralihan': peralihan, '--bg': latar,
+  '--orange-tua': campurWarna(utama, '#000000', .87), '--orange-gelap': campurWarna(utama, TINTA, .44),
+  '--orange-terang': campurWarna(utama, '#f4f1ec', .82), '--orange-samar': campurWarna(utama, latar, .24),
+  '--sabtu-gelap': campurWarna(peralihan, TINTA, .14), '--bg-85': `${latar}d9`,
+});
+export const VARIABEL_WARNA = Object.keys(susunWarna(TINTA, TINTA, TINTA));
+export function warnaTampilan(s) {
+  const utama = warnaAman(s.warna_utama, TINTA, 4.5), latar = warnaAman(s.warna_latar, '#8a8a90', 4.5);
+  if (!utama && !latar) return {};
+  const beda = utama && utama !== '#fe4119';
+  const w = susunWarna(utama || '#fe4119', latar || '#0b0b0c', beda ? campurWarna(utama, TINTA, .38) : '#a52a0f');
+  if (!utama) delete w['--orange'];
+  if (!beda) delete w['--peralihan'];
+  if (!latar) delete w['--bg'];
+  return w;
+}
+
 export const barisJudul = str => parseDaftar(str).join('|');
 
 const YA = /^(ya|y|yes|true|1)$/i;

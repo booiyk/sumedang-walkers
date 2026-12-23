@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { saring, hitungHadir, denganAntrean, simpanDaftar, ambilDaftar } from '../js/absen.js';
+import { saring, hitungHadir, denganAntrean, simpanDaftar, ambilDaftar, tandaSambungan } from '../js/absen.js';
 
 const p = [
   { kode: 'SW-ABC23', nama: 'Rina Wati', wa: '7890', status: 'Lunas', hadir: false, barang: '' },
@@ -49,6 +49,16 @@ test('daftar terakhir bisa dipakai tanpa sinyal, tapi dibuang setelah sehari', (
   assert.deepEqual(isi, {}, 'datanya benar-benar dihapus');
   const penuh = { getItem: () => '{rusak', setItem() { throw new Error('penuh'); }, removeItem() {} };
   simpanDaftar(penuh, {}); assert.equal(ambilDaftar(penuh), null);
+});
+
+test('tanda sambungan: belum, diperiksa, tersambung, dan tidak bisa dibaca', () => {
+  const t = x => { const { tanda, teks, ket } = tandaSambungan(x); return [tanda, `${teks} ${ket}`.trim()]; }, skrip = 'https://script.google.com/macros/s/x/exec';
+  assert.deepEqual(t({ skrip: '' }), ['belum', 'Belum tersambung ke Spreadsheet. Ini masih contoh.']);
+  assert.deepEqual(t({ skrip }), ['cek', 'Memeriksa sambungan ke Spreadsheet… Tunggu sebentar.']);
+  assert.deepEqual(t({ skrip, menjawab: true, jam: '14.05' }), ['sambung', 'Tersambung ke Spreadsheet. Data terakhir jam 14.05.']);
+  assert.deepEqual(t({ skrip, menjawab: true }), ['sambung', 'Tersambung ke Spreadsheet.'], 'PIN salah: Spreadsheet menjawab, tapi datanya belum ada');
+  assert.deepEqual(t({ skrip, menjawab: false, jam: '14.05' }), ['putus', 'Spreadsheet tidak bisa dibaca. Data terakhir jam 14.05.']);
+  assert.deepEqual(t({ skrip, menjawab: false }), ['putus', 'Spreadsheet tidak bisa dibaca. Periksa koneksi internet.']);
 });
 
 test('halaman absen tetap terbuka tanpa sinyal: semua berkasnya ikut disimpan', () => {

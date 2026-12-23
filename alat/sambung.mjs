@@ -49,7 +49,7 @@ export function pasangAlamat(config, url) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { url, galat, catatan } = await periksa(process.env.LINK);
   const laporan = galat ? `### Belum tersambung\n\n${galat}\n\nTidak ada yang diubah di website.\n`
-    : `### Spreadsheet tersambung\n\nWebsite sedang dipasang ulang, biasanya selesai dalam beberapa menit. Setelah itu coba daftar sekali, lihat hasilnya di tab Peserta, lalu hapus baris percobaannya.\n${catatan.length ? `\n**Masih perlu diisi:**\n\n${catatan.map(c => `- ${c}`).join('\n')}\n` : ''}`;
+    : `### Spreadsheet tersambung\n\nWebsite sedang dipasang ulang, biasanya selesai dalam beberapa menit. Setelah itu buka website-nya sekali: baris pertama tab Rekap berubah menjadi 🟢 Tersambung. Lalu coba daftar sekali, lihat hasilnya di tab Peserta, dan hapus baris percobaannya.\n${catatan.length ? `\n**Masih perlu diisi:**\n\n${catatan.map(c => `- ${c}`).join('\n')}\n` : ''}`;
   console.log(laporan);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, laporan);
   if (galat) process.exitCode = 1;

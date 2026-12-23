@@ -59,6 +59,11 @@ test('batasWaktu tetap membatalkan walau browsernya belum punya fitur bawaannya'
   } finally { AbortSignal.timeout = asli; }
 });
 
+test('kolom cari di halaman panitia tidak memakai tampilan bawaan Safari lama, yang putih sehingga ketikannya tidak terbaca', () => {
+  assert.match(baca('panitia.html'), /<input id="cari" type="search"/);
+  assert.match(baca('css/panitia.css'), /\.absen input\[type="search"\] \{[^}]*-webkit-appearance: none;/);
+});
+
 test('terakhir dan campurWarna', () => {
   assert.equal(terakhir([1, 2, 3]), 3);
   assert.equal(terakhir([]), undefined);

@@ -35,6 +35,7 @@ Website komunitas jalan kaki Sumedang Walkers: beranda beranimasi, halaman detai
 - **Tetap jalan tanpa sinyal.** Tandanya dikirim saat sinyal kembali.
 - **Kontak darurat** peserta bisa dibuka dari halaman absen.
 - **Rekap otomatis**: jumlah peserta, uang masuk, ukuran jersey, yang hadir, dan yang finish.
+- **Tanda tersambung**: halaman panitia dan tab Rekap menunjukkan apakah website dan Spreadsheet sudah terhubung, dan panitia mendapat satu email saat pertama kali tersambung.
 - **Email pemberitahuan** setiap ada pendaftar, dan pesan WhatsApp siap kirim setelah pembayaran dicek.
 - **Bisa dipasang di layar utama HP** seperti aplikasi.
 
@@ -85,9 +86,22 @@ Pakai akun Google komunitas, bukan akun pribadi.
 3. Pilih fungsi `siapkan`, klik **Jalankan**, dan setujui izinnya.
 4. Klik **Terapkan > Deployment baru > Aplikasi web**. Jalankan sebagai **Saya**, akses **Siapa saja**. Salin alamat yang berakhiran `/exec`.
 5. Di repo ini buka **[Actions > Sambungkan Spreadsheet](../../actions/workflows/sambung.yml) > Run workflow**, tempel alamat itu, lalu klik **Run workflow**. Link-nya diperiksa dulu. Kalau benar, website dipasang ulang sendiri dalam beberapa menit; kalau salah, alasannya tertulis di hasilnya dan website tidak berubah.
-6. Coba daftar sekali, lalu hapus baris percobaannya di tab Peserta.
+6. Setelah pemasangannya selesai, buka website-nya sekali, lalu lihat [tandanya](#tanda-tersambung): harus 🟢.
+7. Coba daftar sekali, lalu hapus baris percobaannya di tab Peserta.
 
 Begitu tersambung, acara contoh hilang dan website hanya menampilkan isi Spreadsheet.
+
+#### Tanda tersambung
+
+Ada di dua tempat: baris paling atas halaman panitia (link "Panitia" di bagian bawah beranda) dan baris pertama tab Rekap. Halaman lain tidak menampilkannya. Kalau `email_panitia` sudah diisi, satu email juga dikirim saat pertama kali tersambung.
+
+| Tanda | Artinya |
+|---|---|
+| 🟠 Belum tersambung | Website belum pernah membaca Spreadsheet ini. Buka website-nya sekali. Kalau tetap 🟠, ulangi langkah 4 dan 5 |
+| 🟢 Tersambung | Website sudah membaca Spreadsheet. Jam di tab Rekap diperbarui paling sering 10 menit sekali, setiap ada yang membuka website |
+| 🔴 Spreadsheet tidak bisa dibaca | Di halaman panitia saja. Biasanya sinyal HP hilang, dan tandanya hijau lagi sendiri. Kalau sinyalnya bagus tapi tetap merah, jalankan lagi fungsi `siapkan` di Apps Script, lalu periksa langkah 4: aksesnya harus **Siapa saja** |
+
+Tandanya baru hijau setelah website sendiri yang membaca. Memeriksa link di Actions atau membuka alamat `/exec` langsung tidak dihitung.
 
 **Sebelum link pendaftaran disebarkan**, periksa di Spreadsheet:
 
@@ -113,7 +127,7 @@ Begitu tersambung, acara contoh hilang dan website hanya menampilkan isi Spreads
 | `Dokumentasi` | Foto galeri. Kalau kolom `acara` diisi, fotonya juga tampil di halaman acara itu. Foto yang belum dibagikan ke umum di Drive tidak tampil |
 | `Tanya` | Tanya jawab. Kolom `acara` kosong = tampil di beranda, diisi id acara = tampil di halaman acara itu. Yang belum dijawab tidak tampil |
 | `Peserta` | Terisi otomatis. Admin mengisi `status_bayar`, dan `hadir` di hari acara. Kolom `finish` berisi jam tiba, terisi dari halaman absen. Kolom `kabari` berisi link WhatsApp siap kirim begitu `status_bayar` menjadi Lunas atau Ditolak |
-| `Rekap` | Terisi otomatis: jumlah peserta, uang masuk, yang hadir dan finish, jersey per ukuran, dan berapa kali halaman tiap acara dibuka |
+| `Rekap` | Terisi otomatis: jumlah peserta, uang masuk, yang hadir dan finish, jersey per ukuran, dan berapa kali halaman tiap acara dibuka. Baris pertamanya menunjukkan apakah website sudah tersambung |
 
 Penjelasan tiap kolom dan jenis pertanyaan ada di tab **Petunjuk**. Perubahan tampil di website sekitar satu menit kemudian; menu **Website > Tampilkan perubahan sekarang** mempercepatnya.
 

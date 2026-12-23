@@ -1,8 +1,8 @@
 // Halaman absen panitia: mencatat yang hadir dan yang finish. PIN-nya diperiksa oleh skrip Spreadsheet.
 // Yang disimpan di HP: PIN, tanda yang belum terkirim, dan daftar terakhir (berlaku sehari, dihapus lewat tombol Keluar).
-import { SKRIP } from './store.js';
+import { SKRIP, alamatIsi, ambilIsi } from './store.js';
 import { kirim } from './kirim.js';
-import { saring, hitungHadir, denganAntrean, simpanDaftar, ambilDaftar, hapusDaftar } from './absen.js';
+import { saring, hitungHadir, denganAntrean, simpanDaftar, ambilDaftar, hapusDaftar, tandaSambungan } from './absen.js';
 import { kecil, jamJakarta, lokal, sesi } from './data.js';
 import { $, $$, esc, jedaTirai } from './ui.js';
 
@@ -23,6 +23,21 @@ const CONTOH = {
 };
 
 const info = (teks = '') => { $('#info').hidden = !teks; $('#info').textContent = teks; };
+
+// Baris paling atas. Pembaca layar hanya diberi tahu saat keadaannya berubah, bukan setiap jamnya diperbarui.
+let menjawab, terbaca = 0; // apakah Spreadsheet menjawab, dan kapan datanya terakhir diterima
+function sambungan(ya, kapan = terbaca) {
+  menjawab = ya;
+  terbaca = kapan;
+  const { tanda, teks, ket } = tandaSambungan({ skrip: SKRIP, menjawab, jam: terbaca && jam(new Date(terbaca)) });
+  if ($('#sambung').dataset.tanda !== tanda) { $('#sambung').dataset.tanda = tanda; $('#sambung-teks').textContent = teks; }
+  $('#sambung-ket').textContent = ket;
+}
+// Sebelum PIN diisi: cukup dibaca seperti halaman lain membacanya.
+const cekSambungan = () => {
+  const awal = terbaca;
+  return ambilIsi(alamatIsi()).then(() => sambungan(true, Date.now()), () => { if (terbaca === awal) sambungan(false); }); // sudah masuk selagi menunggu: abaikan
+};
 
 function gambar() {
   const semua = denganAntrean(peserta, antre), n = hitungHadir(semua), hasil = saring(semua, $('#cari').value, pilah, tahap), finish = tahap === 'finish';
@@ -71,7 +86,8 @@ async function kirimAntre() {
     for (let kunci; (kunci = Object.keys(antre)[0]);) {
       const isi = antre[kunci], [jenis, kode] = kunci.split(' ');
       let masuk = true;
-      try { await kirim(SKRIP, { pin, tiket: ambil(KUNCI_TIKET), [jenis]: kode, ya: !!isi, jam: isi }); macet = false; } catch (e) {
+      try { await kirim(SKRIP, { pin, tiket: ambil(KUNCI_TIKET), [jenis]: kode, ya: !!isi, jam: isi }); macet = false; sambungan(true); } catch (e) {
+        sambungan(!!e.tampil);
         if (!e.tampil) { macet = true; gambar(); break; }
         masuk = false;
         info(e.message);
@@ -88,25 +104,29 @@ async function kirimAntre() {
 }
 
 async function muat(diam = false) {
-  if (!SKRIP) { pasang(CONTOH); info('Ini contoh. Halaman belum disambungkan ke Spreadsheet, jadi namanya karangan dan tandanya tidak tersimpan.'); return; }
+  if (!SKRIP) { pasang(CONTOH); info('Nama di bawah ini karangan, dan tandanya tidak tersimpan.'); return; }
   if (!diam) info('Memuat daftar peserta…');
   try {
     const awal = ubahan, d = await kirim(SKRIP, { pin, tiket: ambil(KUNCI_TIKET), acara });
+    sambungan(true);
     if (diam && awal !== ubahan) return; // ada tanda baru selagi dimuat: daftar ini sudah ketinggalan
     simpan(KUNCI_PIN, pin); simpan(KUNCI_TIKET, d.tiket);
     $('#keluar').hidden = false;
     if (!diam || basi) info();
     basi = false;
     pasang(d);
+    sambungan(true, dimuat);
     simpanDaftar(lokal, d, dimuat);
     kirimAntre();
   } catch (e) {
+    sambungan(!!e.tampil);
     if (!e.tampil && diam) return; // sinyal hilang sebentar: daftar yang ada tetap dipakai
     const lama = !e.tampil && ambil(KUNCI_PIN) === pin && ambilDaftar(lokal);
     if (lama) {
       basi = true;
       $('#keluar').hidden = false;
-      info(`Tidak ada sinyal. Ini daftar terakhir, dari jam ${jam(new Date(lama.t))}. Kamu tetap bisa menandai peserta.`);
+      info('Tidak ada sinyal. Kamu tetap bisa menandai peserta.');
+      sambungan(false, lama.t);
       pasang(lama.d, lama.t);
       return;
     }
@@ -182,14 +202,18 @@ $('#daftar').addEventListener('click', e => {
 });
 
 // Beberapa panitia bisa mengabsen bersamaan: ambil daftar terbaru tiap menit dan saat halaman dibuka lagi.
-const segarkan = () => { if (!document.hidden && pin && !$('#isi').hidden && !mengirim) muat(true); };
+const segarkan = () => {
+  if (document.hidden || mengirim) return;
+  if (pin && !$('#isi').hidden) muat(true); else if (menjawab === false) cekSambungan();
+};
 if (SKRIP) {
   setInterval(segarkan, 60000);
   document.addEventListener('visibilitychange', segarkan);
   addEventListener('online', () => { macet = false; if (Object.keys(antre).length) kirimAntre(); else segarkan(); });
 }
 
-if (SKRIP && !pin) { $('#masuk').hidden = false; $('#pin').focus(); } else muat();
+sambungan();
+if (SKRIP && !pin) { $('#masuk').hidden = false; $('#pin').focus(); cekSambungan(); } else muat();
 
 // Supaya halaman ini tetap terbuka saat tidak ada sinyal (sw-panitia.js). Tidak berlaku untuk halaman lain.
 try { navigator.serviceWorker?.register('sw-panitia.js', { scope: 'panitia.html' }).catch(() => {}); } catch { /* browser melarangnya, mis. di dalam pratinjau */ }

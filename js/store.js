@@ -31,12 +31,13 @@ export function rapikan({ acara = [], dokumentasi = [], pengaturan = {}, tanya =
 const KUNCI = 'sw-isi-2';
 const ambil = () => { try { const d = JSON.parse(lokal.getItem(KUNCI)); return d?.events && d.settings && d.formulir ? d : null; } catch { return null; } };
 
-// Halaman yang dibuka dihitung sekali per kunjungan, menumpang pengambilan isi website. Tidak ada data pengunjung yang dikirim.
-function catat(halaman) {
-  const kunci = 'sw-lihat-' + halaman;
-  if (!halaman || sesi.getItem(kunci)) return '';
+// Alamat baca untuk website. `dari` menyalakan tanda "Tersambung" di tab Rekap, dan `lihat` menghitung halaman yang dibuka
+// sekali per kunjungan. Tidak ada data pengunjung yang dikirim.
+export function alamatIsi(halaman = '', url = SKRIP) {
+  const kunci = 'sw-lihat-' + halaman, alamat = `${url}?dari=website`;
+  if (!halaman || sesi.getItem(kunci)) return alamat;
   sesi.setItem(kunci, 1);
-  return `?lihat=${encodeURIComponent(halaman)}`;
+  return `${alamat}&lihat=${encodeURIComponent(halaman)}`;
 }
 
 // Jawaban skrip apa adanya. alat/halaman.mjs memakainya untuk membuat js/salinan.js.
@@ -52,7 +53,7 @@ export async function loadAll(halaman = '') {
   if (!SCRIPT_URL) return { events: fallbackEvents, gallery: fallbackGallery, settings: { ...fallbackSettings }, tanya: parseTanya(fallbackTanya), formulir: fallbackFormulir, source: 'contoh' };
   const lama = ambil() || (SALINAN && rapikan(SALINAN));
   const cadangan = lama ? { ...lama, source: 'simpanan' } : { ...rapikan({}), source: 'gagal' };
-  const baru = ambilIsi(SKRIP + catat(halaman)).then(d => {
+  const baru = ambilIsi(alamatIsi(halaman)).then(d => {
     const hasil = rapikan(d);
     lokal.setItem(KUNCI, JSON.stringify(hasil));
     return { ...hasil, source: 'sheet' };

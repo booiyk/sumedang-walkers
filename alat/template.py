@@ -70,7 +70,7 @@ kunci_nilai('Tampilan', [
 ])
 kunci_nilai('Pengaturan', [
     ('wa_admin_utama', '', 'Nomor WhatsApp admin, mis. 081234567890. Dipakai tombol Tanya admin dan Kabari admin. Kosong = tombolnya menuju Instagram.'),
-    ('email_panitia', '', 'Email yang diberi tahu setiap ada pendaftar baru. Boleh lebih dari satu, dipisah koma. Tidak pernah tampil di website. Kosong = tanpa email.'),
+    ('email_panitia', '', 'Email yang diberi tahu setiap ada pendaftar baru, dan sekali saat website pertama kali tersambung. Boleh lebih dari satu, dipisah koma. Tidak pernah tampil di website. Kosong = tanpa email.'),
     ('pin_panitia', '', 'PIN untuk halaman absen (panitia.html). Terisi otomatis saat Siapkan dijalankan. Kalau diganti sendiri: minimal 8, campuran huruf dan angka, dan tidak mudah ditebak. Berikan hanya ke panitia. Tidak pernah tampil di website.'),
     ('data_dihapus', '', 'Kapan data peserta dihapus, mis. 30 hari setelah acara. Tampil di bawah formulir. Menghapusnya tetap dilakukan panitia, tidak otomatis. Kosong = tidak ditampilkan.'),
     ('link_grup_wa', '', 'Link undangan grup WhatsApp, sama dengan yang di bio Instagram. Kosong = tombol grup tidak tampil, dan pengunjung diarahkan ke Instagram.'),
@@ -158,7 +158,7 @@ tulis('Isi tiap tab', gaya=sub)
 for a, b in [('Tampilan', 'Warna, logo, judul, tulisan, dan bagian yang disembunyikan.'), ('Pengaturan', 'Nomor admin, link, dan jalan Sabtu.'), ('Acara', 'Jadwal dan isi halaman tiap acara. Satu baris = satu acara.'),
              ('Formulir', 'Pertanyaan pendaftaran. Satu baris = satu pertanyaan, urutannya sama dengan di website.'), ('Dokumentasi', 'Foto di galeri beranda. Kalau kolom acara diisi, fotonya juga tampil di halaman acara itu, mis. foto peserta setelah acaranya selesai.'), ('Tanya', 'Tanya jawab. Isinya masih draf; sesuaikan dulu. Kolom acara kosong = tampil di beranda, diisi id acara = tampil di halaman acara itu. Yang belum dijawab tidak tampil di website.'),
              ('Peserta', 'Terisi otomatis dari pendaftaran di website. Yang diisi admin hanya status_bayar, dan hadir di hari acara. Kolom finish berisi jam tiba, terisi dari halaman absen. Setelah status_bayar diubah, kolom kabari berisi link WhatsApp yang pesannya sudah tertulis; ketuk untuk mengabari peserta. Kolom baru muncul sendiri kalau ada pertanyaan baru.'),
-             ('Rekap', 'Terisi otomatis: jumlah peserta, uang masuk, yang belum dicek, yang hadir, yang sudah finish, jumlah tiap ukuran jersey, dan berapa kali halaman tiap acara dibuka. Jumlah dibuka itu perkiraan, dan diperbarui lewat menu Website > Perbarui rekap.')]: tulis(a, b)
+             ('Rekap', 'Terisi otomatis. Baris pertama menunjukkan apakah website sudah tersambung ke Spreadsheet ini. Di bawahnya: jumlah peserta, uang masuk, yang belum dicek, yang hadir, yang sudah finish, jumlah tiap ukuran jersey, dan berapa kali halaman tiap acara dibuka. Jumlah dibuka itu perkiraan, dan diperbarui lewat menu Website > Perbarui rekap.')]: tulis(a, b)
 r += 1; tulis('Cara mengisi', gaya=sub)
 tulis('Sel kuning', 'Hanya sel kuning yang diisi. Nama tab dan baris judul jangan diubah. Baris boleh ditambah.')
 tulis('Lebih dari satu isi', 'Tulis satu per baris di dalam sel yang sama: Alt+Enter di komputer (Option+Enter di Mac).')
@@ -170,7 +170,8 @@ tulis('Yang terbaca umum', 'Semua isi tab Tampilan, Pengaturan, Acara, Formulir,
 tulis('Akun Google', 'Pasang di akun Google khusus komunitas, bukan akun pribadi, dan nyalakan verifikasi 2 langkah. Editor Spreadsheet ini juga bisa mengubah skripnya, jadi undang hanya panitia yang dipercaya.')
 r += 1; tulis('Memasang skrip (sekali saja, lewat komputer)', gaya=sub)
 for i, b in enumerate(['Buka file ini di Google Drive, lalu pilih File > Simpan sebagai Google Spreadsheet. Pakai file yang baru.', 'Pilih Ekstensi > Apps Script. Hapus isinya, tempel seluruh isi Kode.gs, lalu simpan.',
-                       'Pilih fungsi siapkan, klik Jalankan, dan setujui izinnya.', 'Klik Terapkan > Deployment baru > Aplikasi web. Jalankan sebagai: Saya. Yang memiliki akses: Siapa saja.', 'Salin alamat yang berakhiran /exec, lalu buka repo website di GitHub: Actions > Sambungkan Spreadsheet > Run workflow, dan tempel di sana. Link-nya diperiksa dulu, lalu website dipasang ulang sendiri.'], 1): tulis(f'Langkah {i}', b)
+                       'Pilih fungsi siapkan, klik Jalankan, dan setujui izinnya.', 'Klik Terapkan > Deployment baru > Aplikasi web. Jalankan sebagai: Saya. Yang memiliki akses: Siapa saja.', 'Salin alamat yang berakhiran /exec, lalu buka repo website di GitHub: Actions > Sambungkan Spreadsheet > Run workflow, dan tempel di sana. Link-nya diperiksa dulu, lalu website dipasang ulang sendiri.',
+                       'Beberapa menit kemudian, buka website-nya sekali. Baris pertama tab Rekap berubah menjadi hijau: Tersambung ke website. Kalau email_panitia diisi, satu email juga dikirim ke sana.'], 1): tulis(f'Langkah {i}', b)
 r += 1; tulis('Panitia dan absen di hari acara', gaya=sub)
 tulis('Menambah panitia', 'Bagikan Spreadsheet ini ke akun Google panitia sebagai Editor, lalu pilih menu Website > Siapkan sekali lagi. Folder bukti transfer ikut dibagikan, jadi mereka bisa membuka buktinya.')
 tulis('Absen lewat HP', 'Buka website, ketuk Panitia di bagian paling bawah beranda, lalu masukkan pin_panitia dari tab Pengaturan. Cari nama atau kode peserta, lalu ketuk Hadir. Kolom hadir di tab Peserta terisi sendiri. Kalau sinyal hilang, tandanya dikirim begitu sinyal kembali selama halamannya terbuka.')

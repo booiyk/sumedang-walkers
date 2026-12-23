@@ -25,6 +25,14 @@ export const denganAntrean = (peserta, antre) => peserta.map(p => {
   return h === undefined && f === undefined ? p : { ...p, hadir: !!(f || (h ?? p.hadir)), finish: h === '' && !f ? '' : f ?? p.finish, tunggu: true };
 });
 
+// Baris paling atas: apakah Spreadsheet sudah tersambung dan masih bisa dibaca. `menjawab` kosong = belum ada jawaban.
+export function tandaSambungan({ skrip, menjawab, jam }) {
+  if (!skrip) return { tanda: 'belum', teks: 'Belum tersambung ke Spreadsheet.', ket: 'Ini masih contoh.' };
+  if (menjawab === undefined) return { tanda: 'cek', teks: 'Memeriksa sambungan ke Spreadsheet…', ket: 'Tunggu sebentar.' };
+  const ket = jam ? `Data terakhir jam ${jam}.` : '';
+  return menjawab ? { tanda: 'sambung', teks: 'Tersambung ke Spreadsheet.', ket } : { tanda: 'putus', teks: 'Spreadsheet tidak bisa dibaca.', ket: ket || 'Periksa koneksi internet.' };
+}
+
 // Daftar terakhir, supaya halaman tetap bisa dipakai tanpa sinyal. Isinya data peserta, jadi hanya berlaku sehari.
 const KUNCI = 'sw-daftar', UMUR = 24 * 3600e3;
 export function simpanDaftar(toko, d, kini = Date.now()) {

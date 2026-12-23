@@ -1,5 +1,14 @@
 /* Halaman absen panitia: dipakai di lapangan lewat HP, jadi tombolnya besar dan tanpa animasi. */
 .absen { --abu: #a4a4aa; --tepi: #6b6b72; max-width: 760px; margin: 0 auto; padding: 70px var(--pad) 40px; }
+/* Sambungan ke Spreadsheet. Artinya selalu tertulis, warna titiknya hanya pelengkap. */
+.absen__sambung { position: relative; min-height: 1.35em; margin: 0 0 10px; padding-left: 18px; font-size: 14px; line-height: 1.35; color: var(--abu); }
+.absen__sambung::before { content: ''; position: absolute; top: .3em; left: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--titik, transparent); }
+.absen__sambung [role] { color: var(--white); font-weight: 600; }
+.absen__sambung span { display: inline-block; }
+.absen__sambung[data-tanda="belum"] { --titik: #ffb020; }
+.absen__sambung[data-tanda="cek"] { --titik: var(--tepi); }
+.absen__sambung[data-tanda="sambung"] { --titik: #2fbf71; }
+.absen__sambung[data-tanda="putus"] { --titik: #ff4d4d; }
 .absen h1 { font-size: clamp(40px, 12vw, 76px); color: var(--orange); }
 .absen__info { margin: 14px 0 0; padding: 12px 14px; border-radius: 6px; background: var(--white); color: var(--ink); font-weight: 600; line-height: 1.35; }
 .absen__masuk { display: grid; gap: 8px; margin-top: 20px; }
@@ -7,6 +16,7 @@
 .absen__masuk small { color: var(--abu); font-size: 14px; }
 .absen__masuk .pill { justify-self: start; margin-top: 8px; }
 .absen :is(input, select) { width: 100%; min-height: 50px; padding: 0 14px; border: 1.5px solid var(--tepi); border-radius: 6px; background: var(--bg-2); font-size: 17px; }
+.absen input[type="search"] { -webkit-appearance: none; appearance: none; } /* Safari lama menggambar latar putih sendiri, padahal tulisannya putih */
 .absen :is(input, select):focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
 .absen input::placeholder { color: var(--abu); opacity: 1; }
 #pin { letter-spacing: .12em; text-transform: uppercase; }

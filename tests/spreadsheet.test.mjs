@@ -29,7 +29,7 @@ const SOAL = [['TEXT', 'Nama Lengkap Sesuai KTP'], ['TEXT', 'No WhatsApp'], ['TE
 
 const tabel = (kolom, baris) => [kolom, ...baris.map(b => kolom.map(k => b[k] ?? ''))];
 function dunia({ gagalKirim = false, acara = {}, googleForm = 'https://docs.google.com/forms/d/F1/edit', email = '', gagalEmail = false } = {}) {
-  const w = { email: [], berkas: [], jawaban: [], prop: {}, cache: {}, soal: SOAL.map(s => [...s]) };
+  const w = { email: [], berkas: [], jawaban: [], prop: {}, cache: {}, umur: {}, format: [], soal: SOAL.map(s => [...s]) };
   const tab = {
     Acara: tabel(['id', 'nama', 'tanggal', 'jam', 'biaya', 'status', 'kuota', 'google_form', 'tutup_daftar'], [{ ...ev, google_form: googleForm, ...acara }]),
     Formulir: tabel(['acara', 'pertanyaan', 'jenis', 'wajib', 'pilihan', 'harga', 'keterangan', 'foto', 'syarat', 'sampai'], fallbackFormulir),
@@ -40,9 +40,9 @@ function dunia({ gagalKirim = false, acara = {}, googleForm = 'https://docs.goog
   const lembar = n => tab[n] && {
     getName: () => n, getLastRow: () => tab[n].length, getLastColumn: () => tab[n][0]?.length || 0, setFrozenRows() {}, clear: () => { tab[n] = []; }, setColumnWidth() {},
     getDataRange: () => ({ getDisplayValues: () => tab[n].map(r => tab[n][0].map((_, i) => String(r[i] ?? ''))) }),
-    getRange: (b, k, nb = 1, nk = 1) => { const r = {
+    getRange: (b, k, nb = 1, nk = 1) => { if (w.gagalTulis === n) throw new Error('tab dilindungi'); const r = {
       getDisplayValues: () => Array.from({ length: nb }, (_, i) => Array.from({ length: nk }, (_, j) => String(tab[n][b - 1 + i]?.[k - 1 + j] ?? ''))),
-      setNumberFormat: () => r, setFontWeight: () => r,
+      setNumberFormat: f => { w.format.push([n, b, k, nb, nk, f]); return r; }, setFontWeight: () => r,
       setValues: v => { v.forEach((x, i) => x.forEach((y, j) => { (tab[n][b - 1 + i] ??= [])[k - 1 + j] = y; })); return r; }, setValue: v => r.setValues([[v]]), setRichTextValue: v => { (w.link ??= {})[b] = v.url; return r.setValue(v.teks); } }; return r; },
   };
   const item = s => {
@@ -62,16 +62,17 @@ function dunia({ gagalKirim = false, acara = {}, googleForm = 'https://docs.goog
     SpreadsheetApp: { getActive: () => buku, newRichTextValue: () => { const o = { setText: t => { o.teks = t; return o; }, setLinkUrl: u => { o.url = u; return o; }, build: () => o }; return o; } },
     FormApp: { openByUrl: u => { assert.match(u, /forms/); return form; }, ItemType: Object.fromEntries(SOAL.map(s => [s[0], s[0]])) },
     DriveApp: { getStorageLimit: () => 15e9, getStorageUsed: () => w.terpakai || 0, createFolder: () => folder, getFolderById: () => folder },
-    CacheService: { getScriptCache: () => ({ get: k => w.cache[k] ?? null, put: (k, v) => { w.cache[k] = v; }, remove: k => { delete w.cache[k]; } }) },
+    CacheService: { getScriptCache: () => ({ get: k => w.cache[k] ?? null, put: (k, v, detik) => { w.cache[k] = v; w.umur[k] = detik; }, remove: k => { delete w.cache[k]; } }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => w.prop[k] ?? null, setProperty: (k, v) => { w.prop[k] = v; } }) },
-    LockService: { getScriptLock: () => ({ waitLock() { if (w.kunciMacet) throw new Error('Lock timeout'); w.kunci.dipegang = true; }, releaseLock() { w.kunci.dipegang = false; } }) },
+    LockService: { getScriptLock: () => ({ tryLock() { if (w.kunciRusak) throw new Error('too many LockService operations'); return !w.kunciMacet && !w.kunci.dipegang && (w.kunci.dipegang = true); }, waitLock() { if (w.kunciMacet) throw new Error('Lock timeout'); w.kunci.dipegang = true; }, releaseLock() { w.kunci.dipegang = false; } }) },
     Utilities: { base64Decode: s => Buffer.from(s, 'base64'), getUuid: () => crypto.randomUUID(), newBlob: (b, tipe, nama) => ({ b, tipe, nama }), formatDate: (d, z, pola) => (pola === 'HH:mm' ? w.jam || '09:00' : w.hari || '2026-12-22') },
-    MailApp: { sendEmail: o => { if (gagalEmail) throw new Error('jatah habis'); w.email.push(o); } },
+    MailApp: { sendEmail: o => { w.saatEmail?.(); if (gagalEmail || w.emailHabis) throw new Error('jatah habis'); w.email.push(o); } },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: t => ({ setMimeType: () => t }) },
   });
   vm.runInContext(readFileSync(new URL('../spreadsheet/Kode.gs', import.meta.url), 'utf8'), ctx);
   w.siapkan = () => ctx.siapkan();
   w.isi = lihat => JSON.parse(ctx.doGet(lihat === undefined ? {} : { parameter: { lihat } }));
+  w.buka = lihat => JSON.parse(ctx.doGet({ parameter: { dari: 'website', ...(lihat && { lihat }) } })); // seperti js/store.js
   w.kirim = o => JSON.parse(ctx.doPost({ postData: { contents: typeof o === 'string' ? o : JSON.stringify(o) } }));
   w.rekap = () => { ctx.rekap(); return tab.Rekap; };
   w.edit = (n, baris = 2, banyak = 1) => ctx.onEdit({ range: { getSheet: () => lembar(n), getRow: () => baris, getNumRows: () => banyak } });
@@ -398,10 +399,72 @@ test('kunjungan halaman dihitung dan tampil di rekap, bukan di website', () => {
   const w = dunia({ googleForm: '' }); w.siapkan(); w.kirim(kiriman());
   for (const x of ['beranda', 'beranda', ev.id, 'jalan-sabtu', 'halaman-palsu', '<x>', '__proto__']) assert.equal(w.isi(x).ok, true);
   w.isi(); // dibaca alat pembuat halaman: tidak dihitung
-  const t = w.rekap(), k = t[2].indexOf('Halaman dibuka'), baris = n => t.find(r => r[0] === n)?.[k];
+  const t = w.rekap(), k = t.find(r => r[0] === 'Acara').indexOf('Halaman dibuka'), baris = n => t.find(r => r[0] === n)?.[k];
   assert.deepEqual([baris(ev.nama), baris('Beranda'), baris('Jalan Sabtu')], [1, 2, 1]);
   assert.ok(!JSON.stringify(t).includes('palsu'));
   assert.ok(!JSON.stringify(w.isi()).includes('dibuka'));
+});
+
+// ---------- Tanda sambungan ----------
+const tanda = w => w.tab.Rekap[0][0];
+const lagi = (w, jam, lihat) => { delete w.cache.tersambung; w.jam = jam; return w.buka(lihat); }; // simpanan 10 menitnya sudah habis
+
+test('tanda sambungan: baris pertama tab Rekap hijau setelah website sendiri yang membacanya', () => {
+  const w = dunia({ googleForm: '' }); w.siapkan();
+  assert.match(tanda(w), /^🟠 Belum tersambung ke website\./);
+  w.isi(); w.isi('beranda'); // pemeriksa link, pembuat halaman, atau link yang dibuka sendiri
+  assert.match(tanda(w), /Belum tersambung/);
+  w.hari = '2026-12-24'; w.jam = '14:05';
+  assert.equal(w.buka('beranda').ok, true);
+  const hijau = '🟢 Tersambung ke website. Terakhir dibaca 24 Des 2026 jam 14.05.';
+  assert.equal(tanda(w), hijau);
+  w.kirim(kiriman()); // rekap ditulis ulang: tandanya tetap di baris pertama
+  assert.equal(tanda(w), hijau);
+  assert.ok(!JSON.stringify(w.buka()).includes('ersambung'), 'tidak pernah dikirim ke website');
+});
+
+test('tanda sambungan: jamnya diperbarui paling sering 10 menit sekali', () => {
+  const w = dunia({ googleForm: '' }); w.siapkan(); w.jam = '14:05'; w.buka('beranda');
+  w.jam = '14:09'; w.buka(); assert.match(tanda(w), /14\.05/);
+  assert.equal(w.umur.tersambung, 600);
+  lagi(w, '14:16'); assert.match(tanda(w), /14\.16/, 'juga untuk halaman yang sudah pernah dibuka di kunjungan yang sama');
+});
+
+test('email tersambung: satu kali saja, juga kalau dua pengunjung datang bersamaan', () => {
+  const w = dunia({ googleForm: '', email: 'panitia@contoh.id' }); w.siapkan(); w.hari = '2026-12-24'; w.jam = '14:05';
+  w.saatEmail = () => assert.equal(lagi(w, '14:05', 'beranda').ok, true); // pengunjung kedua, selagi yang pertama belum selesai
+  w.buka('beranda'); lagi(w, '15:00'); lagi(w, '16:00');
+  assert.equal(w.email.length, 1);
+  assert.equal(w.email[0].to, 'panitia@contoh.id');
+  assert.match(w.email[0].subject, /tersambung/i);
+  assert.match(w.email[0].body, /24 Des 2026 jam 14\.05/);
+  assert.match(w.email[0].body, /docs\.google\.com\/spreadsheets/);
+});
+
+test('email tersambung: alamat yang diisi belakangan tetap dikabari, dan jatah yang habis dicoba lagi', () => {
+  const w = dunia({ googleForm: '' }); w.siapkan(); w.buka('beranda');
+  w.tab.Pengaturan.find(r => r[0] === 'email_panitia')[1] = 'panitia@contoh.id';
+  w.emailHabis = true; assert.equal(lagi(w, '10:00').ok, true); assert.equal(w.email.length, 0);
+  w.emailHabis = false; lagi(w, '10:10'); lagi(w, '10:20');
+  assert.equal(w.email.length, 1);
+});
+
+test('tanda sambungan tidak pernah mengganggu isi website', () => {
+  const w = dunia({ googleForm: '' });
+  assert.equal(w.buka('beranda').ok, true, 'tab Rekap belum ada');
+  w.siapkan(); assert.match(tanda(w), /Tersambung/, 'Siapkan yang dijalankan belakangan tetap tahu');
+  w.kunciMacet = true; w.jam = '11:00'; assert.equal(lagi(w, '11:00').ok, true); assert.doesNotMatch(tanda(w), /11\.00/);
+  w.kunciMacet = false; w.buka(); assert.match(tanda(w), /11\.00/, 'pengunjung berikutnya yang mencatat');
+  w.gagalTulis = 'Rekap'; assert.equal(lagi(w, '12:00').ok, true, 'tab Rekap dilindungi');
+  assert.equal(w.kunci.dipegang, false, 'kuncinya selalu dilepas');
+  w.kunciRusak = true; assert.equal(lagi(w, '13:00').ok, true, 'layanan pengunci Google sedang bermasalah');
+});
+
+test('rekap: format Rupiah tepat di baris acara', () => {
+  const w = dunia({ googleForm: '' }); w.kirim(kiriman()); w.buka('beranda'); w.isi('beranda'); w.format = [];
+  const t = w.rekap(), kepala = t.findIndex(r => r[0] === 'Acara'), [, b, k, nb, nk, f] = w.format.find(x => x[0] === 'Rekap');
+  assert.deepEqual([b, t[kepala].slice(k - 1, k - 1 + nk), t[b - 1][0], f], [kepala + 2, ['Uang lunas', 'Uang belum dicek'], ev.nama, '"Rp"#,##0']);
+  assert.equal(t[b - 1 + nb][0], '', 'berhenti sebelum tabel jawaban');
 });
 
 // ---------- Keamanan: yang dicoba orang iseng ----------

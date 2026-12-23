@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { periksa, pasangAlamat } from '../alat/sambung.mjs';
+import { alamatIsi } from '../js/store.js';
 import { fallbackEvents, fallbackFormulir } from '../js/fallback.js';
 
 const URL_BENAR = 'https://script.google.com/macros/s/AKfycbx_Contoh-123/exec';
@@ -25,6 +26,19 @@ test('link yang salah ditolak dengan alasan yang bisa diikuti, tanpa menghubungi
     ['', /kosong/], ['https://docs.google.com/spreadsheets/d/abc/edit', /link Spreadsheet/], ['https://script.google.com/macros/s/AKfycbx/dev', /\/exec/],
     ['https://script.google.com/home/projects/abc/edit', /\/exec/], ["https://script.google.com/macros/s/x';alert(1)//exec", /\/exec/], ['https://jahat.example/macros/s/abc/exec', /\/exec/],
   ]) assert.match((await periksa(url, jangan, HARI)).galat, alasan, url);
+});
+
+test('website menyebut dirinya saat membaca Spreadsheet; pemeriksa link tidak, jadi tandanya belum menyala', async () => {
+  const isi = {};
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: { getItem: k => isi[k] ?? null, setItem: (k, v) => { isi[k] = v; } } });
+  try {
+    assert.equal(alamatIsi('jalan-sabtu', URL_BENAR), `${URL_BENAR}?dari=website&lihat=jalan-sabtu`);
+    assert.equal(alamatIsi('jalan-sabtu', URL_BENAR), `${URL_BENAR}?dari=website`, 'halaman dihitung sekali per kunjungan');
+    assert.equal(alamatIsi('', URL_BENAR), `${URL_BENAR}?dari=website`);
+  } finally { delete globalThis.sessionStorage; }
+  const dibuka = [];
+  await periksa(URL_BENAR, (u, o) => { dibuka.push(u); return google()(u, o); }, HARI);
+  assert.deepEqual(dibuka, [URL_BENAR, URL_BENAR]);
 });
 
 test('akses belum "Siapa saja", tab hilang, atau Google mati: tidak disambungkan', async () => {

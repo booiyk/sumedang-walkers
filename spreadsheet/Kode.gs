@@ -91,11 +91,14 @@ const tolak = pesan => Object.assign(new Error(pesan), { tampil: true }); // ala
 // ---------- Isi website ----------
 function doGet(e) {
   try {
-    const cache = CacheService.getScriptCache(), lama = cache.get('isi');
-    if (lama) { catatLihat(e, lama); return balas(lama); }
-    const isi = JSON.stringify(isiWeb());
-    try { cache.put('isi', isi, 60); } catch (e) { /* terlalu besar untuk disimpan sementara */ }
+    const cache = CacheService.getScriptCache();
+    let isi = cache.get('isi');
+    if (!isi) {
+      isi = JSON.stringify(isiWeb());
+      try { cache.put('isi', isi, 60); } catch (err) { /* terlalu besar untuk disimpan sementara */ }
+    }
     catatLihat(e, isi);
+    catatSambungan(e);
     return balas(isi);
   } catch (err) {
     console.error(err);
@@ -114,6 +117,27 @@ function catatLihat(e, isi) {
   } catch (err) { console.error(err); } // isi website lebih penting daripada hitungannya
 }
 const dilihat = () => JSON.parse(PropertiesService.getScriptProperties().getProperty('dilihat') || '{}');
+
+// Tanda "Tersambung" di baris pertama tab Rekap. Hanya website sendiri yang menyebut dari=website, jadi tandanya tidak menyala
+// saat link-nya baru diperiksa atau dibuka sendiri. Ditulis paling sering 10 menit sekali supaya website tidak ikut melambat.
+function catatSambungan(e) {
+  if (str(e && e.parameter && e.parameter.dari) !== 'website') return;
+  try {
+    const cache = CacheService.getScriptCache(), kunci = LockService.getScriptLock();
+    if (cache.get('tersambung') || !kunci.tryLock(100)) return;
+    try {
+      cache.put('tersambung', '1', 600);
+      const p = PropertiesService.getScriptProperties(), tab = SpreadsheetApp.getActive().getSheetByName(TAB_REKAP);
+      p.setProperty('tersambung', sekarang());
+      if (!p.getProperty('dikabari') && kabariSambungan()) p.setProperty('dikabari', '1');
+      if (tab) tab.getRange(1, 1).setValue(tandaSambungan());
+    } finally { kunci.releaseLock(); }
+  } catch (err) { console.error(err); } // isi website lebih penting daripada tandanya
+}
+function tandaSambungan() {
+  const kapan = PropertiesService.getScriptProperties().getProperty('tersambung');
+  return kapan ? `🟢 Tersambung ke website. Terakhir dibaca ${kapan}.` : '🟠 Belum tersambung ke website. Baris ini berubah sendiri setelah tersambung.';
+}
 
 function isiWeb() {
   const o = { ok: true, pengaturan: {} };
@@ -341,7 +365,8 @@ function rekap() {
   const LEBAR = 10, isi = (...x) => [...x, ...Array(LEBAR - x.length).fill('')], lihat = dilihat();
   const peserta = bacaTab(TAB_PESERTA), semuaAcara = bacaTab('Acara').filter(a => a.id), acara = semuaAcara.filter(a => peserta.some(p => p.id_acara === a.id));
   const st = p => kecil(p.status_bayar), uang = x => x.reduce((n, p) => n + angka(p.total), 0);
-  const baris = [isi('Rekap pendaftaran. Terisi otomatis, jangan diubah di sini.'), isi(), ['Acara', 'Peserta', 'Lunas', 'Belum dicek', 'Ditolak', 'Uang lunas', 'Uang belum dicek', 'Hadir', 'Finish', 'Halaman dibuka']], tebal = [1, 3];
+  const baris = [isi(tandaSambungan()), isi('Rekap pendaftaran. Terisi otomatis, jangan diubah di sini.'), isi(), ['Acara', 'Peserta', 'Lunas', 'Belum dicek', 'Ditolak', 'Uang lunas', 'Uang belum dicek', 'Hadir', 'Finish', 'Halaman dibuka']];
+  const kepala = baris.length, tebal = [1, 2, kepala];
   semuaAcara.filter(a => acara.includes(a) || lihat[a.id]).forEach(a => {
     const semua = peserta.filter(p => p.id_acara === a.id), ikut = semua.filter(p => st(p) !== 'ditolak'), lunas = ikut.filter(p => st(p) === 'lunas'), belum = ikut.filter(p => st(p) === 'belum dicek');
     baris.push([aman(a.nama), ikut.length, lunas.length, belum.length, semua.length - ikut.length, uang(lunas), uang(belum), ikut.filter(sudahHadir).length, ikut.filter(p => p.finish).length, lihat[a.id] || 0]);
@@ -360,7 +385,7 @@ function rekap() {
   tab.clear();
   tab.getRange(1, 1, baris.length, LEBAR).setValues(baris);
   tebal.forEach(b => tab.getRange(b, 1, 1, LEBAR).setFontWeight('bold'));
-  if (uangSampai > 3) tab.getRange(4, 6, uangSampai - 3, 2).setNumberFormat('"Rp"#,##0');
+  if (uangSampai > kepala) tab.getRange(kepala + 1, 6, uangSampai - kepala, 2).setNumberFormat('"Rp"#,##0');
   return baris;
 }
 
@@ -373,14 +398,19 @@ function banyak(q, pilihan, jawaban) {
   return i < 0 ? 0 : parseInt(t.slice(i + pilihan.length + 4), 10) || 0;
 }
 
-// Email ringkas ke panitia. Alamat rumah dan riwayat kesehatan sengaja tidak ikut dikirim.
-function kabari(s) {
+// Email ke panitia. Alamat rumah dan riwayat kesehatan pendaftar sengaja tidak ikut dikirim.
+const kabari = s => suratPanitia(`Pendaftar baru: ${s.acara}`, [`Nama: ${s.nama}`, `WhatsApp: ${s.wa}`, `Kode: ${s.kode}`, `Total: ${s.total || 'gratis'}`, '', `Data lengkap dan bukti transfer: ${SpreadsheetApp.getActive().getUrl()}`]);
+const kabariSambungan = () => suratPanitia('Website sudah tersambung ke Spreadsheet', [
+  `Website Sumedang Walkers sudah tersambung ke Spreadsheet ini. Terakhir dibaca ${sekarang()}.`,
+  'Mulai sekarang isi website dan pendaftarannya mengikuti Spreadsheet.', '',
+  'Coba daftar sekali di website, lihat hasilnya di tab Peserta, lalu hapus baris percobaannya.', '', `Spreadsheet: ${SpreadsheetApp.getActive().getUrl()}`, '', 'Email ini hanya dikirim satu kali.']);
+function suratPanitia(judul, baris) {
   try {
     const ke = aturan('email_panitia');
-    if (!ke) return;
-    MailApp.sendEmail({ to: ke, subject: `Pendaftar baru: ${s.acara}`, name: 'Website Sumedang Walkers',
-      body: [`Nama: ${s.nama}`, `WhatsApp: ${s.wa}`, `Kode: ${s.kode}`, `Total: ${s.total || 'gratis'}`, '', `Data lengkap dan bukti transfer: ${SpreadsheetApp.getActive().getUrl()}`].join('\n') });
-  } catch (e) { console.error(e); } // jatah email harian habis: pendaftarannya tetap tercatat
+    if (!ke) return false;
+    MailApp.sendEmail({ to: ke, subject: judul, name: 'Website Sumedang Walkers', body: baris.join('\n') });
+    return true;
+  } catch (e) { console.error(e); return false; } // jatah email harian habis: pendaftarannya tetap tercatat
 }
 
 function bacaFormulir(id) {
@@ -528,6 +558,8 @@ const kecil = s => str(s).trim().toLowerCase();
 const rapat = s => kecil(s).replace(/\s+/g, ' ');
 const hariIni = () => Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd');
 const jamIni = () => Utilities.formatDate(new Date(), 'Asia/Jakarta', 'HH:mm');
+const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const sekarang = () => { const [t, b, h] = hariIni().split('-'); return `${Number(h)} ${BULAN[b - 1]} ${t} jam ${jamIni().replace(':', '.')}`; }; // mis. 24 Des 2026 jam 14.05
 const angka = s => Number(str(s).replace(/\D/g, ''));
 function tanggalIso(s) {
   const dua = n => n.padStart(2, '0'), t = str(s);

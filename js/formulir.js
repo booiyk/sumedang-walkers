@@ -87,7 +87,7 @@ export function periksaJawaban(soal, data) {
     if (kosong(v)) {
       if (q.wajib) e[q.id] = { berkas: 'Unggah berkasnya dulu.', centang: 'Centang dulu.', pilihan: 'Pilih salah satu.', daftar: 'Pilih salah satu.', pesanan: 'Pilih paling sedikit satu.' }[q.jenis] || 'Wajib diisi.';
     } else if (q.jenis === 'wa' || q.jenis === 'telp') {
-      if (!normalizePhone(v)) e[q.id] = 'Nomornya belum benar (contoh: 0812 3456 7890).';
+      if (!normalizePhone(v)) e[q.id] = 'Nomornya belum benar. Tulis lengkap, diawali 08.';
       else if (q !== peserta && peserta && normalizePhone(v) === normalizePhone(data[peserta.id])) e[q.id] = 'Pakai nomor yang berbeda dari nomormu.';
     } else if (q.jenis === 'angka') { const s = /^\d{1,9}$/.test(v.trim()) ? salahSyarat(q, v.trim()) : 'Isi dengan angka saja.'; if (s) e[q.id] = s; }
     else if (q.jenis === 'email') { if (!/^\S+@\S+\.\S+$/.test(v.trim())) e[q.id] = 'Alamat emailnya belum benar.'; }

@@ -46,7 +46,10 @@ function render(ev, settings, source, formulir, tj, fotoAcaraIni) {
   const bisaDaftar = st === 'BUKA' && !tautan && soal.length > 0 && (tujuan || source === 'contoh');
   const denganCek = !rutin && st !== 'SELESAI' && !linkDaftar(ev) && soal.some(q => q.jenis !== 'penjelasan') && (tujuan || source === 'contoh');
   const poster = safeUrl(driveImage(ev.poster, 1600));
-  const ig = safeUrl(settings.link_instagram);
+  const ig = safeUrl(settings.link_instagram), grup = safeUrl(settings.link_grup_wa);
+  const kabar = grup ? 'grup WhatsApp' : 'Instagram';
+  const tombolKabar = `<a class="pill pill--ink" data-link="${grup ? 'grup' : 'ig'}" href="#" target="_blank" rel="noopener">${grup ? 'Gabung Grup WhatsApp' : 'Ikuti Instagram'}</a>`;
+  const google = isYa(settings.tombol_maps); // tombol yang membuka Google Maps hanya tampil kalau panitia menyalakannya
   const foto = safeUrl(fotoAcara(ev, innerWidth < 700));
   const posisi = { kiri: '28%', kanan: '72%' }[String(ev.posisi_foto || '').trim().toLowerCase()]; // bagian foto yang tetap terlihat di layar HP
   const maps = safeUrl(ev.link_maps) ||
@@ -75,7 +78,7 @@ function render(ev, settings, source, formulir, tj, fotoAcaraIni) {
   // Rute di luar wilayah peta: tampilkan titik kumpulnya saja, rutenya tetap bisa dibuka di Google Maps.
   const titik = lokasi && adaPeta([lokasi, ...semuaTitik]) ? semuaTitik : [];
   const berpeta = !!lokasi && adaPeta([lokasi, ...titik]);
-  const rute = lokasi ? `https://www.google.com/maps/dir/?api=1&destination=${lokasi.lat},${lokasi.lon}` : maps;
+  const rute = !google ? '' : lokasi ? `https://www.google.com/maps/dir/?api=1&destination=${lokasi.lat},${lokasi.lon}` : maps;
   const susunan = parseSusunan(ev.susunan_acara);
   const daftar = [['Yang kamu dapat', parseDaftar(ev.fasilitas)], ['Yang perlu dibawa', parseDaftar(ev.bawaan)], ['Ketentuan', parseDaftar(ev.ketentuan), 'ketentuan']].filter(([, x]) => x.length);
   const catatan = parseDaftar(ev.info_tambahan);
@@ -92,12 +95,12 @@ function render(ev, settings, source, formulir, tj, fotoAcaraIni) {
     <div class="btn-row"><a class="pill pill--ink" href="${esc(tautan)}"${keluar}>Isi formulir pendaftaran</a>
     ${ig ? '<a class="pill pill--line" data-link="ig" href="#" target="_blank" rel="noopener">Tanya di Instagram</a>' : ''}</div>`
     : bisaDaftar ? formHtml(ev, soal, { tujuan, tombol: settings.tombol_kirim || 'Kirim pendaftaran', dihapus: settings.data_dihapus })
-    : rutin ? `<p class="closed">${!ev.tanggal ? 'Jalan Sabtu sedang libur. Kabar berikutnya ada di grup WhatsApp.' : `Tidak perlu daftar. Datang saja ke titik kumpul${ev.jam ? ` sebelum jam ${esc(ev.jam)}` : ''}, lalu jalan bareng. Kabar terbaru ada di grup WhatsApp.`}</p>
-       <div class="btn-row"><a class="pill pill--ink" data-link="grup" href="#" target="_blank" rel="noopener">Gabung Grup WhatsApp</a>
+    : rutin ? `<p class="closed">${!ev.tanggal ? `Jalan Sabtu sedang libur. Kabar berikutnya ada di ${kabar}.` : `Tidak perlu daftar. Datang saja ke titik kumpul${ev.jam ? ` sebelum jam ${esc(ev.jam)}` : ''}, lalu jalan bareng. Kabar terbaru ada di ${kabar}.`}</p>
+       <div class="btn-row">${tombolKabar}
        <a class="pill pill--line" href="index.html#acara">Lihat acara besar</a></div>`
     : `<p class="closed">${st === 'BUKA' ? 'Pendaftaran lewat website belum tersedia. Hubungi kami di Instagram untuk mendaftar.'
-        : `${st === 'PENUH' ? 'Kuota acara ini sudah penuh.' : st === 'SELESAI' ? 'Acara ini sudah selesai. Terima kasih untuk semua yang ikut melangkah!' : 'Pendaftaran acara ini ditutup.'} Pantau acara berikutnya di grup WhatsApp.`}</p>
-       <div class="btn-row">${st === 'BUKA' ? `<a class="pill pill--ink" data-link="ig" href="#" target="_blank" rel="noopener">Buka Instagram</a>` : `<a class="pill pill--ink" data-link="grup" href="#" target="_blank" rel="noopener">Gabung Grup WhatsApp</a>`}
+        : `${st === 'PENUH' ? 'Kuota acara ini sudah penuh.' : st === 'SELESAI' ? 'Acara ini sudah selesai. Terima kasih untuk semua yang ikut melangkah!' : 'Pendaftaran acara ini ditutup.'} Pantau acara berikutnya di ${kabar}.`}</p>
+       <div class="btn-row">${st === 'BUKA' ? `<a class="pill pill--ink" data-link="ig" href="#" target="_blank" rel="noopener">Buka Instagram</a>` : tombolKabar}
        <a class="pill pill--line" href="index.html#acara">Acara lainnya</a></div>`;
   const ajakan = bisaDaftar || tautan ? 'Daftar' : rutin ? 'Ikut' : '';
 
@@ -119,7 +122,7 @@ function render(ev, settings, source, formulir, tj, fotoAcaraIni) {
       ${ev.deskripsi ? `<p>${esc(ev.deskripsi)}</p>` : ''}
       <div class="btn-row btn-row--acara">
         ${ajakan ? `<a class="pill pill--solid" href="${esc(tautan) || '#daftar'}"${keluar}>${rutin ? 'Cara ikut' : esc(settings.tombol_daftar || 'Daftar sekarang')}</a>` : ''}
-        ${kalender ? `<a class="pill" href="${esc(kalender)}" target="_blank" rel="noopener" aria-label="Simpan ke kalender"><span class="utuh">Simpan ke kalender</span><span class="singkat">Kalender</span></a>` : ''}
+        ${kalender ? `<a class="pill" href="${esc(kalender)}" download="${esc(ev.id)}.ics" aria-label="Simpan ke kalender"><span class="utuh">Simpan ke kalender</span><span class="singkat">Kalender</span></a>` : ''}
         <button class="pill" type="button" id="bagikan">Bagikan</button>
         ${poster ? '<button class="pill" type="button" id="lihat-poster">Lihat poster</button>' : ''}
       </div>
@@ -131,7 +134,7 @@ function render(ev, settings, source, formulir, tj, fotoAcaraIni) {
       <div class="peta__head"><div><h2 class="lead">Titik kumpul</h2><strong>${esc(ev.titik_kumpul)}</strong></div>
         ${rute ? `<a class="pill pill--solid" href="${esc(rute)}" target="_blank" rel="noopener">${lokasi ? 'Arah ke sini' : 'Cari di Google Maps'}</a>` : ''}</div>
       ${berpeta ? `<div class="peta__isi">${petaHtml(ev.titik_kumpul || ev.nama, titik)}</div>` : ''}
-      ${semuaTitik.length ? `<a class="peta__gmaps" href="${esc(petunjukRute(semuaTitik))}" target="_blank" rel="noopener">Buka rute lengkap di Google Maps</a>` : ''}
+      ${google && semuaTitik.length ? `<a class="peta__gmaps" href="${esc(petunjukRute(semuaTitik))}" target="_blank" rel="noopener">Buka rute lengkap di Google Maps</a>` : ''}
     </section>` : ''}
     <div class="ev-info">
     ${susunan.length ? `<section class="susunan"><h2 class="lead">Susunan acara</h2>

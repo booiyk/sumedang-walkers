@@ -135,17 +135,20 @@ test('hariLagi dan formatTanggalPanjang', () => {
   assert.equal(formatTanggalPanjang('segera'), 'segera');
 });
 
-test('calendarUrl memakai waktu WIB dan perkiraan selesai', () => {
-  const u = new URL(calendarUrl({ nama: 'Hari Jadi Walk', tanggal: '2027-04-24', jam: '06.00', jarak: '7K', titik_kumpul: 'Gedung Negara' }));
-  assert.equal(u.hostname, 'calendar.google.com');
-  assert.equal(u.searchParams.get('text'), 'Hari Jadi Walk');
-  assert.equal(u.searchParams.get('dates'), '20270424T060000/20270424T090000');
-  assert.equal(u.searchParams.get('ctz'), 'Asia/Jakarta');
-  assert.equal(u.searchParams.get('location'), 'Gedung Negara');
+const isiKalender = ev => decodeURIComponent(calendarUrl(ev).replace('data:text/calendar;charset=utf-8,', ''));
+
+test('calendarUrl: berkas kalender dengan waktu WIB dan perkiraan selesai, tanpa link keluar', () => {
+  const s = isiKalender({ id: 'hut', nama: 'Hari Jadi, Walk', tanggal: '2027-04-24', jam: '06.00', jarak: '7K', titik_kumpul: 'Gedung Negara', deskripsi: 'Satu;\ndua' });
+  assert.ok(s.startsWith('BEGIN:VCALENDAR\r\n') && s.endsWith('END:VCALENDAR\r\n'));
+  for (const x of ['SUMMARY:Hari Jadi\\, Walk', 'DTSTART;TZID=Asia/Jakarta:20270424T060000', 'DTEND;TZID=Asia/Jakarta:20270424T090000', 'LOCATION:Gedung Negara', 'DESCRIPTION:Satu\\;\\ndua', 'TZOFFSETTO:+0700']) assert.ok(s.includes(`\r\n${x}\r\n`), x);
+  assert.match(s, /\r\nUID:hut@sumedang-walkers\r\n/);
+  assert.match(s, /\r\nDTSTAMP:\d{8}T\d{6}Z\r\n/);
+  assert.ok(!/https?:/.test(s));
   // lewat tengah malam, dan jarak panjang
-  assert.equal(new URL(calendarUrl({ nama: 'A', tanggal: '2027-12-31', jam: '22.00', jarak: '45K' })).searchParams.get('dates'), '20271231T220000/20280101T070000');
+  const m = isiKalender({ nama: 'A', tanggal: '2027-12-31', jam: '22.00', jarak: '45K' });
+  assert.match(m, /DTSTART;TZID=Asia\/Jakarta:20271231T220000\r\nDTEND;TZID=Asia\/Jakarta:20280101T070000/);
   // tanpa jam: seharian
-  assert.equal(new URL(calendarUrl({ nama: 'A', tanggal: '2027-12-31' })).searchParams.get('dates'), '20271231/20280101');
+  assert.match(isiKalender({ nama: 'A', tanggal: '2027-12-31' }), /DTSTART;VALUE=DATE:20271231\r\nDTEND;VALUE=DATE:20280101/);
   assert.equal(calendarUrl({ nama: 'A', tanggal: 'segera' }), '');
 });
 

@@ -17,13 +17,13 @@ Website komunitas jalan kaki Sumedang Walkers: beranda beranimasi, halaman detai
 **Untuk peserta**
 
 - **Jadwal acara** dengan halaman sendiri untuk tiap acara: tanggal, jam, jarak, biaya, susunan acara, bawaan, serta perkiraan langkah dan waktu jalan.
-- **Peta rute** dari start sampai finish, dengan titik-titik yang bisa diketuk dan link ke Google Maps.
+- **Peta rute** dari start sampai finish, dengan titik-titik yang bisa diketuk.
 - **Pendaftaran langsung di website**, dibagi beberapa langkah. Jersey boleh lebih dari satu dan totalnya terhitung sendiri.
 - **Upload bukti transfer**, berupa foto atau PDF. Foto besar dikecilkan otomatis.
 - **Isian tidak hilang** kalau halaman tertutup atau sinyal putus sebelum terkirim.
 - **Kode pendaftaran**, gambar bukti daftar yang bisa disimpan, dan cek status pembayaran.
 - **Jalan Sabtu**: hitung mundur, titik kumpul, rute, dan hari libur.
-- **Simpan ke kalender dan bagikan.** Pratinjau link di WhatsApp memuat nama, tanggal, dan jarak acaranya.
+- **Simpan ke kalender HP dan bagikan.** Pratinjau link di WhatsApp memuat nama, tanggal, dan jarak acaranya.
 - **Dokumentasi foto dan tanya jawab.**
 
 **Untuk panitia**
@@ -90,6 +90,7 @@ Begitu tersambung, acara contoh hilang dan website hanya menampilkan isi Spreads
 **Sebelum link pendaftaran disebarkan**, periksa di Spreadsheet:
 
 - [ ] `wa_admin_utama` dan `email_panitia` di tab Pengaturan
+- [ ] link keluar, yang sekarang hanya Instagram: isi `link_grup_wa` untuk menampilkan tombol grup WhatsApp, dan `tombol_maps` = ya untuk tombol Google Maps (tab Pengaturan)
 - [ ] nomor rekening dan nama pemiliknya di tab Formulir, baris "Total transfer"
 - [ ] `kuota` dan `ketentuan` lain di tab Acara
 - [ ] Tiga usulan untuk Jalan Panjang, cocokkan dengan panitia: pendaftaran tutup 30 Desember 2026 (`tutup_daftar` di tab Acara), jersey bisa dipesan sampai 26 Desember 2026 (`sampai` di tab Formulir), dan usia minimal 17 tahun (`syarat` di tab Formulir, `ketentuan` di tab Acara)

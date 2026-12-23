@@ -262,17 +262,26 @@ export function formatTanggalPanjang(iso) {
   return new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(t);
 }
 
-// Link "tambah ke Google Kalender". Lama acara: minimal 3 jam, atau selama perkiraan jalan.
+// Isi berkas kalender (.ics) sebagai link unduhan: dibuka oleh aplikasi kalender di HP, tanpa membuka website lain.
+// Lama acara: minimal 3 jam, atau selama perkiraan jalan.
 export function calendarUrl(ev) {
   const day = utcDay(ev.tanggal);
   if (Number.isNaN(day)) return '';
   const m = String(ev.jam ?? '').match(/(\d{1,2})[.:](\d{2})/);
   const fmt = (t, full) => new Date(t).toISOString().replace(/[-:]/g, '').slice(0, full ? 15 : 8);
+  const waktu = t => (m ? `;TZID=Asia/Jakarta:${fmt(t, true)}` : `;VALUE=DATE:${fmt(t)}`);
+  const teks = v => String(v || '').replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n');
   const start = m ? day + (+m[1] * 60 + +m[2]) * 60e3 : day;
   const end = m ? start + Math.max(3, kmOf(ev.jarak) / 5) * 3600e3 : day + 86400e3;
-  const q = new URLSearchParams({ action: 'TEMPLATE', text: ev.nama || '', dates: `${fmt(start, m)}/${fmt(end, m)}`, ctz: 'Asia/Jakarta', location: ev.titik_kumpul || '', details: ev.deskripsi || '' });
-  if (eventStatus(ev, '') === 'RUTIN') q.set('recur', 'RRULE:FREQ=WEEKLY;BYDAY=SA');
-  return `https://calendar.google.com/calendar/render?${q}`;
+  return 'data:text/calendar;charset=utf-8,' + encodeURIComponent([
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Sumedang Walkers//Website//ID',
+    'BEGIN:VTIMEZONE', 'TZID:Asia/Jakarta', 'BEGIN:STANDARD', 'DTSTART:19700101T000000', 'TZOFFSETFROM:+0700', 'TZOFFSETTO:+0700', 'TZNAME:WIB', 'END:STANDARD', 'END:VTIMEZONE',
+    'BEGIN:VEVENT', `UID:${ev.id || 'acara'}@sumedang-walkers`, `DTSTAMP:${fmt(Date.now(), true)}Z`,
+    `DTSTART${waktu(start)}`, `DTEND${waktu(end)}`,
+    ...(eventStatus(ev, '') === 'RUTIN' ? ['RRULE:FREQ=WEEKLY;BYDAY=SA'] : []),
+    `SUMMARY:${teks(ev.nama)}`, `LOCATION:${teks(ev.titik_kumpul)}`, `DESCRIPTION:${teks(ev.deskripsi)}`,
+    'END:VEVENT', 'END:VCALENDAR', '',
+  ].join('\r\n'));
 }
 
 export function buildAskLink(admin, ev) {

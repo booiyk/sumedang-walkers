@@ -18,7 +18,7 @@ try { antre = JSON.parse(ambil(KUNCI_ANTRE) || '{}'); } catch { /* isinya rusak:
 // Selama Spreadsheet belum dipasang, yang tampil nama karangan supaya panitia bisa melihat cara kerjanya.
 const CONTOH = {
   acara: [{ id: 'contoh', nama: 'Acara contoh' }], pilih: 'contoh',
-  peserta: ['Lunas', 'Lunas', 'Belum dicek', 'Lunas', 'Ditolak', 'Lunas'].map((status, i) => ({ kode: `SW-CNT${i + 2}A`, nama: `Peserta Contoh ${i + 1}`, wa: String(1111 * (i + 1)), status, hadir: i < 3, finish: i === 1 ? '11.42' : '', barang: i % 2 ? 'L ×1' : '' })),
+  peserta: ['Lunas', 'Lunas', 'Belum dicek', 'Lunas', 'Ditolak', 'Lunas'].map((status, i) => ({ kode: `SW-CNT${i + 2}A`, nama: `Peserta Contoh ${i + 1}`, wa: '', status, hadir: i < 3, finish: i === 1 ? '11.42' : '', barang: i % 2 ? 'L ×1' : '' })),
 };
 
 const info = (teks = '') => { $('#info').hidden = !teks; $('#info').textContent = teks; };

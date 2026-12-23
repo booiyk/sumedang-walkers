@@ -74,7 +74,7 @@ export function renderMenu(events, settings) {
   const ig = safeUrl(settings.link_instagram);
   const wa = safeUrl(settings.link_grup_wa);
   $$('[data-link="ig"]').forEach(a => { if (ig) a.href = ig; else a.remove(); });
-  $$('[data-link="grup"]').forEach(a => { if (wa) a.href = wa; else a.remove(); });
+  $$('[data-link="grup"]').forEach(a => { a.hidden = !wa; if (wa) a.href = wa; else a.remove(); });
 }
 
 // onToggle(open, done): animasi menu; panggil done() setelah animasi tutup selesai.

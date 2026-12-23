@@ -129,7 +129,7 @@ export const fallbackTanya = [
   { pertanyaan: 'Harus daftar dulu?', jawaban: 'Untuk jalan Sabtu tidak perlu, langsung datang. Pendaftaran hanya untuk acara besar, lewat halaman acaranya.' },
   { pertanyaan: 'Boleh bawa anak?', jawaban: 'Boleh, asal didampingi orang tua dan jaraknya disesuaikan dengan kemampuan anak.' },
   { pertanyaan: 'Kalau jalanku pelan?', jawaban: 'Tidak apa-apa, ini bukan lomba. Jalan sesuai kemampuanmu.' },
-  { pertanyaan: 'Kalau hujan bagaimana?', jawaban: 'Kabar jadi atau tidaknya diumumkan di grup WhatsApp sebelum berangkat.' },
+  { pertanyaan: 'Kalau hujan bagaimana?', jawaban: 'Kabar jadi atau tidaknya diumumkan di Instagram sebelum berangkat.' },
   { pertanyaan: 'Perlu bawa apa?', jawaban: 'Sepatu yang nyaman dan botol minum sendiri sudah cukup.' },
   // Khusus Jalan Panjang, tampil di halaman acaranya. Yang jawabannya kosong menunggu panitia dan tidak tampil.
   { acara: EIGER, pertanyaan: 'Boleh pesan jersey lebih dari satu?', jawaban: 'Boleh. Isi jumlahnya untuk tiap ukuran di formulir. Totalnya terhitung otomatis.' },
@@ -143,8 +143,8 @@ export const fallbackTanya = [
 ];
 
 export const fallbackSettings = {
-  wa_admin_utama: '', // belum ada: di mode contoh, WhatsApp meminta pengunjung memilih kontak sendiri
-  link_grup_wa: 'https://chat.whatsapp.com/EcKV3Hh0KYqCaxmOG18KD3', // dari bio Instagram
+  wa_admin_utama: '',
+  link_grup_wa: '', // tombolnya tidak tampil sampai panitia mengisinya
   link_instagram: 'https://www.instagram.com/sumedang_walkers',
   tentang: 'Komunitas jalan kaki dari Sumedang. Kami jalan bareng setiap Sabtu pagi, dan sesekali membuat acara jalan yang lebih besar untuk semua orang.',
   angka: '11,3rb: pengikut Instagram | 52: Sabtu dalam setahun | Gratis: ikut jalan Sabtu',

@@ -72,7 +72,7 @@ kunci_nilai('Pengaturan', [
     ('email_panitia', '', 'Email yang diberi tahu setiap ada pendaftar baru. Boleh lebih dari satu, dipisah koma. Tidak pernah tampil di website. Kosong = tanpa email.'),
     ('pin_panitia', '', 'PIN untuk halaman absen (panitia.html). Terisi otomatis saat Siapkan dijalankan. Kalau diganti sendiri: minimal 8, campuran huruf dan angka, dan tidak mudah ditebak. Berikan hanya ke panitia. Tidak pernah tampil di website.'),
     ('data_dihapus', '', 'Kapan data peserta dihapus, mis. 30 hari setelah acara. Tampil di bawah formulir. Menghapusnya tetap dilakukan panitia, tidak otomatis. Kosong = tidak ditampilkan.'),
-    ('link_grup_wa', s['link_grup_wa'], 'Link undangan grup WhatsApp. Ini diambil dari bio Instagram; pastikan masih berlaku.'),
+    ('link_grup_wa', '', 'Link undangan grup WhatsApp, sama dengan yang di bio Instagram. Kosong = tombol grup tidak tampil, dan pengunjung diarahkan ke Instagram.'),
     ('link_instagram', s['link_instagram'], 'Link Instagram.'),
     ('sabtu_jam', s['sabtu_jam'], 'Jam mulai jalan Sabtu.'),
     ('sabtu_titik_kumpul', s['sabtu_titik_kumpul'], 'Titik kumpul jalan Sabtu.'),
@@ -85,6 +85,7 @@ kunci_nilai('Pengaturan', [
     ('sabtu_libur', s['sabtu_libur'], 'Tanggal libur dipisah koma, mis. 2027-03-20, 2027-03-27. Isi ya kalau libur sampai ada kabar. Hitung mundur ikut menyesuaikan.'),
     ('sabtu_catatan', '', 'Pengumuman singkat untuk Sabtu ini. Kosongkan lagi kalau sudah lewat.'),
     ('sabtu_link_maps', '', 'Link Google Maps titik kumpul.'),
+    ('tombol_maps', '', 'Isi ya untuk menampilkan tombol yang membuka Google Maps (Arah ke sini dan rute lengkap). Kosong = tombolnya tidak tampil; peta di website tetap ada.'),
 ])
 
 KA = [('id', 24, 'Kode acara: huruf kecil, angka, dan tanda hubung. Jadi alamat halamannya; jangan diubah setelah link-nya dibagikan.'),

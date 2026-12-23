@@ -50,7 +50,7 @@ export function petaHtml(nama, titik = []) {
     ${daftar.filter(t => !t.awal).map(t => `<button type="button" class="titik pos${t.akhir ? ' pos--finish' : ''}" data-t="${t.i}" tabindex="-1" aria-hidden="true"><span>${t.akhir ? '' : t.l}</span><em>${esc(t.j)}</em></button>`).join('')}
   </div>
   <div class="peta__zoom"><button type="button" data-z="1" aria-label="Perbesar peta">+</button><button type="button" data-z="-1" aria-label="Perkecil peta">−</button></div>
-  <a class="peta__sumber" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap, Overture Maps</a>
+  <small class="peta__sumber">© OpenStreetMap (ODbL), Overture Maps</small>
 </div>
 ${daftar.length ? `<div class="pos-strip" role="group" aria-label="Titik rute">
   <button type="button" class="kartu on" data-t="semua" aria-pressed="true"><small>Semua rute</small><b data-km="total"></b></button>

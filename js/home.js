@@ -1,6 +1,6 @@
 import { loadAll } from './store.js';
 import { upcomingEvents, acaraUtama, eventStatus, hariLagi, isYa, todayJakarta, jamJakarta, formatDateID, formatTanggalPanjang, splitLines, sabtuBerikutnya, parseLibur, parseAngka, parseDaftar, estimasi, tahunIni } from './data.js';
-import { $, $$, esc, eventHref, renderMenu, setupMenu, runLoader, setupSteps, buangKalauRusak, terapkanTampilan, tanyaHtml, setupTanya } from './ui.js';
+import { $, $$, esc, safeUrl, eventHref, renderMenu, setupMenu, runLoader, setupSteps, buangKalauRusak, terapkanTampilan, tanyaHtml, setupTanya } from './ui.js';
 import { setupFit, linesHtml, maxChars } from './fit.js';
 import { photoSrc, setupGaleri } from './galeri.js';
 import { createMontage, loadImg } from './montage.js';
@@ -94,17 +94,20 @@ const tanggalPendek = iso => formatTanggalPanjang(iso).replace(/ \d{4}$/, '');
 
 function renderRutin(s) {
   const jam = s.sabtu_jam || '06.00', b = sabtuBerikutnya(jam, s.sabtu_libur);
-  const libur = parseLibur(s.sabtu_libur) === true;
-  if (libur) { $('.sabtu__info').remove(); $('#sabtu-fakta').remove(); $('#hero-sabtu').remove(); $('#sabtu-rute').remove(); $('#rutin .btn-row a').textContent = 'Pantau di grup WhatsApp'; }
+  const libur = parseLibur(s.sabtu_libur) === true, grup = safeUrl(s.link_grup_wa);
+  if (libur) { $('.sabtu__info').remove(); $('#sabtu-fakta').remove(); $('#hero-sabtu').remove(); $('#sabtu-rute').remove(); }
   else $('#sabtu-jam').textContent = jam;
   if (!libur) $('#sabtu-titik').textContent = s.sabtu_titik_kumpul || '';
   // Pemberitahuan libur, dan catatan bebas dari admin.
   const kabar = [
-    libur ? 'Jalan Sabtu sedang libur. Kabar berikutnya di grup WhatsApp.'
+    libur ? `Jalan Sabtu sedang libur. Kabar berikutnya di ${grup ? 'grup WhatsApp' : 'Instagram'}.`
       : b?.dilewati.length ? `${b.dilewati.map(tanggalPendek).join(' dan ')} libur. Jalan lagi ${tanggalPendek(b.tanggal)}.` : '',
     s.sabtu_catatan,
   ].filter(Boolean);
-  if (b?.dilewati.length) $('#rutin .btn-row a').textContent = 'Ikut Sabtu berikutnya';
+  const ikut = $('#sabtu-ikut'), sabtu = eventHref({ id: 'jalan-sabtu' });
+  ikut.href = libur ? grup || safeUrl(s.link_instagram) : `${sabtu}#daftar`;
+  if (libur) { ikut.target = '_blank'; ikut.rel = 'noopener'; ikut.textContent = grup ? 'Pantau di grup WhatsApp' : 'Pantau di Instagram'; }
+  else if (b?.dilewati.length) ikut.textContent = 'Ikut Sabtu berikutnya';
   $('#sabtu-libur').hidden = !kabar.length;
   $('#sabtu-libur').textContent = kabar.join(' ');
   if (libur) return;
@@ -112,7 +115,7 @@ function renderRutin(s) {
   $('#sabtu-fakta').innerHTML = [['Jarak', s.sabtu_jarak], ['Lama jalan', est && `±${est.waktu}`], ['Biaya', 'Gratis']]
     .filter(([, v]) => v).map(([k, v]) => `<li><span>${k}</span><b>${esc(v)}</b></li>`).join('');
   const a = $('#sabtu-rute');
-  a.href = eventHref({ id: 'jalan-sabtu' });
+  a.href = `${sabtu}#lokasi`;
   a.textContent = s.sabtu_rute ? 'Lihat rute' : 'Lihat lokasi';
 }
 

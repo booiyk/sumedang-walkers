@@ -8,7 +8,7 @@ import { simpanDraf, ambilDraf, hapusDraf } from './draf.js';
 
 const MAKS_PESAN = 20;
 const KETIK = {
-  nama: 'type="text" autocomplete="name"', wa: 'type="tel" inputmode="tel" autocomplete="tel" placeholder="0812 3456 7890"', telp: 'type="tel" inputmode="tel" autocomplete="off" placeholder="Bukan nomormu sendiri"',
+  nama: 'type="text" autocomplete="name"', wa: 'type="tel" inputmode="tel" autocomplete="tel"', telp: 'type="tel" inputmode="tel" autocomplete="off" placeholder="Bukan nomormu sendiri"',
   angka: 'type="text" inputmode="numeric" maxlength="9"', email: 'type="email" autocomplete="email"', tanggal: 'type="date"', teks: 'type="text"',
 };
 
@@ -60,7 +60,7 @@ export function formHtml(ev, soal, { tujuan, tombol, dihapus }) {
 export const cekHtml = denganWa => `<details class="cek"><summary>Sudah daftar? Cek statusnya</summary>
     <form class="form" id="cek-form" novalidate>
       <div class="f"><label class="label" for="cek-kode">Kode pendaftaran</label><input id="cek-kode" name="kode" type="text" autocomplete="off" autocapitalize="characters" placeholder="SW-AB234" required></div>
-      ${denganWa ? '<div class="f"><label class="label" for="cek-wa">Nomor WhatsApp yang didaftarkan</label><input id="cek-wa" name="wa" type="tel" inputmode="tel" autocomplete="tel" placeholder="0812 3456 7890" required></div>' : ''}
+      ${denganWa ? '<div class="f"><label class="label" for="cek-wa">Nomor WhatsApp yang didaftarkan</label><input id="cek-wa" name="wa" type="tel" inputmode="tel" autocomplete="tel" required></div>' : ''}
       <button class="pill pill--ink lebar" type="submit">Cek status</button>
       <div class="notice lebar" role="status" hidden></div>
     </form></details>`;
@@ -78,7 +78,7 @@ export function setupCek(ev, { tujuan }) {
     e.preventDefault();
     const cek = form.kode.value.trim().toUpperCase(), wa = form.wa ? normalizePhone(form.wa.value) : '';
     if (!/^SW-[A-Z0-9]{5}$/.test(cek)) { kabar('Kodenya belum benar. Contoh: SW-AB234.'); form.kode.focus(); return; }
-    if (form.wa && !wa) { kabar('Nomornya belum benar. Contoh: 0812 3456 7890.'); form.wa.focus(); return; }
+    if (form.wa && !wa) { kabar('Nomornya belum benar. Tulis lengkap, diawali 08.'); form.wa.focus(); return; }
     if (!tujuan) { kabar('Belum bisa dicek. Website ini belum disambungkan ke Spreadsheet panitia.'); return; }
     tombol.disabled = true;
     kabar('Mengecek…');

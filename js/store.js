@@ -1,5 +1,5 @@
 import { SCRIPT_URL, TUNGGU_MS, BATAS_MS, INSTAGRAM } from './config.js';
-import { parseDate, parseTanya, batasWaktu } from './data.js';
+import { parseDate, parseTanya, batasWaktu, jeda, lokal, sesi } from './data.js';
 import { SALINAN } from './salinan.js';
 import { fallbackEvents, fallbackGallery, fallbackSettings, fallbackTanya, fallbackFormulir } from './fallback.js';
 
@@ -8,6 +8,7 @@ import { fallbackEvents, fallbackGallery, fallbackSettings, fallbackTanya, fallb
 // Begitu SCRIPT_URL diisi, acara dan nomor contoh tidak pernah ditampilkan lagi.
 
 export const alamatSkrip = str => /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.exec(String(str ?? '').trim())?.[0] || '';
+export const SKRIP = alamatSkrip(SCRIPT_URL); // kosong selama Spreadsheet belum disambungkan
 
 // Nilai dasar kalau tab Pengaturan atau Tampilan kosong. Sengaja tanpa nomor WA dan link grup.
 const DASAR = {
@@ -26,36 +27,36 @@ export function rapikan({ acara = [], dokumentasi = [], pengaturan = {}, tanya =
   };
 }
 
+// Salinan isi terakhir di HP pengunjung, dipakai saat Spreadsheet lambat atau gagal.
 const KUNCI = 'sw-isi-2';
-const simpan = d => { try { localStorage.setItem(KUNCI, JSON.stringify(d)); } catch { /* penyimpanan penuh atau diblokir */ } };
-const ambil = () => { try { const d = JSON.parse(localStorage.getItem(KUNCI)); return d?.events && d.settings && d.formulir ? d : null; } catch { return null; } };
-
-let cache;
-export function loadAll(halaman = '') {
-  return (cache ??= load(halaman));
-}
+const ambil = () => { try { const d = JSON.parse(lokal.getItem(KUNCI)); return d?.events && d.settings && d.formulir ? d : null; } catch { return null; } };
 
 // Halaman yang dibuka dihitung sekali per kunjungan, menumpang pengambilan isi website. Tidak ada data pengunjung yang dikirim.
 function catat(halaman) {
-  if (!halaman) return '';
-  try { if (sessionStorage.getItem('sw-lihat-' + halaman)) return ''; sessionStorage.setItem('sw-lihat-' + halaman, 1); } catch { /* penyimpanan diblokir */ }
+  const kunci = 'sw-lihat-' + halaman;
+  if (!halaman || sesi.getItem(kunci)) return '';
+  sesi.setItem(kunci, 1);
   return `?lihat=${encodeURIComponent(halaman)}`;
 }
 
-// Langsung dari Spreadsheet. `mentah` = jawaban skrip apa adanya, dipakai alat/halaman.mjs untuk membuat salinan.
-export async function ambilIsi(url = alamatSkrip(SCRIPT_URL)) {
+// Jawaban skrip apa adanya. alat/halaman.mjs memakainya untuk membuat js/salinan.js.
+export async function ambilIsi(url = SKRIP) {
   const res = await fetch(url, { signal: batasWaktu(BATAS_MS) });
   const d = await res.json();
   if (!d.ok || !Array.isArray(d.acara)) throw new Error('jawabannya tidak dikenal');
   return d;
 }
 
-async function load(halaman) {
+// `halaman` = halaman yang sedang dibuka, untuk hitungan pengunjung di atas.
+export async function loadAll(halaman = '') {
   if (!SCRIPT_URL) return { events: fallbackEvents, gallery: fallbackGallery, settings: { ...fallbackSettings }, tanya: parseTanya(fallbackTanya), formulir: fallbackFormulir, source: 'contoh' };
   const lama = ambil() || (SALINAN && rapikan(SALINAN));
-  const baru = ambilIsi(alamatSkrip(SCRIPT_URL) + catat(halaman)).then(d => { const r = rapikan(d); simpan(r); return { ...r, source: 'sheet' }; });
-  const cadangan = () => (lama ? { ...lama, source: 'simpanan' } : { events: [], gallery: [], settings: { ...DASAR }, tanya: [], formulir: [], source: 'gagal' });
-  const aman = baru.catch(e => { console.warn('[Sumedang Walkers] Spreadsheet gagal dimuat:', e.message); return cadangan(); });
+  const cadangan = lama ? { ...lama, source: 'simpanan' } : { ...rapikan({}), source: 'gagal' };
+  const baru = ambilIsi(SKRIP + catat(halaman)).then(d => {
+    const hasil = rapikan(d);
+    lokal.setItem(KUNCI, JSON.stringify(hasil));
+    return { ...hasil, source: 'sheet' };
+  }).catch(e => { console.warn('[Sumedang Walkers] Spreadsheet gagal dimuat:', e.message); return cadangan; });
   // Sudah ada salinan: jangan menunggu lama. Isi terbaru tetap disimpan untuk kunjungan berikutnya.
-  return lama ? Promise.race([aman, new Promise(r => setTimeout(() => r(cadangan()), TUNGGU_MS))]) : aman;
+  return lama ? Promise.race([baru, jeda(TUNGGU_MS).then(() => cadangan)]) : baru;
 }

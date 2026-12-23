@@ -33,6 +33,7 @@ def tab(nama, kolom, baris, lebar, isian, sampai):
 def pilihan(w, daerah, isi):
     v = DataValidation(type='list', formula1=isi, allow_blank=True); v.showErrorMessage = isi.startswith('"')
     w.add_data_validation(v); v.add(daerah)
+    return v
 
 
 def kunci_nilai(nama, baris):
@@ -124,8 +125,9 @@ JENIS = [('Nama', 'Nama peserta. Dipakai sebagai nama di tab Peserta, jadi sebai
          ('Langkah', 'Bukan pertanyaan. Membagi formulir: semua baris di bawahnya masuk ke langkah ini, mis. Data diri. Tanpa baris ini, formulir tampil sekaligus.')]
 KF = ['acara', 'pertanyaan', 'jenis', 'wajib', 'pilihan', 'harga', 'keterangan', 'foto', 'syarat', 'sampai']
 w = tab('Formulir', KF, [[br(x.get(k)) for k in KF] for x in d['f']], [28, 56, 18, 9, 50, 13, 40, 34, 22, 14], range(1, 11), 120)
-pilihan(w, 'A2:A300', "Acara!$A$2:$A$200"); pilihan(w, 'C2:C300', f"Petunjuk!$A$JENIS"); pilihan(w, 'D2:D300', '"ya,tidak"')
-validasi_jenis = w.data_validations.dataValidation[1]
+pilihan(w, 'A2:A300', 'Acara!$A$2:$A$200')
+validasi_jenis = pilihan(w, 'C2:C300', 'Petunjuk!$A$1') # barisnya diisi setelah daftar jenis tertulis di tab Petunjuk
+pilihan(w, 'D2:D300', '"ya,tidak"')
 w = tab('Dokumentasi', ['foto', 'keterangan', 'acara', 'urutan'], [], [60, 40, 28, 10], range(1, 5), 60)
 pilihan(w, 'C2:C300', 'Acara!$A$2:$A$200')
 w = tab('Tanya', ['pertanyaan', 'jawaban', 'acara'], [[x['pertanyaan'], x['jawaban'], x.get('acara')] for x in d['t']], [46, 90, 28], [1, 2, 3], 40)
@@ -188,7 +190,5 @@ for a, b in [('acara', 'id acaranya, sama dengan di tab Acara. Kosong = dipakai 
              ('sampai', 'Boleh kosong. Tanggal terakhir pertanyaan ini dipakai, mis. 25/12/2026 untuk pesanan jersey. Setelah itu hilang dari formulir.')]: tulis(a, b)
 r += 1; tulis('Kolom di tab Acara', gaya=sub)
 for k, _, b in KA: tulis(k, b)
-wb.move_sheet('Petunjuk', -(len(wb.sheetnames) - 1)) if wb.sheetnames[0] != 'Petunjuk' else None
-wb.active = 0
 for w in wb: w.sheet_properties.tabColor = {'Petunjuk': INK, 'Peserta': '2E7D32', 'Rekap': '2E7D32'}.get(w.title, OR)
 out = R / 'sheet-template/Sheet Admin Sumedang Walkers.xlsx'; wb.save(out); print(wb.sheetnames, 'jenis', validasi_jenis.formula1)

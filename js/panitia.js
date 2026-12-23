@@ -1,18 +1,19 @@
 // Halaman absen panitia: mencatat yang hadir dan yang finish. PIN-nya diperiksa oleh skrip Spreadsheet.
 // Yang disimpan di HP: PIN, tanda yang belum terkirim, dan daftar terakhir (berlaku sehari, dihapus lewat tombol Keluar).
-import { SCRIPT_URL } from './config.js';
-import { alamatSkrip } from './store.js';
+import { SKRIP } from './store.js';
 import { kirim } from './kirim.js';
 import { saring, hitungHadir, denganAntrean, simpanDaftar, ambilDaftar, hapusDaftar } from './absen.js';
-import { jamJakarta } from './data.js';
+import { kecil, jamJakarta, lokal, sesi } from './data.js';
 import { $, $$, esc, jedaTirai } from './ui.js';
 
 const TAMPIL = 60, KUNCI_PIN = 'sw-pin', KUNCI_ANTRE = 'sw-absen', KUNCI_TIKET = 'sw-tiket', KUNCI_TAHAP = 'sw-tahap';
-const ambil = k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
-const simpan = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch { /* penyimpanan diblokir */ } };
-const tujuan = alamatSkrip(SCRIPT_URL);
-let pin = ambil(KUNCI_PIN), peserta = [], antre = {}, pilah = '', acara = '', mengirim = false, macet = false, ubahan = 0, isiDaftar, dimuat, basi = false, tahap = ambil(KUNCI_TAHAP) === 'finish' ? 'finish' : 'hadir';
-const toko = (() => { try { return localStorage; } catch { return null; } })();
+const ambil = k => lokal.getItem(k) || '';
+const simpan = (k, v) => { if (v) lokal.setItem(k, v); else lokal.removeItem(k); };
+const jam = t => jamJakarta(t).replace(':', '.');
+
+let pin = ambil(KUNCI_PIN), acara = '', pilah = '', tahap = ambil(KUNCI_TAHAP) === 'finish' ? 'finish' : 'hadir';
+let isiDaftar, dimuat, peserta = [], basi = false; // jawaban terakhir dari Spreadsheet, waktunya, dan apakah itu simpanan lama
+let antre = {}, ubahan = 0, mengirim = false, macet = false; // tanda yang belum terkirim, mis. { 'hadir SW-AB234': 'ya' }
 try { antre = JSON.parse(ambil(KUNCI_ANTRE) || '{}'); } catch { /* isinya rusak: mulai kosong */ }
 
 // Selama Spreadsheet belum dipasang, yang tampil nama karangan supaya panitia bisa melihat cara kerjanya.
@@ -32,13 +33,16 @@ function gambar() {
   $('#daftar').innerHTML = hasil.slice(0, TAMPIL).map(p => `<li><div><b>${esc(p.nama)}</b>
     <small>${esc(p.kode)}${p.wa ? ` · WA …${esc(p.wa)}` : ''}</small>
     ${p.barang ? `<small>Pesanan: ${esc(p.barang)}</small>` : ''}
-    ${p.status && p.status.toLowerCase() !== 'lunas' ? `<small><em>Pembayaran: ${esc(p.status.toLowerCase())}</em></small>` : ''}
+    ${p.status && kecil(p.status) !== 'lunas' ? `<small><em>Pembayaran: ${esc(kecil(p.status))}</em></small>` : ''}
     ${p.tunggu ? `<small><em>${macet ? 'Menunggu sinyal, dikirim otomatis' : 'Menyimpan…'}</em></small>` : ''}
     <button type="button" data-kontak="${esc(p.kode)}" aria-label="Kontak darurat ${esc(p.nama)}">Kontak darurat</button></div>
     <button type="button" data-kode="${esc(p.kode)}" aria-pressed="${!!p[tahap]}" aria-label="${finish ? 'Finish' : 'Hadir'}: ${esc(p.nama)}">${finish ? (p.finish ? `${esc(p.finish)} ✓` : 'Finish') : p.hadir ? 'Hadir ✓' : 'Hadir'}</button></li>`).join('');
   const sisa = hasil.length - TAMPIL;
+  const kosong = !peserta.length ? 'Belum ada pendaftar.'
+    : finish && !n.hadir ? 'Belum ada yang ditandai hadir.'
+    : finish && pilah === 'belum' && !$('#cari').value ? 'Semua sudah finish.' : 'Tidak ada yang cocok.';
   $('#sisa').hidden = hasil.length > 0 && sisa <= 0;
-  $('#sisa').textContent = !hasil.length ? (!peserta.length ? 'Belum ada pendaftar.' : finish && !n.hadir ? 'Belum ada yang ditandai hadir.' : finish && pilah === 'belum' && !$('#cari').value ? 'Semua sudah finish.' : 'Tidak ada yang cocok.') : `${sisa} nama lagi. Ketik nama untuk mencari.`;
+  $('#sisa').textContent = hasil.length ? `${sisa} nama lagi. Ketik nama untuk mencari.` : kosong;
 }
 
 function pasang(d, t = Date.now()) {
@@ -56,24 +60,26 @@ function pasang(d, t = Date.now()) {
 }
 
 const simpanAntre = () => simpan(KUNCI_ANTRE, Object.keys(antre).length ? JSON.stringify(antre) : '');
+// Tanda yang sudah pasti masuk ke daftar, jadi tidak lagi ditulis "menunggu".
+const catat = tanda => { peserta = denganAntrean(peserta, tanda).map(({ tunggu, ...p }) => p); };
 
 // Kirim tandanya satu per satu. Tanpa sinyal, tandanya tetap di antrean dan dicoba lagi nanti.
 async function kirimAntre() {
-  if (mengirim || !tujuan || !pin) return;
+  if (mengirim || !SKRIP || !pin) return;
   mengirim = true;
   try {
     for (let kunci; (kunci = Object.keys(antre)[0]);) {
       const isi = antre[kunci], [jenis, kode] = kunci.split(' ');
       let masuk = true;
-      try { await kirim(tujuan, { pin, tiket: ambil(KUNCI_TIKET), [jenis]: kode, ya: !!isi, jam: isi }); macet = false; } catch (e) {
+      try { await kirim(SKRIP, { pin, tiket: ambil(KUNCI_TIKET), [jenis]: kode, ya: !!isi, jam: isi }); macet = false; } catch (e) {
         if (!e.tampil) { macet = true; gambar(); break; }
         masuk = false;
         info(e.message);
       }
       if (masuk && antre[kunci] !== isi) continue; // diubah lagi selagi dikirim: kirim yang terbaru
-      if (masuk) peserta = denganAntrean(peserta, { [kunci]: isi }).map(({ tunggu, ...p }) => p);
+      if (masuk) catat({ [kunci]: isi });
       delete antre[kunci];
-      simpanDaftar(toko, { ...isiDaftar, peserta }, dimuat); // yang sudah terkirim tetap terlihat kalau dibuka lagi tanpa sinyal
+      simpanDaftar(lokal, { ...isiDaftar, peserta }, dimuat); // yang sudah terkirim tetap terlihat kalau dibuka lagi tanpa sinyal
       simpanAntre();
       gambar();
     }
@@ -82,29 +88,29 @@ async function kirimAntre() {
 }
 
 async function muat(diam = false) {
-  if (!tujuan) { pasang(CONTOH); info('Ini contoh. Halaman belum disambungkan ke Spreadsheet, jadi namanya karangan dan tandanya tidak tersimpan.'); return; }
+  if (!SKRIP) { pasang(CONTOH); info('Ini contoh. Halaman belum disambungkan ke Spreadsheet, jadi namanya karangan dan tandanya tidak tersimpan.'); return; }
   if (!diam) info('Memuat daftar peserta…');
   try {
-    const awal = ubahan, d = await kirim(tujuan, { pin, tiket: ambil(KUNCI_TIKET), acara });
+    const awal = ubahan, d = await kirim(SKRIP, { pin, tiket: ambil(KUNCI_TIKET), acara });
     if (diam && awal !== ubahan) return; // ada tanda baru selagi dimuat: daftar ini sudah ketinggalan
     simpan(KUNCI_PIN, pin); simpan(KUNCI_TIKET, d.tiket);
     $('#keluar').hidden = false;
     if (!diam || basi) info();
     basi = false;
     pasang(d);
-    simpanDaftar(toko, d, dimuat);
+    simpanDaftar(lokal, d, dimuat);
     kirimAntre();
   } catch (e) {
     if (!e.tampil && diam) return; // sinyal hilang sebentar: daftar yang ada tetap dipakai
-    const lama = !e.tampil && ambil(KUNCI_PIN) === pin && ambilDaftar(toko);
+    const lama = !e.tampil && ambil(KUNCI_PIN) === pin && ambilDaftar(lokal);
     if (lama) {
       basi = true;
       $('#keluar').hidden = false;
-      info(`Tidak ada sinyal. Ini daftar terakhir, dari jam ${jamJakarta(new Date(lama.t)).replace(':', '.')}. Kamu tetap bisa menandai peserta.`);
+      info(`Tidak ada sinyal. Ini daftar terakhir, dari jam ${jam(new Date(lama.t))}. Kamu tetap bisa menandai peserta.`);
       pasang(lama.d, lama.t);
       return;
     }
-    if (e.tampil) { pin = ''; simpan(KUNCI_PIN, ''); hapusDaftar(toko); $('#isi').hidden = true; } else $('#pin').value = pin;
+    if (e.tampil) { pin = ''; simpan(KUNCI_PIN, ''); hapusDaftar(lokal); $('#isi').hidden = true; } else $('#pin').value = pin;
     info(e.tampil ? e.message : 'Belum bisa dimuat. Periksa sinyal, lalu tekan Masuk lagi.');
     $('#masuk').hidden = !$('#isi').hidden;
     if (!$('#masuk').hidden) $('#pin').focus();
@@ -121,7 +127,8 @@ $('#masuk').addEventListener('submit', async e => {
 });
 $('#keluar').addEventListener('click', () => {
   if (Object.keys(antre).length && !confirm('Ada tanda yang belum terkirim dan akan hilang. Tetap keluar?')) return;
-  simpan(KUNCI_PIN, ''); simpan(KUNCI_ANTRE, ''); simpan(KUNCI_TIKET, ''); simpan(KUNCI_TAHAP, ''); hapusDaftar(toko);
+  [KUNCI_PIN, KUNCI_ANTRE, KUNCI_TIKET, KUNCI_TAHAP].forEach(k => simpan(k, ''));
+  hapusDaftar(lokal);
   location.reload();
 });
 $('#cari').addEventListener('input', gambar);
@@ -149,7 +156,7 @@ async function bukaKontak(kode) {
   kotak.innerHTML = '<p role="status">Mengambil kontak…</p>';
   $('#kontak').showModal();
   try {
-    const d = tujuan ? await kirim(tujuan, { pin, tiket: ambil(KUNCI_TIKET), kontak: kode }) : { kontak: [['Kontak darurat', 'Contoh. Di sini tampil nama, nomor, dan hubungannya.']] };
+    const d = SKRIP ? await kirim(SKRIP, { pin, tiket: ambil(KUNCI_TIKET), kontak: kode }) : { kontak: [['Kontak darurat', 'Contoh. Di sini tampil nama, nomor, dan hubungannya.']] };
     if ($('#kontak-nama').textContent !== p.nama) return;
     kotak.innerHTML = [...d.kontak, ...(d.wa ? [['Nomor peserta', d.wa]] : [])].map(([j, v]) => `<p><small>${esc(j.charAt(0).toUpperCase() + j.slice(1))}</small>${nomor(v) || `<b>${esc(v)}</b>`}</p>`).join('') || '<p>Peserta ini tidak mengisi kontak darurat.</p>';
   } catch (e) { kotak.innerHTML = `<p>${e.tampil ? esc(e.message) : 'Belum bisa diambil karena tidak ada sinyal. Coba lagi, atau hubungi panitia yang memegang Spreadsheet.'}</p>`; }
@@ -164,11 +171,11 @@ $('#daftar').addEventListener('click', e => {
   if (!b) return;
   const { kode } = b.dataset, p = denganAntrean(peserta, antre).find(x => x.kode === kode);
   if (p[tahap] && !confirm(`Batalkan tanda ${tahap} ${p.nama}?`)) return;
-  const baru = { [`${tahap} ${kode}`]: p[tahap] ? '' : tahap === 'finish' ? jamJakarta().replace(':', '.') : 'ya' };
-  if (tujuan) {
+  const tanda = { [`${tahap} ${kode}`]: p[tahap] ? '' : tahap === 'finish' ? jam() : 'ya' };
+  if (SKRIP) {
     if (tahap === 'hadir' && p.hadir) delete antre['finish ' + kode]; // batal hadir juga membatalkan finish
-    Object.assign(antre, baru); ubahan++; simpanAntre();
-  } else peserta = denganAntrean(peserta, baru).map(({ tunggu, ...x }) => x);
+    Object.assign(antre, tanda); ubahan++; simpanAntre();
+  } else catat(tanda);
   gambar();
   $(`[data-kode="${kode}"]`)?.focus({ preventScroll: true });
   kirimAntre();
@@ -176,13 +183,13 @@ $('#daftar').addEventListener('click', e => {
 
 // Beberapa panitia bisa mengabsen bersamaan: ambil daftar terbaru tiap menit dan saat halaman dibuka lagi.
 const segarkan = () => { if (!document.hidden && pin && !$('#isi').hidden && !mengirim) muat(true); };
-if (tujuan) {
+if (SKRIP) {
   setInterval(segarkan, 60000);
   document.addEventListener('visibilitychange', segarkan);
   addEventListener('online', () => { macet = false; if (Object.keys(antre).length) kirimAntre(); else segarkan(); });
 }
 
-if (tujuan && !pin) { $('#masuk').hidden = false; $('#pin').focus(); } else muat();
+if (SKRIP && !pin) { $('#masuk').hidden = false; $('#pin').focus(); } else muat();
 
 // Supaya halaman ini tetap terbuka saat tidak ada sinyal (sw-panitia.js). Tidak berlaku untuk halaman lain.
 try { navigator.serviceWorker?.register('sw-panitia.js', { scope: 'panitia.html' }).catch(() => {}); } catch { /* browser melarangnya, mis. di dalam pratinjau */ }
@@ -207,13 +214,13 @@ $('.nav__logo').addEventListener('click', async e => {
   if (tenang || e.metaKey || e.ctrlKey || e.shiftKey || tirai.classList.contains('jalan')) return;
   e.preventDefault();
   const { href } = e.currentTarget;
-  try { sessionStorage.setItem('wipe', Date.now()); } catch { /* diblokir */ }
+  sesi.setItem('wipe', Date.now());
   akar.style.setProperty('--w', '0ms'); akar.style.setProperty('--ke', '"Sumedang Walkers"');
   tirai.classList.add('jalan');
   await geser(-100, 0, 600);
   location.href = href;
 });
-addEventListener('pageshow', e => { if (e.persisted) { bersihkan(); try { sessionStorage.removeItem('wipe'); } catch { /* diblokir */ } } });
+addEventListener('pageshow', e => { if (e.persisted) { bersihkan(); sesi.removeItem('wipe'); } });
 
 // Android menawarkan pemasangan lewat acara ini. Di iPhone: tombol Bagikan > Tambah ke Layar Utama.
 let tawaran;

@@ -32,7 +32,7 @@
   <link rel="modulepreload" href="js/peta.js">
   <link rel="modulepreload" href="js/rute.js">
   <script>
-    document.documentElement.className = 'js'; document.documentElement.dataset.page = 'event';
+    document.documentElement.className = 'js';
     // Selama halaman dimuat: kaki melangkah di layar oranye. Kalau datang dari halaman lain, langkahnya diteruskan (--w = lama berjalan).
     document.documentElement.classList.add('from-wipe'); window.swMulai = Date.now();
     try { const w = +sessionStorage.getItem('wipe'); if (w) { document.documentElement.style.setProperty('--w', Date.now() - w + 'ms'); window.swMulai = w; } } catch {}
@@ -98,6 +98,5 @@
       <p>Pendaftaran dan info lengkap ada di <a href="https://www.instagram.com/sumedang_walkers">Instagram kami</a>.</p>
     </section>
   </main>
-
 </body>
 </html>

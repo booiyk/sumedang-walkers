@@ -1,6 +1,8 @@
 // Bagian tampilan yang dipakai bersama oleh semua halaman.
 import { LOKASI } from './config.js';
-import { formatDateID, upcomingEvents, todayJakarta, driveImage, warnaTampilan, VARIABEL_WARNA, barisJudul, parseDaftar } from './data.js';
+import {
+  isYa, kecil, jeda, batasWaktu, lokal, sesi, parseDaftar, barisJudul, driveImage, formatDateID, todayJakarta, upcomingEvents, warnaTampilan, VARIABEL_WARNA,
+} from './data.js';
 import { HALAMAN } from './halaman.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
@@ -19,17 +21,39 @@ export function safeUrl(url) {
   return '';
 }
 
+// Nilai variabel CSS yang sedang berlaku, mis. nilaiCss('--orange').
+export const nilaiCss = nama => getComputedStyle(document.documentElement).getPropertyValue(nama).trim();
+export const HALUS = 'cubic-bezier(.16, 1, .3, 1)'; // gerakan yang melambat panjang di akhirnya
+
 export const eventHref = ev => (HALAMAN.includes(ev.id) ? `acara-${ev.id}.html` : `acara.html?id=${encodeURIComponent(ev.id)}`);
+
+// Menjalankan halaman: tunggu script animasi (defer) siap, pasang gulir, tirai, dan menu, lalu `isi`.
+// Kalau ada yang gagal, yang tampil isi seadanya di HTML (swGagal di <head>).
+export async function mulai(isi) {
+  window.swJalan = true;
+  try {
+    if (document.readyState === 'loading') await new Promise(r => { addEventListener('DOMContentLoaded', r); });
+    const anim = await import('./anim.js');
+    anim.startScroll();
+    anim.setupWipe();
+    setupMenu(anim.menuAnim);
+    await isi(anim);
+  } catch (e) {
+    console.error(e);
+    window.swJalan = false;
+    window.swGagal();
+  }
+}
 
 const BAGIAN = { 'teks berjalan': '.marquee', acara: '#acara', dokumentasi: '#dokumentasi', 'tanya jawab': '#tanya-jawab', 'jalan sabtu': '#rutin', gabung: '#gabung' };
 
 // Warna, logo, tulisan, dan bagian yang disembunyikan, dari tab Tampilan. Yang kosong memakai bawaan di HTML dan CSS.
 export function terapkanTampilan(s) {
-  const gaya = document.documentElement.style, warna = warnaTampilan(s);
-  for (const k of VARIABEL_WARNA) if (warna[k]) gaya.setProperty(k, warna[k]); else gaya.removeProperty(k);
-  document.documentElement.classList.toggle('warna-lain', !!warna['--peralihan']);
+  const root = document.documentElement, warna = warnaTampilan(s);
+  VARIABEL_WARNA.forEach(k => root.style.setProperty(k, warna[k] || ''));
+  root.classList.toggle('warna-lain', !!warna['--peralihan']);
   // Dipakai skrip di <head> pada kunjungan berikutnya, supaya warnanya tidak berganti setelah halaman tampil.
-  try { localStorage.setItem('sw-warna', JSON.stringify(warna)); } catch { /* penyimpanan diblokir */ }
+  lokal.setItem('sw-warna', JSON.stringify(warna));
 
   const logo = safeUrl(driveImage(s.logo, 500));
   if (logo) $$('.nav__logo img').forEach(i => { i.addEventListener('error', () => { i.src = 'assets/img/logo.svg'; }, { once: true }); i.src = logo; });
@@ -43,15 +67,19 @@ export function terapkanTampilan(s) {
     const satu = pita.map(t => `<span>${esc(t)}</span><svg viewBox="0 0 40 100"><use href="#jejak"/></svg>`).join('');
     isi.innerHTML = satu.repeat(2 * Math.max(1, Math.ceil(60 / pita.join('   ').length))); // jumlahnya genap supaya putarannya mulus
   }
-  for (const b of String(s.sembunyikan || '').toLowerCase().split(/[,|\n]/).map(x => x.trim())) {
-    if (!BAGIAN[b]) continue;
-    $$(BAGIAN[b]).forEach(el => { el.hidden = true; });
-    $$(`a[href="index.html${BAGIAN[b]}"]`).forEach(a => { a.hidden = true; });
+  for (const nama of kecil(s.sembunyikan).split(/[,|\n]/)) {
+    const bagian = BAGIAN[nama.trim()];
+    if (bagian) $$(`${bagian}, a[href="index.html${bagian}"]`).forEach(el => { el.hidden = true; });
   }
 }
 
 // Foto yang tidak bisa dimuat (mis. belum dibagikan di Drive) dibuang, bukan ditampilkan sebagai kotak kosong.
 export const buangKalauRusak = (img, el, cb) => img.addEventListener('error', () => { el.remove(); cb?.(); }, { once: true });
+
+// Sekali saja, begitu elemennya terlihat, atau hampir terlihat sesuai `jarak` (mis. '700px 0px').
+export function saatTampak(el, jarak, cb) {
+  new IntersectionObserver((x, o) => { if (x.some(e => e.isIntersecting)) { o.disconnect(); cb(); } }, { rootMargin: jarak }).observe(el);
+}
 
 // Tanya jawab yang bisa dibuka satu per satu, dipakai di beranda dan halaman acara.
 export const tanyaHtml = tanya => tanya.map((x, i) => `<div class="tj__i"><h3><button type="button" aria-expanded="false" aria-controls="tj-${i}"><span>${esc(x.t)}</span><i aria-hidden="true"></i></button></h3>
@@ -64,28 +92,23 @@ export const setupTanya = el => el.addEventListener('click', e => {
 export const namaHalaman = {}; // alamat halaman acara → namanya, untuk layar peralihan
 export function renderMenu(events, settings) {
   events.forEach(ev => { namaHalaman[eventHref(ev)] = ev.nama; });
-  const list = $('#menu-events');
-  const today = todayJakarta();
-  const up = upcomingEvents(events, today);
-  list.innerHTML = up.length
-    ? up.map(ev => `<li><a href="${eventHref(ev)}"><span>${esc(ev.nama)}</span><small>${ev.contoh ? 'Contoh' : esc(formatDateID(ev.tanggal))}</small><span>${esc(ev.jarak)}</span></a></li>`).join('')
+  const up = upcomingEvents(events, todayJakarta());
+  $('#menu-events').innerHTML = up.length
+    ? up.map(ev => `<li><a href="${eventHref(ev)}"><span>${esc(ev.nama)}</span><small>${isYa(ev.contoh) ? 'Contoh' : esc(formatDateID(ev.tanggal))}</small><span>${esc(ev.jarak)}</span></a></li>`).join('')
     : '<li><a href="index.html#rutin"><span>Jalan rutin setiap Sabtu</span><small></small><span></span></a></li>';
-  const ig = safeUrl(settings.link_instagram);
-  const wa = safeUrl(settings.link_grup_wa);
-  $$('[data-link="ig"]').forEach(a => { if (ig) a.href = ig; else a.remove(); });
-  $$('[data-link="grup"]').forEach(a => { a.hidden = !wa; if (wa) a.href = wa; else a.remove(); });
+  for (const [nama, isi] of [['ig', settings.link_instagram], ['grup', settings.link_grup_wa]]) {
+    const link = safeUrl(isi);
+    $$(`[data-link="${nama}"]`).forEach(a => { if (link) { a.href = link; a.hidden = false; } else a.remove(); });
+  }
 }
 
 // onToggle(open, done): animasi menu; panggil done() setelah animasi tutup selesai.
-export function setupMenu(onToggle) {
-  const btn = $('#menu-btn');
-  const label = $('#menu-btn-label');
-  const panel = $('#menu');
-  const scrim = document.createElement('div');
+function setupMenu(onToggle) {
+  const btn = $('#menu-btn'), label = $('#menu-btn-label'), panel = $('#menu'), scrim = document.createElement('div');
   scrim.className = 'menu__scrim';
   panel.prepend(scrim);
-  let isOpen = false;
   panel.inert = true;
+  let isOpen = false;
   const set = open => {
     if (open === isOpen) return;
     isOpen = open;
@@ -94,11 +117,10 @@ export function setupMenu(onToggle) {
     label.textContent = open ? 'Tutup' : 'Menu';
     panel.setAttribute('aria-hidden', String(!open));
     panel.inert = !open;
-    const main = $('main'); if (main) main.inert = open; // Tab tetap di dalam menu
+    $('main').inert = open; // Tab tetap di dalam menu
     document.body.style.overflow = open ? 'hidden' : '';
     if (open) panel.classList.add('show');
-    const done = () => { if (!isOpen) panel.classList.remove('show'); };
-    if (onToggle) onToggle(open, done); else done();
+    onToggle(open, () => { if (!isOpen) panel.classList.remove('show'); });
   };
   btn.addEventListener('click', () => set(!isOpen));
   scrim.addEventListener('click', () => set(false));
@@ -111,23 +133,20 @@ export const printHtml = ({ x, y, r, left }) =>
   `<svg class="print" style="left:${x}%;top:${y}%;transform:rotate(${r}deg)${left ? ' scaleX(-1)' : ''}"><use href="#jejak"/></svg>`;
 
 // Layar peralihan paling sedikit tampil 1 detik sejak mulai turun, supaya langkahnya terlihat dan tidak sekadar berkedip.
-export const jedaTirai = () => new Promise(r => setTimeout(r, document.documentElement.classList.contains('from-wipe') ? Math.max(0, 1000 - (Date.now() - window.swMulai)) : 0));
+export const jedaTirai = () => jeda(document.documentElement.classList.contains('from-wipe') ? Math.max(0, 1000 - (Date.now() - window.swMulai)) : 0);
 
 // Loader: kaki melangkah naik melintasi layar sampai `ready` selesai (min 1,1 detik, maks 3 detik).
 export function runLoader(ready) {
-  const loader = $('#loader');
   if (document.documentElement.classList.contains('from-wipe')) return ready.catch(() => {}).then(jedaTirai).then(() => null);
-  const pct = $('.loader__pct', loader);
-  const N = 9;
-  $('.loader__walk', loader).classList.remove('tapak');
-  $('.loader__walk', loader).innerHTML = Array.from({ length: N }, (_, i) => {
+  const loader = $('#loader'), pct = $('.loader__pct', loader), jalan = $('.loader__walk', loader), N = 9;
+  jalan.classList.remove('tapak');
+  jalan.innerHTML = Array.from({ length: N }, (_, i) => {
     const t = i / (N - 1), left = i % 2 === 0;
     return printHtml({ x: 34 + t * 34 + (left ? -7 : 7), y: 72 - t * 62, r: 20, left });
   }).join('');
-  const prints = $$('.print', loader);
+  const prints = $$('.print', jalan);
   let p = 0, done = false, last = performance.now();
-  const wait = ms => new Promise(r => setTimeout(r, ms));
-  Promise.race([Promise.all([ready.catch(() => {}), wait(800)]), wait(3000)]).then(() => { done = true; });
+  Promise.race([Promise.all([ready.catch(() => {}), jeda(800)]), jeda(3000)]).then(() => { done = true; });
   return new Promise(resolve => {
     // Angka mengejar targetnya dengan halus, tidak tergantung kecepatan layar.
     const step = now => {
@@ -145,9 +164,7 @@ export function runLoader(ready) {
 // Penghitung langkah: jarak gulir diubah jadi langkah, berlanjut antar halaman.
 export function setupSteps() {
   const els = $$('[data-steps]');
-  let px = 0, last = scrollY, shown = -1;
-  try { px = +sessionStorage.getItem('langkah') || 0; } catch { /* penyimpanan diblokir */ }
-  let timer = 0;
+  let px = +sesi.getItem('langkah') || 0, last = scrollY, shown = -1, timer = 0;
   const draw = () => {
     timer = 0;
     const n = Math.floor(px / 6);
@@ -156,20 +173,16 @@ export function setupSteps() {
     els.forEach(e => { e.textContent = n.toLocaleString('id-ID'); });
   };
   addEventListener('scroll', () => { px += Math.min(Math.abs(scrollY - last), 600); last = scrollY; timer ||= setTimeout(draw, 120); }, { passive: true });
-  addEventListener('pagehide', () => { try { sessionStorage.setItem('langkah', Math.round(px)); } catch { /* diblokir */ } });
+  addEventListener('pagehide', () => sesi.setItem('langkah', Math.round(px)));
   draw();
 }
 
 export async function fetchTemperature() {
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), 5000);
   try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${LOKASI.lat}&longitude=${LOKASI.lon}&current=temperature_2m&timezone=Asia%2FJakarta`;
-    const r = await fetch(url, { signal: ctrl.signal });
-    const j = await r.json();
-    const v = j?.current?.temperature_2m;
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${LOKASI.lat}&longitude=${LOKASI.lon}&current=temperature_2m&timezone=Asia%2FJakarta`, { signal: batasWaktu(5000) });
+    const v = (await r.json())?.current?.temperature_2m;
     return typeof v === 'number' ? `${Math.round(v)}° C` : null;
-  } catch { return null; } finally { clearTimeout(t); }
+  } catch { return null; }
 }
 
 // Bungkus tiap kata untuk teks yang terisi mengikuti gulir.

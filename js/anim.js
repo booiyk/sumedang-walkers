@@ -1,15 +1,17 @@
 // Animasi: GSAP + ScrollTrigger + Lenis (dimuat dari vendor/ sebagai script biasa).
-import { $, $$, esc, splitWords, printHtml, namaHalaman } from './ui.js';
+import { sesi } from './data.js';
+import { $, $$, esc, splitWords, printHtml, namaHalaman, HALUS } from './ui.js';
 
 const { gsap, ScrollTrigger, Lenis } = window;
 export const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const ok = () => !!gsap && !!ScrollTrigger;
+const siap = !!gsap && !!ScrollTrigger, diam = !siap || reduced; // diam = tanpa animasi: isinya langsung tampil utuh
 // HP / layar sentuh: gulir asli. Semua animasi hanya transform/opacity supaya ringan.
-export const light = matchMedia('(max-width: 800px), (pointer: coarse)').matches;
+const light = matchMedia('(max-width: 800px), (pointer: coarse)').matches;
+const OUT = 'expo.out';
 
 let lenis;
 export function startScroll() {
-  if (!ok()) return;
+  if (!siap) return;
   gsap.registerPlugin(ScrollTrigger);
   ScrollTrigger.config({ ignoreMobileResize: true });
   if (reduced || light || !Lenis) return;
@@ -18,29 +20,25 @@ export function startScroll() {
   gsap.ticker.add(t => lenis.raf(t * 1000));
   gsap.ticker.lagSmoothing(0);
 }
-const OUT = 'expo.out';
 
 // Gerakan yang mengikuti gulir. Di browser yang mendukung (Chrome, Safari baru) dijalankan langsung
 // oleh GPU lewat ViewTimeline, jadi menempel pada jari tanpa jeda. Browser lain memakai ScrollTrigger
-// yang dihaluskan. subject = elemen acuan (null = seluruh halaman).
-function drive(els, frames, subject, range = ['cover 0%', 'cover 100%'], st = ['top bottom', 'bottom top'], axis = 'block') {
+// yang dihaluskan. subject = elemen acuan, range = kapan mulai dan selesai, st = batas yang sama untuk ScrollTrigger.
+function drive(els, frames, subject, { range = ['cover 0%', 'cover 100%'], st = ['top bottom', 'bottom top'], axis = 'block' } = {}) {
   (typeof els === 'string' ? $$(els) : [els].flat()).forEach((el, i) => {
-    if (!el) return;
     const kf = typeof frames === 'function' ? frames(i) : frames;
     try {
-      const timeline = subject ? new ViewTimeline({ subject, axis }) : new ScrollTimeline({ source: document.documentElement });
-      el.animate(kf, { timeline, fill: 'both', easing: 'linear', ...(subject ? { rangeStart: range[0], rangeEnd: range[1] } : {}) });
+      el.animate(kf, { timeline: new ViewTimeline({ subject, axis }), fill: 'both', easing: 'linear', rangeStart: range[0], rangeEnd: range[1] });
     } catch {
       if (axis !== 'block') return;
       const a = el.animate(kf, { duration: 1000, fill: 'both' });
       a.pause();
       const to = gsap.quickTo({ t: 0 }, 't', { duration: .5, ease: 'power2.out', onUpdate() { a.currentTime = Math.min(this.targets()[0].t, 999.9); } });
-      ScrollTrigger.create({ trigger: subject || document.documentElement, start: subject ? st[0] : 0, end: subject ? st[1] : 'max', onUpdate: t => to(t.progress * 1000), onRefresh: t => to(t.progress * 1000) });
+      const ikut = t => to(t.progress * 1000);
+      ScrollTrigger.create({ trigger: subject, start: st[0], end: st[1], onUpdate: ikut, onRefresh: ikut });
     }
   });
 }
-
-export const pauseScroll = paused => { if (lenis) paused ? lenis.stop() : lenis.start(); };
 
 // ---------- Tirai oranye antar halaman ----------
 // Turun rata dari atas ke bawah. Isinya bergeser berlawanan, jadi diam di tempat dan hanya tepi tirainya yang bergerak.
@@ -49,12 +47,20 @@ const geserTirai = (dari, ke, opsi) => {
   gsap.fromTo('.wipe__isi', { y: 0, yPercent: -dari }, { yPercent: -ke, duration: opsi.duration, ease: opsi.ease });
 };
 const tutupTirai = () => { $('.wipe').classList.remove('jalan'); gsap.set('.wipe', { y: 0, yPercent: -101 }); };
+
+// Nama halaman tujuan, ditulis di tirai.
+const BERANDA = 'Sumedang Walkers', NAMA = { '': BERANDA, 'index.html': BERANDA, 'acara-jalan-sabtu.html': 'Jalan Sabtu', 'panitia.html': 'Absen peserta' };
+const namaTujuan = url => { const berkas = url.pathname.split('/').pop(); return namaHalaman[berkas + url.search] || NAMA[berkas] || ''; };
+
 export function setupWipe() {
-  const root = document.documentElement;
-  const wipe = $('.wipe');
-  const clear = () => { root.classList.remove('from-wipe'); try { sessionStorage.removeItem('wipe'); } catch { /* diblokir */ } };
-  addEventListener('pageshow', e => { if (e.persisted) { clear(); if (ok()) tutupTirai(); } });
-  if (!ok() || reduced) return;
+  const root = document.documentElement, wipe = $('.wipe');
+  addEventListener('pageshow', e => {
+    if (!e.persisted) return;
+    root.classList.remove('from-wipe');
+    sesi.removeItem('wipe');
+    if (siap) tutupTirai();
+  });
+  if (diam) return;
   const page = u => u.pathname.replace(/index\.html$/, '') + u.search;
   document.addEventListener('click', e => {
     const a = e.target.closest('a[href]');
@@ -71,26 +77,26 @@ export function setupWipe() {
     }
     e.preventDefault();
     if (wipe.classList.contains('jalan')) return; // sudah dalam perjalanan
-    try { sessionStorage.setItem('wipe', Date.now()); } catch { /* diblokir */ }
-    const berkas = url.pathname.split('/').pop();
+    sesi.setItem('wipe', Date.now());
     root.style.setProperty('--w', '0ms');
-    root.style.setProperty('--ke', JSON.stringify(namaHalaman[berkas + url.search] || (!berkas || berkas === 'index.html' ? 'Sumedang Walkers' : { 'acara-jalan-sabtu.html': 'Jalan Sabtu', 'panitia.html': 'Absen peserta' }[berkas] || '')));
+    root.style.setProperty('--ke', JSON.stringify(namaTujuan(url)));
     wipe.classList.add('jalan');
     geserTirai(-100, 0, { duration: .6, ease: 'expo.inOut', onComplete: () => { location.href = a.href; } });
   });
 }
 
-// Buka tirai (loader atau wipe) ke bawah layar.
+// Halaman siap: buka tirai (loader atau wipe) ke bawah layar.
 export function openCurtain(loader) {
   const root = document.documentElement;
-  const wipe = $('.wipe');
-  try { sessionStorage.removeItem('wipe'); } catch { /* diblokir */ }
+  // Datang ke bagian tertentu, mis. index.html#acara atau tombol Daftar di beranda: lompat ke sana selagi masih tertutup.
+  if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  sesi.removeItem('wipe');
   if (!loader) $('#loader')?.remove(); // tidak dipakai saat datang lewat tirai
-  if (!ok() || reduced) { loader?.remove(); root.classList.remove('from-wipe'); return; }
+  if (diam) { loader?.remove(); root.classList.remove('from-wipe'); return; }
   if (loader) {
     gsap.to(loader, { yPercent: -100, duration: .95, ease: 'expo.inOut', onComplete: () => loader.remove() });
   } else if (root.classList.contains('from-wipe')) {
-    wipe.classList.add('jalan');
+    $('.wipe').classList.add('jalan');
     root.classList.remove('from-wipe');
     geserTirai(0, 100, { duration: .8, ease: 'expo.inOut', onComplete: tutupTirai });
   }
@@ -102,16 +108,15 @@ export function openCurtain(loader) {
 let menuTl;
 export function menuAnim(open, done) {
   const clip = $('.menu__clip'), inner = $('.menu__inner'), scrim = $('.menu__scrim');
+  if (diam) { scrim.style.opacity = open ? 1 : 0; done(); return; }
   const links = $$('.menu__links a > span'), items = $$('.menu__inner .label, .menu__list li, .menu__foot', inner);
-  const label = $('#menu-btn-label');
-  if (!ok() || reduced) { scrim.style.opacity = open ? 1 : 0; done(); return; }
   menuTl?.kill();
-  pauseScroll(open);
+  if (open) lenis?.stop(); else lenis?.start();
   const shut = Math.max(clip.offsetHeight - $('.nav').offsetHeight, 0);
   const fresh = open && !clip.dataset.y;
   if (fresh) { gsap.set(clip, { y: -shut }); gsap.set(inner, { y: shut }); gsap.set(links, { yPercent: -110 }); gsap.set(items, { y: -18, opacity: 0 }); }
   clip.dataset.y = 1;
-  gsap.fromTo(label, { yPercent: open ? 60 : -60, opacity: 0 }, { yPercent: 0, opacity: 1, duration: .5, ease: OUT });
+  gsap.fromTo('#menu-btn-label', { yPercent: open ? 60 : -60, opacity: 0 }, { yPercent: 0, opacity: 1, duration: .5, ease: OUT });
   if (open) {
     menuTl = gsap.timeline()
       .to(scrim, { opacity: 1, duration: .5, ease: 'power2.out' }, 0)
@@ -146,18 +151,17 @@ function splitChars(span) {
 // Judul selebar layar: huruf naik satu per satu dari balik garisnya, sekali. Setelah itu teks kembali utuh.
 function riseLetters(sel, delay = 0, onScroll = true) {
   $$(sel).forEach(el => {
+    const spans = $$('.line > span', el), scrollTrigger = onScroll ? { trigger: el, start: 'top 90%' } : undefined;
     // Di HP, judul yang muncul selagi digulir naik per baris (jauh lebih ringan daripada per huruf).
     if (light && onScroll) {
-      gsap.from($$('.line > span', el), { yPercent: 110, duration: 1.1, stagger: .1, ease: OUT, clearProps: 'transform', scrollTrigger: { trigger: el, start: 'top 90%' } });
+      gsap.from(spans, { yPercent: 110, duration: 1.1, stagger: .1, ease: OUT, clearProps: 'transform', scrollTrigger });
       return;
     }
-    const spans = $$('.line > span', el), texts = spans.map(s => s.textContent);
-    const chars = spans.flatMap(splitChars);
+    const texts = spans.map(s => s.textContent), chars = spans.flatMap(splitChars);
     if (!chars.length) return;
     gsap.from(chars, {
       yPercent: 125, rotate: 9, transformOrigin: '0% 100%', duration: 1.15, delay, ease: OUT,
-      stagger: { amount: Math.min(.5, chars.length * .035) },
-      scrollTrigger: onScroll ? { trigger: el, start: 'top 90%' } : undefined,
+      stagger: { amount: Math.min(.5, chars.length * .035) }, scrollTrigger,
       onComplete: () => spans.forEach((s, i) => { if (s.isConnected) s.textContent = texts[i]; }),
     });
   });
@@ -174,6 +178,14 @@ function whenPast(trigger, start, cb) {
   let past = false;
   const check = st => { const now = st.progress > 0; if (now !== past) cb(past = now); };
   ScrollTrigger.create({ trigger, start, end: 'max', onUpdate: check, onRefresh: check });
+}
+
+// Menyala satu per satu selagi `trigger` digulir, dan semuanya tetap menyala setelah terlewati.
+// mulai = kapan yang pertama menyala, dalam bagian dari jatahnya (0–1).
+function nyalakan(els, trigger, start, end, mulai) {
+  const semua = () => els.forEach(el => el.classList.add('on'));
+  if (diam) { semua(); return; }
+  ScrollTrigger.create({ trigger, start, end, onUpdate: st => els.forEach((el, i) => el.classList.toggle('on', st.progress >= (i + mulai) / els.length)), onLeave: semua });
 }
 
 // Jejak langkah: tercetak satu per satu mengikuti gulir, kiri lalu kanan.
@@ -195,48 +207,30 @@ function trail(el) {
       r: ang + side * 5, left,
     });
   }).join('');
-  const prints = $$('.print', el);
-  if (!ok() || reduced) { prints.forEach(p => p.classList.add('on')); return; }
-  ScrollTrigger.create({
-    trigger: el, start: 'top 80%', end: 'bottom 75%',
-    onUpdate: st => prints.forEach((p, i) => p.classList.toggle('on', st.progress >= (i + .5) / n)),
-    onLeave: () => prints.forEach(p => p.classList.add('on')),
-  });
-}
-
-function fillWords(el) {
-  const words = splitWords(el);
-  if (!ok() || reduced) { words.forEach(w => w.classList.add('on')); return; }
-  ScrollTrigger.create({
-    trigger: el, start: 'top 82%', end: 'bottom 62%',
-    onUpdate: st => words.forEach((w, i) => w.classList.toggle('on', st.progress >= i / words.length)),
-    onLeave: () => words.forEach(w => w.classList.add('on')),
-  });
+  nyalakan($$('.print', el), el, 'top 80%', 'bottom 75%', .5);
 }
 
 export function homeScroll(montage) {
   $$('.trail').forEach(trail);
-  $$('.fill').forEach(fillWords);
-  if (!ok() || reduced) return;
+  $$('.fill').forEach(el => nyalakan(splitWords(el), el, 'top 82%', 'bottom 62%', 0));
+  if (diam) return;
 
   // Pembuka: foto saling membuka; berhenti begitu tertutup bagian berikutnya.
-  const scene = $('#hero-scene'), statement = $$('main > :not(.hero)').find(e => !e.hidden);
+  const statement = $$('main > :not(.hero)').find(e => !e.hidden);
   let covered = false;
   whenPast(statement, 'top top', on => { covered = on; $('.hero').style.visibility = on ? 'hidden' : ''; });
   let lastScroll = 0; // foto tidak diganti selagi digulir, supaya gulirnya ringan
   addEventListener('scroll', () => { lastScroll = performance.now(); }, { passive: true });
   const cut = () => {
     const idle = performance.now() - lastScroll > 250;
-    const diam = covered || document.hidden;
-    setTimeout(cut, diam || (idle && montage.next()) ? 2700 : 400);
+    setTimeout(cut, covered || document.hidden || (idle && montage.next()) ? 2700 : 400);
   };
   setTimeout(cut, 1500);
   // Saat tertutup bidang oranye, pembuka ikut bergeser (di layar besar: membesar dan menggelap).
-  const leave = ['entry 0%', 'exit 0%'], leaveST = ['top bottom', 'top top'];
-  if (light) drive(scene, [{ transform: 'none' }, { transform: 'translateY(-14%)' }], statement, leave, leaveST);
-  else drive(scene, [{ transform: 'scale(1)' }, { transform: 'scale(1.16)' }], statement, leave, leaveST);
-  if (!light) drive('.hero__shade', [{ opacity: 0 }, { opacity: .7 }], statement, leave, leaveST);
-  drive('.hero__title, .hero__bottom', i => [{ transform: 'none' }, { transform: `translateY(${i ? -120 : 90}px)` }], statement, leave, leaveST);
+  const leave = { range: ['entry 0%', 'exit 0%'], st: ['top bottom', 'top top'] };
+  drive('#hero-scene', light ? [{ transform: 'none' }, { transform: 'translateY(-14%)' }] : [{ transform: 'scale(1)' }, { transform: 'scale(1.16)' }], statement, leave);
+  if (!light) drive('.hero__shade', [{ opacity: 0 }, { opacity: .7 }], statement, leave);
+  drive('.hero__title, .hero__bottom', i => [{ transform: 'none' }, { transform: `translateY(${i ? -120 : 90}px)` }], statement, leave);
 
   riseLetters('.statement h2');
   riseIn('.angka li', { y: 60, stagger: .1 });
@@ -256,16 +250,10 @@ export function homeScroll(montage) {
   riseIn('.utama__kapan > *, .utama .fakta li, .utama .btn-row > *');
 
   // Daftar acara: datang renggang, lalu merapat saat digulir. Baris di tengah layar menyala putih.
-  const rows = $$('.stack li'), stack = $('.stack');
-  drive(rows, i => [{ transform: `translateY(${i * 22 + 20}px)` }, { transform: 'none' }], stack, ['cover 0%', 'cover 40%'], ['top bottom', 'top 35%']);
-  rows.forEach(li => {
-    const o = { scrollTrigger: { trigger: li, start: 'top 96%' }, ease: OUT };
-    gsap.from($$('.display, .meta', li), { opacity: 0, x: -24, duration: .9, stagger: .1, clearProps: 'transform,opacity', ...o });
-  });
-  if (light) rows.forEach(li => {
-    const a = $('a', li);
-    if (a) ScrollTrigger.create({ trigger: li, start: 'top 52%', end: 'bottom 52%', toggleClass: { targets: a, className: 'now' } });
-  });
+  const rows = $$('.stack li');
+  drive(rows, i => [{ transform: `translateY(${i * 22 + 20}px)` }, { transform: 'none' }], $('.stack'), { range: ['cover 0%', 'cover 40%'], st: ['top bottom', 'top 35%'] });
+  rows.forEach(li => gsap.from($$('.display, .meta', li), { opacity: 0, x: -24, duration: .9, stagger: .1, clearProps: 'transform,opacity', scrollTrigger: { trigger: li, start: 'top 96%' }, ease: OUT }));
+  if (light) $$('.stack a').forEach(a => ScrollTrigger.create({ trigger: a.closest('li'), start: 'top 52%', end: 'bottom 52%', toggleClass: { targets: a, className: 'now' } }));
   else setupPeek();
 
   galeriAnim();
@@ -282,7 +270,7 @@ export function homeScroll(montage) {
 }
 
 export function homeIntro(montage, delay) {
-  if (!ok() || reduced) return;
+  if (diam) return;
   montage.intro(delay * 1000);
   riseLetters('.hero__title', delay + .1, false);
   gsap.from('.hero__bottom > *', { y: 24, opacity: 0, duration: 1.1, stagger: .1, delay: delay + .6, ease: OUT });
@@ -290,10 +278,9 @@ export function homeIntro(montage, delay) {
 
 // Desktop: foto acara mengikuti kursor. overwrite: kursor yang lewat sekilas tidak boleh meninggalkan fotonya di layar.
 function setupPeek() {
-  const peek = $('#peek'), img = $('img', peek);
+  const peek = $('#peek'), img = $('img', peek), stack = $('.stack');
   const x = gsap.quickTo(peek, 'x', { duration: .5, ease: 'power3' });
   const y = gsap.quickTo(peek, 'y', { duration: .5, ease: 'power3' });
-  const stack = $('.stack');
   const at = e => [Math.min(e.clientX + 30, innerWidth - 220), Math.min(Math.max(e.clientY - 130, 90), innerHeight - 270)];
   stack.addEventListener('pointerenter', e => { const [px, py] = at(e); x(px, px); y(py, py); });
   stack.addEventListener('pointermove', e => { const [px, py] = at(e); x(px); y(py); });
@@ -307,8 +294,8 @@ function setupPeek() {
 
 // Angka hitung mundur bergulir: angka lama turun, angka baru masuk dari atas.
 export function flip(el, value) {
-  if (el.dataset.v === value) return;
   const old = el.dataset.v;
+  if (old === value) return;
   el.dataset.v = value;
   el.innerHTML = `<span>${value}</span>`;
   if (old === undefined || reduced || !el.animate) return;
@@ -328,7 +315,7 @@ const offsetTo = (thumb, img) => {
 export function zoomFrom(thumb, img) {
   if (reduced) return;
   img.closest('.lightbox').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });
-  img.animate([{ transform: offsetTo(thumb, img) }, { transform: 'none' }], { duration: 750, easing: 'cubic-bezier(.16, 1, .3, 1)' });
+  img.animate([{ transform: offsetTo(thumb, img) }, { transform: 'none' }], { duration: 750, easing: HALUS });
 }
 export async function zoomBack(thumb, img, box) {
   if (reduced || !thumb) return;
@@ -341,16 +328,16 @@ export async function zoomBack(thumb, img, box) {
 function galeriAnim() {
   const strip = $('.strip');
   if (strip) {
-    if (light) drive(strip, [{ transform: 'translateX(110px)' }, { transform: 'none' }], $('.gallery'), ['cover 0%', 'cover 45%'], ['top bottom', 'top 45%']);
-    else drive('.strip button', i => [{ transform: `translateX(${Math.min(i, 3) * 70 + 60}px)` }, { transform: 'none' }], strip, ['cover 0%', 'cover 42%'], ['top bottom', 'top 45%']);
+    if (light) drive(strip, [{ transform: 'translateX(110px)' }, { transform: 'none' }], $('.gallery'), { range: ['cover 0%', 'cover 45%'], st: ['top bottom', 'top 45%'] });
+    else drive('.strip button', i => [{ transform: `translateX(${Math.min(i, 3) * 70 + 60}px)` }, { transform: 'none' }], strip, { range: ['cover 0%', 'cover 42%'], st: ['top bottom', 'top 45%'] });
     ScrollTrigger.create({ trigger: strip, start: 'top 130%', once: true, onEnter: () => $$('button', strip).forEach(b =>
-      drive($('img', b), [{ transform: 'translateX(-7%)' }, { transform: 'translateX(7%)' }], b, undefined, undefined, 'inline')) });
+      drive($('img', b), [{ transform: 'translateX(-7%)' }, { transform: 'translateX(7%)' }], b, { axis: 'inline' })) });
   }
   riseIn('.gallery__head > *');
 }
 
 export function eventIntro() {
-  if (!ok() || reduced) { $$('.susunan li').forEach(li => li.classList.add('on')); return; }
+  if (diam) { $$('.susunan li').forEach(li => li.classList.add('on')); return; }
   riseLetters('.ev-head h1', .2, false);
   riseLetters('.ev-date', .55, false);
   const photo = $('.ev-photo');
@@ -361,10 +348,7 @@ export function eventIntro() {
   riseIn('.ev-status', { delay: .5 });
   // Tombol yang sudah ada di layar pertama ikut animasi pembuka, tidak menunggu digulir.
   riseIn('.btn-row--acara > *', $('.btn-row--acara').getBoundingClientRect().top < innerHeight ? { delay: .65, scrollTrigger: null } : {});
-  $$('.ev-copy h2').forEach(el => {
-    const words = splitWords(el);
-    gsap.from(words, { opacity: 0, y: 26, duration: 1, stagger: .06, ease: OUT, scrollTrigger: { trigger: el, start: 'top 92%' } });
-  });
+  $$('.ev-copy h2').forEach(el => gsap.from(splitWords(el), { opacity: 0, y: 26, duration: 1, stagger: .06, ease: OUT, scrollTrigger: { trigger: el, start: 'top 92%' } }));
   riseIn('.ev-copy p');
   // Rincian: garis tergambar dari kiri, isinya naik.
   $$('.ev-details div').forEach(row => {
@@ -379,7 +363,7 @@ export function eventIntro() {
     gsap.from($$('b, span', li), { y: 24, opacity: 0, duration: 1, stagger: .06, ease: OUT, clearProps: 'transform,opacity', scrollTrigger: { trigger: li, start: 'top 94%' } });
     ScrollTrigger.create({ trigger: li, start: 'top 82%', once: true, onEnter: () => li.classList.add('on') });
   });
-  $$('.bekal > div').forEach(d => gsap.from(d.querySelectorAll('h2, li'), { y: 24, opacity: 0, duration: 1, stagger: .05, ease: OUT, clearProps: 'transform,opacity', scrollTrigger: { trigger: d, start: 'top 92%' } }));
+  $$('.bekal > div').forEach(d => gsap.from($$('h2, li', d), { y: 24, opacity: 0, duration: 1, stagger: .05, ease: OUT, clearProps: 'transform,opacity', scrollTrigger: { trigger: d, start: 'top 92%' } }));
   riseIn('.tanya > *');
   riseLetters('.reg h2');
   riseIn('.ringkas > *, .langkah h3, .langkah li, .form > :not([hidden]), .reg .closed, .reg .btn-row > *', { stagger: .05 });

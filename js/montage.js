@@ -1,10 +1,10 @@
 // Pembuka: foto dua warna (hitam + oranye) yang saling membuka dari bawah ke atas.
 // Tiap potongan diwarnai SEKALI ke kanvas, jadi saat menggulir HP tidak menghitung efek apa pun.
-// Titik fokus tiap potongan (x, y: 0–1); z = perbesaran.
-const CROPS = [
-  { z: 1, x: .45, y: .85 }, { z: 1, x: .5, y: .6 }, { z: 1, x: .3, y: .4 },
-  { z: 1, x: .55, y: .4 }, { z: 1, x: .5, y: .65 }, { z: 1, x: .5, y: .35 },
-];
+import { jeda } from './data.js';
+import { nilaiCss, HALUS } from './ui.js';
+
+// Titik fokus tiap potongan (0–1).
+const CROPS = [{ x: .45, y: .85 }, { x: .5, y: .6 }, { x: .3, y: .4 }, { x: .55, y: .4 }, { x: .5, y: .65 }, { x: .5, y: .35 }];
 
 export const loadImg = src => new Promise(res => {
   const i = new Image();
@@ -13,16 +13,16 @@ export const loadImg = src => new Promise(res => {
   i.src = src;
 });
 
-// jeda: pewarnaan dicicil, satu langkah per bingkai, supaya layar tidak tersendat kalau pengunjung mulai menggulir.
-async function grade(img, crop, w, h, jeda) {
-  const napas = () => jeda && new Promise(r => { setTimeout(r, 40); });
-  if (jeda) await img.decode().catch(() => {});
+// dicicil: satu langkah per bingkai, supaya layar tidak tersendat kalau pengunjung mulai menggulir.
+async function grade(img, crop, w, h, dicicil) {
+  const napas = () => dicicil && jeda(40);
+  if (dicicil) await img.decode().catch(() => {});
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   const g = c.getContext('2d');
   // Foto tegak di layar lebar hanya terlihat separuh: pertahankan bagian atas, tempat orangnya biasanya berada.
   const y = w > h && img.naturalHeight > img.naturalWidth ? .16 : crop.y;
-  const s = Math.max(w / img.naturalWidth, h / img.naturalHeight) * crop.z;
+  const s = Math.max(w / img.naturalWidth, h / img.naturalHeight);
   const iw = img.naturalWidth * s, ih = img.naturalHeight * s;
   g.drawImage(img, (w - iw) * crop.x, (h - ih) * y, iw, ih);
   await napas();
@@ -34,12 +34,11 @@ async function grade(img, crop, w, h, jeda) {
   await napas();
   paint('color-dodge', '#4a4a4a');           // angkat bagian terang
   await napas();
-  paint('multiply', getComputedStyle(document.documentElement).getPropertyValue('--orange').trim()); // hitam + warna utama
-  g.globalCompositeOperation = 'source-over';
+  paint('multiply', nilaiCss('--orange'));   // hitam + warna utama
   const shade = g.createLinearGradient(0, 0, 0, h);
   shade.addColorStop(0, 'rgba(22,5,3,.62)'); shade.addColorStop(.42, 'rgba(22,5,3,0)');
   shade.addColorStop(.72, 'rgba(22,5,3,0)'); shade.addColorStop(1, 'rgba(22,5,3,.85)');
-  g.fillStyle = shade; g.fillRect(0, 0, w, h);
+  paint('source-over', shade);
   return c;
 }
 
@@ -47,14 +46,12 @@ const EASE = 'cubic-bezier(.76, 0, .18, 1)';
 
 // Dua lapis bergantian. Bingkai naik sementara isinya bergerak berlawanan, jadi foto baru tampak
 // "terbuka" di tempat. Semua hanya transform (WAAPI), dikerjakan GPU.
-export async function createMontage(scene, srcs, still) {
+export async function createMontage(scene, srcs) {
   const box = scene.getBoundingClientRect();
   const w = Math.round(Math.min(box.width * Math.min(devicePixelRatio, 2), 1400));
   const h = Math.round(w * box.height / box.width);
   scene.innerHTML = '<div class="shot"><div></div></div><div class="shot"><div></div></div>';
-  const layers = [...scene.children];
-  const shots = [];
-  const zoom = (shot, from, ms) => { if (!still) shot.animate([{ transform: `scale(${from})` }, { transform: 'scale(1)' }], { duration: ms, easing: 'cubic-bezier(.16, .6, .3, 1)', fill: 'backwards' }); };
+  const layers = [...scene.children], shots = [];
   const first = await loadImg(srcs[0]);
   if (first) { shots.push(await grade(first, CROPS[0], w, h)); layers[0].firstChild.append(shots[0]); }
   // Foto berikutnya diunduh satu per satu, hanya selama pembuka masih terlihat.
@@ -62,7 +59,7 @@ export async function createMontage(scene, srcs, still) {
   const unduh = i => { const s = i % srcs.length; if (!(s in foto)) { foto[s] = undefined; loadImg(srcs[s]).then(x => { foto[s] = x; }); } };
   let at = 0, front = 0;
   return {
-    intro(delay) { if (shots[0] && !still) shots[0].animate([{ transform: 'scale(1.3)' }, { transform: 'scale(1)' }], { duration: 2200, delay, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'backwards' }); },
+    intro(delay) { shots[0]?.animate([{ transform: 'scale(1.3)' }, { transform: 'scale(1)' }], { duration: 2200, delay, easing: HALUS, fill: 'backwards' }); },
     // Ganti ke foto berikutnya. false = belum siap: masih diunduh, atau masih diwarnai.
     next() {
       if (total < 2) return false;
@@ -83,8 +80,8 @@ export async function createMontage(scene, srcs, still) {
       const o = { duration: 1300, easing: EASE };
       now.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], o).onfinish = () => { old.style.visibility = 'hidden'; };
       now.firstChild.animate([{ transform: 'translateY(-88%)' }, { transform: 'none' }], o);
-      old.firstChild.animate([{ transform: 'none' }, { transform: 'translateY(-14%)' }], { ...o, fill: 'none' });
-      zoom(shots[at], 1.22, 3600);
+      old.firstChild.animate([{ transform: 'none' }, { transform: 'translateY(-14%)' }], o);
+      shots[at].animate([{ transform: 'scale(1.22)' }, { transform: 'scale(1)' }], { duration: 3600, easing: 'cubic-bezier(.16, .6, .3, 1)', fill: 'backwards' });
       unduh((at + 1) % total);
       return true;
     },

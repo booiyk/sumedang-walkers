@@ -1,8 +1,8 @@
 // Peta titik kumpul dan rute, digambar sendiri dari data jalan di assets/peta/ (tanpa kunci API, tanpa layanan luar).
 // Data: © OpenStreetMap contributors, Overture Maps Foundation (ODbL).
-import { $, $$, esc } from './ui.js';
-import { terakhir } from './data.js';
-import { buatGraf, cariRute, pandanganRute } from './rute.js';
+import { $, $$, esc, nilaiCss, HALUS } from './ui.js';
+import { jeda, terakhir } from './data.js';
+import { buatGraf, cariRute, pandanganRute, skalaMeter } from './rute.js';
 
 // Wilayah yang datanya tersedia: [barat, selatan, timur, utara]. Urut dari yang paling rinci.
 const WILAYAH = {
@@ -63,7 +63,6 @@ ${daftar.length ? `<div class="pos-strip" role="group" aria-label="Titik rute">
 // Warna dan tebal garis per kelas jalan (0 = tol … 5 = gang / jalan setapak).
 const GAYA = [['#a5442c', 4.6], ['#c9c2b8', 4.2], ['#8d8a88', 3.4], ['#6a686b', 2.8], ['#3b3b41', 1.9], ['#29292e', 1.1]];
 const LEBIH = 1.5; // kanvas lebih besar dari kotaknya, supaya tepinya tidak kosong saat digeser
-const jeda = () => new Promise(r => setTimeout(r, 0));
 const halus = t => (t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const kmTeks = n => n.toLocaleString('id-ID', { maximumFractionDigits: 1 });
 
@@ -72,9 +71,9 @@ export async function buatPeta(el, { lokasi, titik = [], tenang }) {
   // Layar lebar memperlihatkan daerah di kiri dan kanan wilayah ini juga: datanya terpisah, HP tidak perlu mengunduhnya.
   const menyusul = innerWidth > 700 ? import(`../assets/peta/${nama}-luar.js`).then(m => m.default, () => null) : null;
   const { default: data } = await import(`../assets/peta/${nama}.js`), luar = await menyusul;
-  const [W, S, , N] = data.bbox;
+  const [W, , , N] = data.bbox;
   // Semua hitungan dalam meter dari pojok barat laut wilayah.
-  const kx = Math.cos((S + N) / 2 * Math.PI / 180) * 1.1132, ky = 1.1057;
+  const [kx, ky] = skalaMeter(data.bbox);
   const meter = ({ lat, lon }) => [(lon - W) * 1e5 * kx, (N - lat) * 1e5 * ky];
   const urai = (d, x = 0, y = 0) => {
     const p = new Float32Array(d.length); let a = Infinity, b = Infinity, c = -Infinity, e = -Infinity;
@@ -114,6 +113,7 @@ export async function buatPeta(el, { lokasi, titik = [], tenang }) {
   const lihatKanvas = [null, null]; // pandangan saat tiap kanvas digambar
 
   // ---------- Kanvas ----------
+  const latar = nilaiCss('--peta');
   // Digambar sepotong-sepotong di kanvas yang belum terlihat, supaya layar tidak tertahan. Mengembalikan false kalau batal.
   async function gambar(c, v, batal) {
     const lw = w * LEBIH, lh = h * LEBIH, dpr = Math.min(devicePixelRatio, 2, 3200 / lw), g = c.getContext('2d');
@@ -124,7 +124,7 @@ export async function buatPeta(el, { lokasi, titik = [], tenang }) {
     const tampak = daftar => daftar.filter(({ kotak: k }) => k[0] < bX && k[2] > bx && k[1] < bY && k[3] > by);
     const istirahat = async () => { await jeda(); return batal(); };
     const jejak = daftar => { g.beginPath(); daftar.forEach(({ p }) => { g.moveTo(X(p[0]), Y(p[1])); for (let i = 2; i < p.length; i += 2) g.lineTo(X(p[i]), Y(p[i + 1])); }); };
-    g.fillStyle = '#121214'; g.fillRect(0, 0, lw, lh);
+    g.fillStyle = latar; g.fillRect(0, 0, lw, lh);
     g.lineJoin = g.lineCap = 'round';
     g.fillStyle = '#2b140e'; jejak(tampak(hijau)); g.fill();
     g.fillStyle = g.strokeStyle = '#1f3640'; jejak(tampak(air)); g.fill();
@@ -145,7 +145,7 @@ export async function buatPeta(el, { lokasi, titik = [], tenang }) {
     const [x1, y1, x2, y2] = [X(minX), Y(minY), X(maksX), Y(maksY)], f = 36;
     [[x1, 0, x1 + f, 0, x1, 0, f, lh], [x2, 0, x2 - f, 0, x2 - f, 0, f, lh], [0, y1, 0, y1 + f, 0, y1, lw, f], [0, y2, 0, y2 - f, 0, y2 - f, lw, f]].forEach(r => {
       const pudar = g.createLinearGradient(...r.splice(0, 4));
-      pudar.addColorStop(0, '#121214'); pudar.addColorStop(1, 'rgba(18, 18, 20, 0)');
+      pudar.addColorStop(0, latar); pudar.addColorStop(1, 'rgba(18, 18, 20, 0)');
       g.fillStyle = pudar; g.fillRect(...r);
     });
     tulis(g, bernama, X, Y, lw, lh, v);
@@ -167,7 +167,7 @@ export async function buatPeta(el, { lokasi, titik = [], tenang }) {
     // Tulisan jangan terpotong tepi kotak: harus utuh di dalam, atau utuh di luar.
     const dalam = ([x, y]) => x > kx0 + 6 && x < kx0 + w - 6 && y > ky0 + 8 && y < ky0 + h - 8;
     const kosong = cs => (cs.every(dalam) || !cs.some(dalam)) && cs.every(([x, y, r]) => x > r && y > r && x < lw - r && y < lh - r && isi.every(([a, b, s]) => Math.hypot(a - x, b - y) > r + s));
-    const teks = (t, x, y, warna) => { g.strokeStyle = '#121214'; g.lineWidth = 4; g.strokeText(t, x, y); g.fillStyle = warna; g.fillText(t, x, y); };
+    const teks = (t, x, y, warna) => { g.strokeStyle = latar; g.lineWidth = 4; g.strokeText(t, x, y); g.fillStyle = warna; g.fillText(t, x, y); };
     g.textBaseline = 'middle';
     // Tempat terkenal
     g.font = '600 13px Inter, sans-serif'; g.textAlign = 'left';
@@ -177,7 +177,7 @@ export async function buatPeta(el, { lokasi, titik = [], tenang }) {
       const cs = Array.from({ length: Math.ceil(l / 14) + 1 }, (_, i) => [x + kiri * i * 14, y, 10]);
       if (!kosong(cs)) return;
       isi.push(...cs);
-      g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--orange').trim(); g.beginPath(); g.arc(x, y, 3.5, 0, 7); g.fill();
+      g.fillStyle = nilaiCss('--orange'); g.beginPath(); g.arc(x, y, 3.5, 0, 7); g.fill();
       teks(nama, kiri > 0 ? x + 9 : x - 9 - l, y, '#f4f1ec');
     });
     // Nama jalan mengikuti arah jalannya, di potongan lurus yang paling dekat ke tengah
@@ -384,7 +384,6 @@ export async function buatPeta(el, { lokasi, titik = [], tenang }) {
   // Peta mendekat, pin jatuh, garis rute tergambar dan tiap titik muncul saat terlewati.
   return function masuk() {
     if (tenang) return;
-    const HALUS = 'cubic-bezier(.16, 1, .3, 1)';
     kanvas[depan].animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: 'ease-out' });
     $('.pin', el).animate([{ transform: 'translateY(-190px)', opacity: 0 }, { opacity: 1, offset: .3 }, { transform: 'none', opacity: 1 }], { duration: 900, delay: 350, easing: 'cubic-bezier(.3, 1.35, .5, 1)', fill: 'backwards' });
     // Gambar yang sudah siap cukup dikecilkan lalu mendekat; tidak perlu digambar ulang.

@@ -1,6 +1,6 @@
 // Hanya untuk panitia.html: menyimpan berkas halaman absen supaya tetap terbuka saat tidak ada sinyal.
 // Data peserta tidak lewat sini. Berkas terbaru selalu didahulukan; simpanan dipakai kalau jaringan mati atau lebih dari 4 detik.
-const SIMPANAN = 'panitia-2';
+const SIMPANAN = 'panitia-3'; // naikkan angkanya kalau berkas di bawah berubah bersama-sama
 const BERKAS = [
   'panitia.html', 'css/style.css', 'css/panitia.css', 'js/panitia.js', 'js/absen.js', 'js/config.js', 'js/store.js', 'js/kirim.js', 'js/ui.js', 'js/data.js', 'js/halaman.js', 'js/salinan.js', 'js/fallback.js',
   'assets/panitia.webmanifest', 'assets/img/logo.svg', 'assets/img/favicon.svg', 'assets/fonts/archivo-var.woff2', 'assets/fonts/inter-latin-400-normal.woff2', 'assets/fonts/inter-latin-600-normal.woff2',

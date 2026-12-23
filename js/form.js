@@ -1,27 +1,37 @@
 // Menggambar dan menjalankan formulir pendaftaran dari baris-baris tab Formulir.
 import { $, $$, esc, safeUrl, buangKalauRusak, salinTeks } from './ui.js';
-import { driveImage, formatRupiah, formatTanggalPanjang, normalizePhone, buildWaLink, kodeDaftar } from './data.js';
+import { lokal, driveImage, formatRupiah, formatTanggalPanjang, waktuAcara, normalizePhone, buildWaLink, kodeDaftar } from './data.js';
 import { adaIsian, bagiLangkah, isiSisa, periksaJawaban, hitungTotal, rincianBiaya, susunJawaban, barisJawaban, cekBerkas, nomorSalin } from './formulir.js';
 import { siapkanBerkas, kirim } from './kirim.js';
 import { gambarBukti } from './tiket.js';
 import { simpanDraf, ambilDraf, hapusDraf } from './draf.js';
 
 const MAKS_PESAN = 20;
+const batasi = n => Math.min(MAKS_PESAN, Math.max(0, Math.floor(n) || 0));
 const KETIK = {
   nama: 'type="text" autocomplete="name"', wa: 'type="tel" inputmode="tel" autocomplete="tel"', telp: 'type="tel" inputmode="tel" autocomplete="off" placeholder="Bukan nomormu sendiri"',
   angka: 'type="text" inputmode="numeric" maxlength="9"', email: 'type="email" autocomplete="email"', tanggal: 'type="date"', teks: 'type="text"',
 };
+const adaBerkas = soal => soal.some(q => q.jenis === 'berkas');
 
 function satuSoal(q, total) {
   const foto = safeUrl(driveImage(q.foto, 1000)), id = `f-${q.id}`, ket = `aria-describedby="err-${q.id}"`;
   const gambar = foto ? `<img class="f__foto" src="${esc(foto)}" alt="" loading="lazy">` : '';
-  if (q.sampai && adaIsian(q)) q = { ...q, bantuan: [q.bantuan, `Paling lambat ${formatTanggalPanjang(q.sampai)}.`].filter(Boolean).join(' ') };
-  const bantuan = q.bantuan ? `<small class="bantuan">${esc(q.bantuan)}</small>` : '';
+
   if (q.jenis === 'penjelasan' || q.jenis === 'pembayaran') {
-    const bayar = q.jenis === 'pembayaran';
-    return `<div class="langkah lebar${bayar ? '' : ' pernyataan'}">${bayar ? '<div>' : ''}<h3>${esc(q.judul)}${bayar ? ` <b id="total" aria-live="polite">${esc(total)}</b>` : ''}</h3>${bayar ? '<button class="salin" type="button" data-salin="total">Salin total</button>' : ''}${q.bantuan ? `<p>${esc(q.bantuan)}</p>` : ''}${gambar}${bayar ? '</div>' : ''}
-      ${q.pilihan.length ? `<ol>${q.pilihan.map(x => { const n = bayar && nomorSalin(x); return `<li><span>${esc(x)}${n ? ` <button class="salin" type="button" data-salin="${n}">Salin nomor</button>` : ''}</span></li>`; }).join('')}</ol>` : ''}</div>`;
+    const isi = (q.bantuan ? `<p>${esc(q.bantuan)}</p>` : '') + gambar;
+    const urutan = baris => (q.pilihan.length ? `<ol>${q.pilihan.map(x => `<li><span>${baris(x)}</span></li>`).join('')}</ol>` : '');
+    if (q.jenis === 'penjelasan') {
+      return `<div class="langkah lebar pernyataan"><h3>${esc(q.judul)}</h3>${isi}
+      ${urutan(esc)}</div>`;
+    }
+    const salin = (apa, teks) => `<button class="salin" type="button" data-salin="${apa}">${teks}</button>`;
+    return `<div class="langkah lebar"><div><h3>${esc(q.judul)} <b id="total" aria-live="polite">${esc(total)}</b></h3>${salin('total', 'Salin total')}${isi}</div>
+      ${urutan(x => { const nomor = nomorSalin(x); return esc(x) + (nomor ? ` ${salin(nomor, 'Salin nomor')}` : ''); })}</div>`;
   }
+
+  const keterangan = [q.bantuan, q.sampai && `Paling lambat ${formatTanggalPanjang(q.sampai)}.`].filter(Boolean).join(' ');
+  const bantuan = keterangan ? `<small class="bantuan">${esc(keterangan)}</small>` : '';
   const bungkus = (isi, lebar) => `<div class="f${lebar ? ' lebar' : ''}" data-f="${q.id}">${isi}<div class="err" id="err-${q.id}"></div></div>`;
   const kelompok = (isi, kelas) => `<fieldset ${ket}><legend class="label">${esc(q.judul)}${q.harga ? ` <b>${formatRupiah(q.harga)}</b>` : ''}</legend>${bantuan}${gambar}<div class="${kelas}">${isi}</div></fieldset>`;
   if (q.jenis === 'pilihan' || q.jenis === 'centang') {
@@ -33,7 +43,7 @@ function satuSoal(q, total) {
     return bungkus(kelompok(q.pilihan.map(u => `<div><b>${esc(u)}</b><button type="button" data-ubah="-1" aria-label="Kurangi ${esc(u)}" disabled>−</button><input type="number" inputmode="numeric" min="0" max="${MAKS_PESAN}" value="0" data-soal="${q.id}" data-opsi="${esc(u)}" aria-label="Jumlah ${esc(u)}"><button type="button" data-ubah="1" aria-label="Tambah ${esc(u)}">+</button></div>`).join(''), 'jumlah'), true);
   }
   if (q.jenis === 'berkas') {
-    return bungkus(`${gambar}<label class="unggah"><input type="file" id="${id}" data-berkas="${q.id}" accept="image/*,application/pdf" ${ket}><img alt="" hidden><span><b>${esc(q.judul)}</b><small>${esc(q.bantuan || 'Foto, tangkapan layar, atau PDF')}</small></span></label>`, true);
+    return bungkus(`${gambar}<label class="unggah"><input type="file" id="${id}" data-berkas="${q.id}" accept="image/*,application/pdf" ${ket}><img alt="" hidden><span><b>${esc(q.judul)}</b><small>${esc(keterangan || 'Foto, tangkapan layar, atau PDF')}</small></span></label>`, true);
   }
   const label = `<label class="label" for="${id}">${esc(q.judul)}${q.wajib ? '' : ' <small>(opsional)</small>'}</label>${bantuan}${gambar}`;
   const wajib = q.wajib ? ' required' : '';
@@ -43,15 +53,15 @@ function satuSoal(q, total) {
 }
 
 export function formHtml(ev, soal, { tujuan, tombol, dihapus }) {
-  const total = hitungTotal(ev.biaya, soal, {}), langkah = bagiLangkah(soal), banyak = langkah.length > 1;
+  const total = hitungTotal(ev.biaya, soal, {}), langkah = bagiLangkah(soal), banyak = langkah.length > 1, berkas = adaBerkas(soal);
   return `<form class="form" id="reg-form" novalidate>
-    <p class="belum lebar" id="draf" hidden><b>Isianmu yang tadi masih ada.</b>${soal.some(q => q.jenis === 'berkas') ? ' Berkasnya perlu dipilih lagi.' : ''} <button type="button">Kosongkan</button></p>
+    <p class="belum lebar" id="draf" hidden><b>Isianmu yang tadi masih ada.</b>${berkas ? ' Berkasnya perlu dipilih lagi.' : ''} <button type="button">Kosongkan</button></p>
     ${tujuan ? '' : `<p class="belum lebar"><b>Belum aktif.</b> Form ini belum disambungkan ke Spreadsheet panitia, jadi pendaftaran dari sini belum terkirim.${total ? ' Jangan transfer dulu.' : ''}</p>`}
     ${banyak ? `<ol class="tangga lebar" tabindex="-1">${langkah.map((l, i) => `<li><b>${i + 1}</b><span>${esc(l.judul || 'Mulai')}</span></li>`).join('')}</ol>` : ''}
     ${langkah.map((l, i) => `<div class="tahap lebar"${i ? ' hidden' : ''}>${l.soal.map(q => satuSoal(q, total || 'Gratis')).join('')}</div>`).join('')}
     <div class="maju lebar">${banyak ? '<button class="pill pill--line" type="button" data-kembali hidden>Kembali</button><button class="pill pill--ink" type="button" data-lanjut>Lanjut</button>' : ''}
       <button class="pill pill--ink" type="submit"${banyak ? ' hidden' : ''}>${esc(tombol)}</button></div>
-    <p class="privasi lebar">Data${soal.some(q => q.jenis === 'berkas') ? ' dan berkas' : ''} hanya dilihat panitia Sumedang Walkers dan hanya dipakai untuk acara ini.${dihapus ? ` Data dihapus ${esc(dihapus.replace(/\.$/, ''))}.` : ''} Isian yang belum terkirim disimpan di perangkat ini supaya tidak hilang.${String(ev.ketentuan ?? '').trim() ? ' Dengan mendaftar, kamu menyetujui <a href="#ketentuan">ketentuan acara</a>.' : ''}</p>
+    <p class="privasi lebar">Data${berkas ? ' dan berkas' : ''} hanya dilihat panitia Sumedang Walkers dan hanya dipakai untuk acara ini.${dihapus ? ` Data dihapus ${esc(dihapus.replace(/\.$/, ''))}.` : ''} Isian yang belum terkirim disimpan di perangkat ini supaya tidak hilang.${String(ev.ketentuan ?? '').trim() ? ' Dengan mendaftar, kamu menyetujui <a href="#ketentuan">ketentuan acara</a>.' : ''}</p>
     <div id="reg-notice" class="lebar" role="status" hidden></div>
   </form>`;
 }
@@ -63,11 +73,12 @@ const isiBiaya = (ev, soal, data) => {
 };
 export const ringkasHtml = (ev, soal) => `<aside class="ringkas" aria-label="Ringkasan pendaftaran">
     <h3>${esc(ev.nama)}</h3>
-    <p>${[formatTanggalPanjang(ev.tanggal) + (ev.jam ? `, ${ev.jam} WIB` : ''), ev.titik_kumpul].filter(Boolean).map(esc).join('<br>')}</p>
+    <p>${[waktuAcara(ev), ev.titik_kumpul].filter(Boolean).map(esc).join('<br>')}</p>
     <dl id="ringkas-biaya">${isiBiaya(ev, soal, {})}</dl>
     ${ev.tutup_daftar ? `<p>Daftar paling lambat ${esc(formatTanggalPanjang(ev.tutup_daftar))}.</p>` : ''}
   </aside>`;
 
+// ---------- Cek status ----------
 // Untuk yang sudah mendaftar. Tetap ada walaupun pendaftarannya sudah penuh atau ditutup.
 export const cekHtml = denganWa => `<details class="cek"><summary>Sudah daftar? Cek statusnya</summary>
     <form class="form" id="cek-form" novalidate>
@@ -85,7 +96,7 @@ const kunciKode = ev => `sw-kode-${ev.id}`;
 
 export function setupCek(ev, { tujuan }) {
   const form = $('#cek-form'), notice = $('.notice', form), tombol = $('button', form), kabar = html => { notice.hidden = false; notice.innerHTML = html; };
-  try { form.kode.value = localStorage.getItem(kunciKode(ev)) || ''; } catch { /* penyimpanan diblokir */ }
+  form.kode.value = lokal.getItem(kunciKode(ev)) || '';
   form.addEventListener('submit', async e => {
     e.preventDefault();
     const cek = form.kode.value.trim().toUpperCase(), wa = form.wa ? normalizePhone(form.wa.value) : '';
@@ -104,10 +115,11 @@ export function setupCek(ev, { tujuan }) {
   });
 }
 
+// ---------- Formulir ----------
 // Gambarnya disiapkan lebih dulu, karena iPhone hanya mau membagikan berkas tepat saat tombolnya ditekan.
 function setupBukti(ev, kode, nama) {
   const b = $('#simpan-bukti'), berkas = `${kode}.png`;
-  const gambar = gambarBukti({ nama, kode, acara: ev.nama, kapan: `${formatTanggalPanjang(ev.tanggal)}${ev.jam ? `, ${ev.jam} WIB` : ''}`, tempat: ev.titik_kumpul || '', catatan: 'Tunjukkan kode ini ke panitia. Status pembayaran dicek di halaman acaranya.' }).catch(() => null);
+  const gambar = gambarBukti({ nama, kode, acara: ev.nama, kapan: waktuAcara(ev), tempat: ev.titik_kumpul || '', catatan: 'Tunjukkan kode ini ke panitia. Status pembayaran dicek di halaman acaranya.' }).catch(() => null);
   let siap; gambar.then(g => { siap = g; if (!g) b.remove(); });
   b.addEventListener('click', async () => {
     const g = siap || await gambar, f = g && new File([g], berkas, { type: 'image/png' });
@@ -123,12 +135,11 @@ function setupBukti(ev, kode, nama) {
 
 export function setupForm(ev, soal, { tujuan, admin }) {
   const form = $('#reg-form'), total = $('#total'), isian = soal.filter(adaIsian), jumlah = $$('[data-opsi]', form);
-  const batasi = i => Math.min(MAKS_PESAN, Math.max(0, Math.floor(i.value) || 0));
 
   const baca = () => {
     const fd = new FormData(form), data = {};
     for (const q of isian) {
-      data[q.id] = q.jenis === 'pesanan' ? jumlah.filter(i => i.dataset.soal === q.id).map(i => [i.dataset.opsi, batasi(i)]).filter(([, n]) => n)
+      data[q.id] = q.jenis === 'pesanan' ? jumlah.filter(i => i.dataset.soal === q.id).map(i => [i.dataset.opsi, batasi(i.value)]).filter(([, n]) => n)
         : q.jenis === 'berkas' ? $(`[data-berkas="${q.id}"]`, form).files[0] : q.jenis === 'centang' ? fd.getAll(q.id) : fd.get(q.id) || '';
     }
     return data;
@@ -148,7 +159,7 @@ export function setupForm(ev, soal, { tujuan, admin }) {
     $$('input, textarea, select', f).forEach(i => (pesan ? i.setAttribute('aria-invalid', 'true') : i.removeAttribute('aria-invalid')));
   };
 
-  let terakhir = '', kode = '', kini = 0;
+  let terakhir = '', kode = '', kini = 0; // isian terakhir yang dikirim, kodenya, dan langkah yang sedang tampil
 
   // Formulir bertahap: satu langkah tampil, sisanya menunggu.
   const tahap = $$('.tahap', form), langkah = bagiLangkah(soal), anak = $$('.tangga li', form);
@@ -186,10 +197,10 @@ export function setupForm(ev, soal, { tujuan, admin }) {
   // Peserta sering pindah ke aplikasi bank untuk transfer, dan HP bisa memuat ulang halamannya. Isiannya disimpan supaya tidak hilang.
   const simpan = () => {
     const data = baca(), isi = Object.fromEntries(isian.filter(q => q.jenis !== 'berkas' && data[q.id].length).map(q => [q.judul, data[q.id]]));
-    if (Object.keys(isi).length) simpanDraf(localStorage, ev.id, { isian: isi, terakhir, kode, langkah: kini }); else hapusDraf(localStorage, ev.id);
+    if (Object.keys(isi).length) simpanDraf(lokal, ev.id, { isian: isi, terakhir, kode, langkah: kini }); else hapusDraf(lokal, ev.id);
   };
   const pulihkan = () => {
-    const d = ambilDraf(localStorage, ev.id), kotak = $('#draf');
+    const d = ambilDraf(lokal, ev.id), kotak = $('#draf');
     if (!d?.isian) return;
     ({ terakhir = '', kode = '' } = d);
     for (const q of isian) {
@@ -206,7 +217,7 @@ export function setupForm(ev, soal, { tujuan, admin }) {
   const kosongkan = () => {
     form.reset();
     terakhir = kode = '';
-    hapusDraf(localStorage, ev.id);
+    hapusDraf(lokal, ev.id);
     $$('[data-berkas]', form).forEach(i => i.dispatchEvent(new Event('change')));
     isian.forEach(q => tandai(q.id));
     hitung();
@@ -224,12 +235,12 @@ export function setupForm(ev, soal, { tujuan, admin }) {
     b.jeda = setTimeout(() => { b.textContent = asli; }, 2200);
   });
 
-  jumlah.forEach(i => i.addEventListener('change', () => { i.value = batasi(i); hitung(); simpan(); }));
+  jumlah.forEach(i => i.addEventListener('change', () => { i.value = batasi(i.value); hitung(); simpan(); }));
   form.addEventListener('click', e => {
     const b = e.target.closest('[data-ubah]');
     if (!b) return;
     const i = $('input', b.parentElement);
-    i.value = Math.min(MAKS_PESAN, Math.max(0, batasi(i) + Number(b.dataset.ubah)));
+    i.value = batasi(batasi(i.value) + Number(b.dataset.ubah));
     hitung();
     simpan();
     if (b.disabled) i.focus();
@@ -262,8 +273,36 @@ export function setupForm(ev, soal, { tujuan, admin }) {
     img.addEventListener('error', () => { img.hidden = true; });
   });
 
-  const notice = $('#reg-notice'), tombol = $('[type=submit]', form);
+  const notice = $('#reg-notice'), tombol = $('[type=submit]', form), tulisan = tombol.textContent;
   const kabari = html => { notice.hidden = false; notice.classList.add('notice'); notice.innerHTML = html; notice.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+  const siapkanTombol = () => { tombol.disabled = false; tombol.textContent = tulisan; };
+
+  // Sudah tercatat di Spreadsheet: formulirnya diganti kode pendaftaran dan tombol lanjutannya.
+  const terkirim = data => {
+    hapusDraf(lokal, ev.id);
+    lokal.setItem(kunciKode(ev), kode);
+    const cek = $('#cek-form');
+    if (cek) cek.kode.value = kode;
+    const tampak = $$(':scope > :not(#reg-notice)', form).filter(x => !x.hidden);
+    tampak.forEach(x => { x.hidden = true; });
+    const wa = admin && buildWaLink(admin, ev, kode, barisJawaban(soal, data));
+    kabari(`<strong>Pendaftaranmu sudah diterima.</strong> Kode pendaftaranmu <b>${kode}</b>. Simpan kode ini untuk mengecek status pembayaranmu di bawah.${wa ? ` <a href="${esc(wa)}" target="_blank" rel="noopener">Kabari admin di WhatsApp</a>` : ''}<br><span class="btn-row"><button class="pill pill--solid" type="button" id="simpan-bukti">Simpan bukti daftar</button><button class="pill" type="button" id="orang-lain">Daftarkan orang lain</button></span>`);
+    setupBukti(ev, kode, data[soal.find(q => q.jenis === 'nama')?.id] || '');
+    // Sekeluarga biasanya memakai satu nomor: nomornya tetap terisi, sisanya kosong.
+    $('#orang-lain').addEventListener('click', () => {
+      const nomor = soal.find(q => q.jenis === 'wa');
+      kosongkan();
+      if (nomor) form.elements[nomor.id].value = data[nomor.id];
+      tampak.forEach(x => { x.hidden = false; });
+      notice.hidden = true;
+      siapkanTombol();
+      tampil(0);
+      $('input, textarea, select', form)?.focus({ preventScroll: true });
+      if (!anak.length) form.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    });
+    notice.tabIndex = -1;
+    notice.focus({ preventScroll: true });
+  };
 
   form.addEventListener('submit', async e => {
     e.preventDefault();
@@ -273,42 +312,17 @@ export function setupForm(ev, soal, { tujuan, admin }) {
     if (!tujuan) { kabari('<strong>Isian sudah lengkap, tapi belum dikirim.</strong> Form ini belum disambungkan ke Spreadsheet panitia.'); return; }
 
     // Kirim ulang isian yang sama memakai kode yang sama, jadi tidak tercatat dua kali.
-    const berkas = isian.filter(q => q.jenis === 'berkas' && data[q.id]);
-    const sidik = JSON.stringify([susunJawaban(soal, data), berkas.map(q => [data[q.id].name, data[q.id].size, data[q.id].lastModified])]);
+    const berkas = isian.filter(q => q.jenis === 'berkas' && data[q.id]), jawaban = susunJawaban(soal, data);
+    const sidik = JSON.stringify([jawaban, berkas.map(q => [data[q.id].name, data[q.id].size, data[q.id].lastModified])]);
     if (sidik !== terakhir) { terakhir = sidik; kode = kodeDaftar(); simpan(); }
-    const tulisan = tombol.textContent;
     tombol.disabled = true;
     tombol.textContent = 'Mengirim…';
     try {
-      await kirim(tujuan, { kode, acara: ev.id, total: hitungTotal(ev.biaya, soal, data), jawaban: susunJawaban(soal, data), berkas: await Promise.all(berkas.map(async q => [q.judul, await siapkanBerkas(data[q.id])])) });
-      hapusDraf(localStorage, ev.id);
-      try { localStorage.setItem(kunciKode(ev), kode); } catch { /* penyimpanan diblokir */ }
-      const cek = $('#cek-form');
-      if (cek) cek.kode.value = kode;
-      const tampak = $$(':scope > :not(#reg-notice)', form).filter(x => !x.hidden);
-      tampak.forEach(x => { x.hidden = true; });
-      const wa = admin && buildWaLink(admin, ev, kode, barisJawaban(soal, data));
-      kabari(`<strong>Pendaftaranmu sudah diterima.</strong> Kode pendaftaranmu <b>${kode}</b>. Simpan kode ini untuk mengecek status pembayaranmu di bawah.${wa ? ` <a href="${esc(wa)}" target="_blank" rel="noopener">Kabari admin di WhatsApp</a>` : ''}<br><span class="btn-row"><button class="pill pill--solid" type="button" id="simpan-bukti">Simpan bukti daftar</button><button class="pill" type="button" id="orang-lain">Daftarkan orang lain</button></span>`);
-      setupBukti(ev, kode, data[soal.find(q => q.jenis === 'nama')?.id] || '');
-      // Sekeluarga biasanya memakai satu nomor: nomornya tetap terisi, sisanya kosong.
-      $('#orang-lain').addEventListener('click', () => {
-        const nomor = soal.find(q => q.jenis === 'wa');
-        kosongkan();
-        if (nomor) form.elements[nomor.id].value = data[nomor.id];
-        tampak.forEach(x => { x.hidden = false; });
-        notice.hidden = true;
-        tombol.disabled = false;
-        tombol.textContent = tulisan;
-        tampil(0);
-        $('input, textarea, select', form)?.focus({ preventScroll: true });
-        if (!anak.length) form.scrollIntoView({ block: 'start', behavior: 'smooth' });
-      });
-      notice.tabIndex = -1;
-      notice.focus({ preventScroll: true });
+      await kirim(tujuan, { kode, acara: ev.id, total: hitungTotal(ev.biaya, soal, data), jawaban, berkas: await Promise.all(berkas.map(async q => [q.judul, await siapkanBerkas(data[q.id])])) });
+      terkirim(data);
     } catch (err) {
       console.warn('[Sumedang Walkers] Pendaftaran gagal dikirim:', err.message);
-      tombol.disabled = false;
-      tombol.textContent = tulisan;
+      siapkanTombol();
       kabari(`<strong>Belum terkirim.</strong> ${err.tampil ? esc(err.message) : 'Periksa koneksimu, lalu coba kirim lagi. Isianmu masih ada.'}`);
     }
   });

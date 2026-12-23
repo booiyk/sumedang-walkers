@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
 import { warnaAman, barisJudul } from '../js/data.js';
 import { rapikan } from '../js/store.js';
 
@@ -21,4 +22,10 @@ test('rapikan membaca jawaban skrip dan tahan terhadap bagian yang hilang', () =
   assert.equal(d.settings.judul_pembuka, 'Sumedang Walkers');
   assert.equal(d.settings.tentang, 'T');
   assert.deepEqual([d.tanya, d.formulir], [[], []]);
+});
+
+test('kolom contoh dibaca dengan cara yang sama di semua tempat, jadi "tidak" berarti bukan contoh', () => {
+  for (const folder of ['../js/', '../alat/']) for (const f of readdirSync(new URL(folder, import.meta.url)).filter(f => /js$/.test(f))) {
+    assert.doesNotMatch(readFileSync(new URL(folder + f, import.meta.url), 'utf8'), /(?<!isYa\()\b\w+\.contoh\b/, f);
+  }
 });

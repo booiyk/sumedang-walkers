@@ -8,14 +8,15 @@ import { loadAll, ambilIsi, rapikan } from '../js/store.js';
 import { HALAMAN } from '../js/halaman.js';
 import { esc } from '../js/ui.js';
 import { buatGambar } from './gambar.mjs';
-import { acaraSabtu, driveImage, fotoAcara, eventStatus, formatTanggalPanjang, isYa, parseJam } from '../js/data.js';
+import { acaraSabtu, driveImage, fotoAcara, formatTanggalPanjang, isRutin, isYa, jeda, parseJam } from '../js/data.js';
 
 export const idAman = id => /^[A-Za-z0-9_-]{1,80}$/.test(id);
+const tanpaHari = tanggal => formatTanggalPanjang(tanggal).replace(/^\S+, /, ''); // "2 Januari 2027"
 
 const gambar = (ev, situs) => {
-  const g = driveImage(ev.poster || ev.foto, 1200) || '';
-  if (/^[\w./-]+\.(jpe?g|png)$/i.test(g)) return `${situs ? situs + '/' : ''}${g}`; // WebP tidak selalu tampil di pratinjau link
-  return /^https:/.test(g) ? g : `${situs ? situs + '/' : ''}assets/img/og.jpg`;
+  const g = driveImage(ev.poster || ev.foto, 1200);
+  if (/^https:/.test(g)) return g;
+  return (situs && `${situs}/`) + (/^[\w./-]+\.(jpe?g|png)$/i.test(g) ? g : 'assets/img/og.jpg'); // WebP tidak selalu tampil di pratinjau link
 };
 
 function dataAcara(ev, url, img) {
@@ -33,8 +34,7 @@ function dataAcara(ev, url, img) {
 }
 
 export function buatHalaman(pola, ev, { situs = '', contoh = false, bagikan = '' } = {}) {
-  const rutin = eventStatus(ev, '') === 'RUTIN';
-  const kapan = rutin ? `Setiap Sabtu${ev.jam ? `, ${ev.jam} WIB` : ''}` : formatTanggalPanjang(ev.tanggal).replace(/^\S+, /, '');
+  const rutin = isRutin(ev), kapan = rutin ? `Setiap Sabtu${ev.jam ? `, ${ev.jam} WIB` : ''}` : tanpaHari(ev.tanggal);
   const file = `acara-${ev.id}.html`, url = `${situs}/${file}`, img = bagikan ? `${situs}/${bagikan}` : gambar(ev, situs);
   const ringkas = [ev.ajakan, [ev.jarak, ev.titik_kumpul, ev.biaya].filter(Boolean).join(', ')].filter(Boolean).join(' ');
   const baris = [['Hari', rutin ? kapan : formatTanggalPanjang(ev.tanggal)], ['Jam', rutin ? '' : ev.jam], ['Jarak', ev.jarak], ['Titik kumpul', ev.titik_kumpul], ['Biaya', ev.biaya]].filter(([, v]) => v);
@@ -49,29 +49,34 @@ export function buatHalaman(pola, ev, { situs = '', contoh = false, bagikan = ''
     contoh && '<meta name="robots" content="noindex">',
     situs && !contoh && !rutin && ev.tanggal && `<script type="application/ld+json">${JSON.stringify(dataAcara(ev, url, img)).replace(/</g, '\\u003c')}</script>`,
   ].filter(Boolean).map(x => `  ${x}\n`).join('');
-  // Pengganti berupa fungsi: "$" di isi Sheet tidak boleh dianggap kode khusus.
-  const ganti = (s, re, isi) => { if (!re.test(s)) throw new Error(`Pola tidak ditemukan: ${re}`); return s.replace(re, () => isi); };
-  let h = ganti(pola, /<html lang="id">/, `<html lang="id" data-acara="${esc(ev.id)}">`);
-  h = ganti(h, /<title>[\s\S]*?<\/title>/, `<title>${esc(ev.nama)} — Sumedang Walkers</title>`);
-  h = ganti(h, /<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(ringkas)}">`);
-  h = ganti(h, /<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${esc(ev.nama)}, ${esc(kapan)}">`);
-  h = ganti(h, /<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${esc(ringkas)}">`);
-  h = ganti(h, /<meta property="og:image" content="[^"]*">/, `<meta property="og:image" content="${esc(img)}">`);
-  h = ganti(h, /<\/head>/, `${kepala}</head>`);
-  return ganti(h, /<main id="event-root">[\s\S]*?<\/main>/, `<main id="event-root">
+  const isi = `<main id="event-root">
     <section class="notfound">
       <h1 class="display">${esc(ev.nama)}</h1>
-      <p>${esc(ev.deskripsi || ev.ajakan || '')}</p>
+      <p>${esc(ev.deskripsi || ev.ajakan)}</p>
       <ul>${baris.map(([k, v]) => `<li>${k}: ${esc(v)}</li>`).join('')}</ul>
       <p>Pendaftaran dan info lengkap ada di <a href="https://www.instagram.com/sumedang_walkers">Instagram kami</a>.</p>
     </section>
-  </main>`);
+  </main>`;
+  return [
+    [/<html lang="id">/, `<html lang="id" data-acara="${esc(ev.id)}">`],
+    [/<title>[\s\S]*?<\/title>/, `<title>${esc(ev.nama)} — Sumedang Walkers</title>`],
+    [/<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(ringkas)}">`],
+    [/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${esc(ev.nama)}, ${esc(kapan)}">`],
+    [/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${esc(ringkas)}">`],
+    [/<meta property="og:image" content="[^"]*">/, `<meta property="og:image" content="${esc(img)}">`],
+    [/<\/head>/, `${kepala}</head>`],
+    [/<main id="event-root">[\s\S]*?<\/main>/, isi],
+  ].reduce((h, [re, baru]) => {
+    if (!re.test(h)) throw new Error(`Pola tidak ditemukan: ${re}`);
+    return h.replace(re, () => baru); // berupa fungsi: "$" di isi Sheet tidak boleh dianggap kode khusus
+  }, pola);
 }
+
+const gambarUmum = (h, situs) => h.replace(/(<meta property="og:image" content=")[^"]*(">)/, (_, a, b) => `${a}${situs}/assets/img/og.jpg${b}`);
 
 // Beranda: alamat resmi untuk mesin pencari, dan gambar pratinjau dengan alamat lengkap.
 export function kepalaBeranda(h, situs) {
-  return h.replace(/  <(?:link rel="canonical"|meta property="og:url")[^>]*>\n/g, '')
-    .replace(/(<meta property="og:image" content=")[^"]*(">)/, (_, a, b) => `${a}${situs}/assets/img/og.jpg${b}`)
+  return gambarUmum(h, situs).replace(/  <(?:link rel="canonical"|meta property="og:url")[^>]*>\n/g, '')
     .replace('</head>', () => `  <link rel="canonical" href="${esc(situs)}/">\n  <meta property="og:url" content="${esc(situs)}/">\n</head>`);
 }
 
@@ -95,7 +100,7 @@ export function pasangAturan(h) {
   return bersih.replace('<meta charset="utf-8">', () => `<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="${aturan}">`);
 }
 
-export const petaSitus =(situs, ids) => `<?xml version="1.0" encoding="UTF-8"?>
+export const petaSitus = (situs, ids) => `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${['', ...ids.map(i => `acara-${i}.html`)].map(f => `  <url><loc>${situs}/${f}</loc></url>`).join('\n')}
 </urlset>
@@ -111,7 +116,7 @@ async function bacaSheet() {
   for (let ke = 1; ; ke++) {
     try { return await ambilIsi(); } catch (e) {
       if (ke === 3) throw e;
-      await new Promise(r => setTimeout(r, Number(process.env.JEDA_MS) || 5000));
+      await jeda(Number(process.env.JEDA_MS) || 5000);
     }
   }
 }
@@ -124,25 +129,26 @@ async function jalankan() {
   try { if (SCRIPT_URL) mentah = await bacaSheet(); } catch (e) { console.error(`Spreadsheet tidak terbaca (${e.message}); tidak ada yang diubah.`); process.exitCode = 1; return; }
   const { events, settings, source } = mentah ? { ...rapikan(mentah), source: 'sheet' } : await loadAll();
   if (mentah) writeFileSync(di('js/salinan.js'), isiSalinan(mentah));
-  const pola = readFileSync(di('acara.html'), 'utf8'), contoh = ev => source === 'contoh' && (ev.contoh || ev.id === 'jalan-sabtu');
+  const pola = readFileSync(di('acara.html'), 'utf8'), contoh = ev => source === 'contoh' && (isYa(ev.contoh) || ev.id === 'jalan-sabtu');
   const daftar = [...events.filter(e => idAman(e.id) && e.id !== 'jalan-sabtu'), acaraSabtu(settings)];
   for (const id of HALAMAN) if (!daftar.some(e => e.id === id) && idAman(id) && existsSync(di(`acara-${id}.html`))) unlinkSync(di(`acara-${id}.html`));
-  const bergambar = !situs ? [] : await buatGambar(daftar.map(ev => {
-    const rutin = eventStatus(ev, '') === 'RUTIN';
-    return { id: ev.id, nama: ev.nama, foto: fotoAcara(ev, true), besar: rutin ? 'Setiap Sabtu' : formatTanggalPanjang(ev.tanggal).replace(/^\S+, /, ''), kecil: [isYa(ev.contoh) && 'Contoh', ev.jarak, ev.titik_kumpul].filter(Boolean).join(' · ') };
-  }), di('assets/bagikan'));
-  for (const ev of daftar) writeFileSync(di(`acara-${ev.id}.html`), buatHalaman(pola, ev, { situs, contoh: !!contoh(ev), bagikan: bergambar.includes(ev.id) ? `assets/bagikan/${ev.id}.jpg` : '' }));
+  const bergambar = !situs ? [] : await buatGambar(daftar.map(ev => ({
+    id: ev.id, nama: ev.nama, foto: fotoAcara(ev, true), besar: isRutin(ev) ? 'Setiap Sabtu' : tanpaHari(ev.tanggal),
+    kecil: [isYa(ev.contoh) && 'Contoh', ev.jarak, ev.titik_kumpul].filter(Boolean).join(' · '),
+  })), di('assets/bagikan'));
+  for (const ev of daftar) writeFileSync(di(`acara-${ev.id}.html`), buatHalaman(pola, ev, { situs, contoh: contoh(ev), bagikan: bergambar.includes(ev.id) ? `assets/bagikan/${ev.id}.jpg` : '' }));
   writeFileSync(di('js/halaman.js'), `// Dibuat oleh alat/halaman.mjs. Jangan diubah dengan tangan.
 // Acara yang sudah punya halaman sendiri (acara-<id>.html), supaya pratinjau link-nya memuat nama acara.
 export const HALAMAN = ${JSON.stringify(daftar.map(e => e.id))};
 `);
   if (situs) {
-    writeFileSync(di('index.html'), kepalaBeranda(readFileSync(di('index.html'), 'utf8'), situs));
-    writeFileSync(di('acara.html'), readFileSync(di('acara.html'), 'utf8').replace(/(<meta property="og:image" content=")[^"]*(">)/, (_, a, b) => `${a}${situs}/assets/img/og.jpg${b}`));
+    const ubah = (f, isi) => writeFileSync(di(f), isi(readFileSync(di(f), 'utf8')));
+    ubah('index.html', h => kepalaBeranda(h, situs));
+    ubah('acara.html', h => gambarUmum(h, situs));
     // 404.html tampil di alamat mana pun, jadi semua link-nya ditulis dari akar situs.
     const akarSitus = new URL(situs + '/').pathname;
-    writeFileSync(di('404.html'), readFileSync(di('404.html'), 'utf8').replace(/ (src|href)="(?!https?:|[/#])/g, (_, a) => ` ${a}="${akarSitus}`));
-    for (const f of ['index.html', 'acara.html', 'panitia.html', '404.html', ...daftar.map(e => `acara-${e.id}.html`)]) writeFileSync(di(f), pasangAturan(readFileSync(di(f), 'utf8')));
+    ubah('404.html', h => h.replace(/ (src|href)="(?!https?:|[/#])/g, (_, a) => ` ${a}="${akarSitus}`));
+    for (const f of ['index.html', 'acara.html', 'panitia.html', '404.html', ...daftar.map(e => `acara-${e.id}.html`)]) ubah(f, pasangAturan);
     writeFileSync(di('sitemap.xml'), petaSitus(situs, daftar.filter(e => !contoh(e)).map(e => e.id)));
     writeFileSync(di('robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${situs}/sitemap.xml\n`);
   }

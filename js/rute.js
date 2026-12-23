@@ -1,23 +1,21 @@
 // Mencari rute lewat jalan yang sebenarnya, dari titik-titik yang ditulis admin di Sheet. Tanpa DOM, bisa diuji di Node.
-import { terakhir } from './data.js';
+import { jeda, parseDaftar, terakhir } from './data.js';
 
 // "Pos 1 – Jl. Kutamaya: -6.85, 107.92", satu per baris atau dipisah "|".
 // Tanpa nama = titik bantu: garisnya dibelokkan lewat situ, tapi titiknya tidak ditampilkan.
-export const parseTitik = str => String(str ?? '').split(/[|\n]/).flatMap(baris => {
-  const m = baris.trim().match(/^(.*?)[\s:;,(–-]*(-?\d{1,3}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)\)?$/);
-  if (!m) return [];
-  // Tanda minus koordinat jangan ikut terbuang bersama pemisah nama.
-  const lat = +(baris.match(/(-?\d{1,3}\.\d+)\s*,\s*-?\d{1,3}\.\d+\)?\s*$/)[1]);
-  return [{ nama: m[1].trim(), lat, lon: +m[3] }];
+export const parseTitik = str => parseDaftar(str).flatMap(baris => {
+  // Pemisah nama diambil sesedikit mungkin (*?), supaya tanda minus koordinatnya tidak ikut terbuang.
+  const m = baris.match(/^(.*?)[\s:;,(–-]*?(-?\d{1,3}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)\)?$/);
+  return m ? [{ nama: m[1].trim(), lat: +m[2], lon: +m[3] }] : [];
 });
 
 const BEBAN = [0, 1, 1, 1, 1, 1.5]; // gang dan jalan setapak hanya dipilih kalau memang lebih pendek
-const jeda = () => new Promise(r => setTimeout(r, 0)); // beri kesempatan layar bergerak
+// 1e-5 derajat ke meter di tengah wilayah [barat, selatan, timur, utara]: ke samping, lalu ke bawah.
+export const skalaMeter = ([, s, , n]) => [Math.cos((s + n) / 2 * Math.PI / 180) * 1.1132, 1.1057];
 
 // Data peta (boleh beberapa wilayah) -> jaringan jalan. Semua koordinat dalam satuan 1e-5 derajat dari pojok wilayah pertama.
 export async function buatGraf(wilayah) {
-  const [W0, , , N0] = wilayah[0].bbox;
-  const kx = Math.cos((wilayah[0].bbox[1] + N0) / 2 * Math.PI / 180) * 1.1132, ky = 1.1057; // ke meter
+  const [W0, , , N0] = wilayah[0].bbox, [kx, ky] = skalaMeter(wilayah[0].bbox);
   const X = [], Y = [], sisi = [], kunci = new Map();
   const simpul = (x, y) => {
     const k = x * 1e6 + y;
@@ -38,7 +36,7 @@ export async function buatGraf(wilayah) {
         if (dulu >= 0 && dulu !== v) { const j = jarak(dulu, v); sisi[dulu].push(v, j * BEBAN[kelas]); sisi[v].push(dulu, j * BEBAN[kelas]); }
         dulu = v;
       }
-      if (++n % 500 === 0) await jeda();
+      if (++n % 500 === 0) await jeda(); // beri kesempatan layar bergerak
     }
   }
   // Hanya jaringan terbesar yang dipakai, supaya titik tidak menempel ke gang yang buntu di data.
@@ -108,15 +106,15 @@ export async function cariRute(g, titik) {
     t.push({ v, a, b });
     await jeda();
   }
-  const garis = [[g.X[t[0].v], g.Y[t[0].v]]], km = [0], indeks = [0];
+  const garis = [[g.X[t[0].v], g.Y[t[0].v]]], km = [0];
   let m = 0;
   for (let i = 1; i < t.length; i++) {
     const p = jalan(g, t[i - 1].v, t[i].v);
     for (let j = 1; j < p.length; j++) { m += g.jarak(p[j - 1], p[j]); garis.push([g.X[p[j]], g.Y[p[j]]]); }
-    km.push(m / 1000); indeks.push(garis.length - 1);
+    km.push(m / 1000);
     await jeda();
   }
-  return { garis, km, indeks, titik: t.map(o => [g.X[o.v], g.Y[o.v]]) };
+  return { garis, km, titik: t.map(o => [g.X[o.v], g.Y[o.v]]) };
 }
 
 // Pandangan yang memuat seluruh rute di kotak w × h piksel: titik tengah dan skala (meter per piksel). Garis dan titiknya dalam meter.

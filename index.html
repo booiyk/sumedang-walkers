@@ -4,7 +4,6 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Sumedang Walkers — Berjalan. Berdampak.</title>
-  <meta name="claude:search" content="Website komunitas jalan kaki Sumedang Walkers: halaman gelap beraksen oranye dengan judul besar, animasi gulir, daftar acara jalan, jadwal jalan Sabtu pagi, galeri dokumentasi, dan form pendaftaran acara. Mirip situs tur lari malam.">
   <meta name="description" content="Komunitas jalan kaki Sumedang. Jalan bareng setiap Sabtu pagi, ikut acara jalan besar, dan gabung komunitas.">
   <meta name="theme-color" content="#0b0b0c">
   <meta property="og:title" content="Sumedang Walkers — Berjalan. Berdampak.">
@@ -28,7 +27,7 @@
   <link rel="modulepreload" href="js/home.js">
   <link rel="modulepreload" href="js/montage.js">
   <script>
-    document.documentElement.className = 'js'; document.documentElement.dataset.page = 'home';
+    document.documentElement.className = 'js';
     // Datang dari halaman lain di situs ini: teruskan langkah kaki dari halaman sebelumnya (--w = lama berjalan), bukan loader.
     try { const w = +sessionStorage.getItem('wipe'); if (w) { document.documentElement.classList.add('from-wipe'); document.documentElement.style.setProperty('--w', Date.now() - w + 'ms'); window.swMulai = w; } } catch {}
     document.documentElement.style.setProperty('--ke', JSON.stringify(document.title.replace(/ — .*/, '')));
@@ -89,7 +88,6 @@
     </div></div>
   </nav>
 
-
   <main id="top">
     <section class="hero" aria-label="Pembuka">
       <div class="hero__scene" id="hero-scene" aria-hidden="true"></div>
@@ -130,14 +128,14 @@
         <div><b class="display" data-c="s">00</b><span>detik</span></div>
       </div>
       <div class="sabtu__bawah">
-      <p class="sabtu__info"><strong><span id="sabtu-jam">06.00</span> WIB, <span id="sabtu-titik">Alun-alun Sumedang</span>.</strong> <span data-teks="teks_sabtu">Gratis dan terbuka untuk semua. Datang saja, kenalan, lalu jalan bareng.</span></p>
-      <div>
-      <ul class="fakta" id="sabtu-fakta"></ul>
-      <div class="btn-row">
-        <a class="pill pill--ink" id="sabtu-ikut" href="acara.html?id=jalan-sabtu">Ikut Sabtu ini</a>
-        <a class="pill pill--line" id="sabtu-rute" href="acara.html?id=jalan-sabtu">Lihat rute</a>
-      </div>
-      </div>
+        <p class="sabtu__info"><strong><span id="sabtu-jam">06.00</span> WIB, <span id="sabtu-titik">Alun-alun Sumedang</span>.</strong> <span data-teks="teks_sabtu">Gratis dan terbuka untuk semua. Datang saja, kenalan, lalu jalan bareng.</span></p>
+        <div>
+          <ul class="fakta" id="sabtu-fakta"></ul>
+          <div class="btn-row">
+            <a class="pill pill--ink" id="sabtu-ikut" href="acara.html?id=jalan-sabtu">Ikut Sabtu ini</a>
+            <a class="pill pill--line" id="sabtu-rute" href="acara.html?id=jalan-sabtu">Lihat rute</a>
+          </div>
+        </div>
       </div>
     </section>
 

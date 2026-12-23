@@ -1,5 +1,6 @@
 // Logika halaman absen panitia (panitia.html), tanpa tampilan supaya mudah diuji.
-const kecil = s => String(s ?? '').trim().toLowerCase();
+import { kecil } from './data.js';
+
 const rapat = s => kecil(s).replace(/[^\p{L}\p{N}]/gu, '');
 
 // Cari dengan nama, kode (boleh tanpa SW-), atau 4 angka terakhir nomor WhatsApp.

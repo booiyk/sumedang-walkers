@@ -1,5 +1,6 @@
 // Huruf selebar layar. Archivo punya sumbu lebar (62%–125%): baris pendek dilebarkan,
 // baris panjang dirapatkan, sehingga semua baris rata kiri-kanan dengan tinggi serupa.
+import { jeda } from './data.js';
 import { $$, esc } from './ui.js';
 
 export const maxChars = () => (innerWidth < 700 ? 14 : 30);
@@ -25,12 +26,13 @@ function fitLine(line, width, ratio) {
   line.style.fontSize = (width / w) * 0.995 + 'px';
 }
 
-export function fitAll(root = document) {
-  $$('[data-fit]', root).forEach(el => {
+function fitAll() {
+  $$('[data-fit]').forEach(el => {
     if (el.dataset.lines) {
-      el.setAttribute('aria-label', el.dataset.lines.replaceAll('|', ' '));
+      const satu = el.dataset.lines.replaceAll('|', ' ');
+      el.setAttribute('aria-label', satu);
       // data-wide: satu baris saja di layar lebar.
-      const lines = el.dataset.wide !== undefined && innerWidth >= 700 ? [el.dataset.lines.replaceAll('|', ' ')] : el.dataset.lines.split('|');
+      const lines = el.dataset.wide !== undefined && innerWidth >= 700 ? [satu] : el.dataset.lines.split('|');
       if (el.childElementCount !== lines.length) el.innerHTML = linesHtml(lines);
     }
     const width = el.clientWidth;
@@ -40,12 +42,9 @@ export function fitAll(root = document) {
 
 // Tunggu huruf siap, pasang, lalu ulangi bila lebar layar berubah.
 export async function setupFit(onWidthChange) {
-  await Promise.race([
-    document.fonts?.load('900 100px Archivo').catch(() => {}),
-    new Promise(r => setTimeout(r, 1500)),
-  ]);
+  await Promise.race([document.fonts?.load('900 100px Archivo').catch(() => {}), jeda(1500)]);
   fitAll();
-  document.fonts?.ready.then(() => fitAll());
+  document.fonts?.ready.then(fitAll);
   let w = innerWidth;
   addEventListener('resize', () => {
     if (innerWidth === w) return; // bilah alamat HP hanya mengubah tinggi

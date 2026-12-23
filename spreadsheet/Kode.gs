@@ -85,6 +85,7 @@ function pinPanitia() {
 function segarkan() { CacheService.getScriptCache().remove('isi'); }
 
 const balas = teks => ContentService.createTextOutput(teks).setMimeType(ContentService.MimeType.JSON);
+const balasIsi = isi => balas(JSON.stringify(isi));
 const tolak = pesan => Object.assign(new Error(pesan), { tampil: true }); // alasan yang boleh dibaca pengunjung
 
 // ---------- Isi website ----------
@@ -98,13 +99,13 @@ function doGet(e) {
     return balas(isi);
   } catch (err) {
     console.error(err);
-    return balas(JSON.stringify({ ok: false }));
+    return balasIsi({ ok: false });
   }
 }
 
 // Berapa kali tiap halaman dibuka. Hanya angka, tanpa data pengunjung. Saat sangat ramai bisa terlewat beberapa.
 function catatLihat(e, isi) {
-  const h = String((e && e.parameter && e.parameter.lihat) || '');
+  const h = str(e && e.parameter && e.parameter.lihat);
   if (!/^[A-Za-z0-9_-]{1,80}$/.test(h) || !(Object.keys(HALAMAN_TETAP).includes(h) || isi.includes(`"id":"${h}"`))) return;
   try {
     const n = dilihat();
@@ -142,31 +143,38 @@ function bacaTab(nama) {
 // Yang status_bayar-nya "Ditolak" tidak dihitung, jadi tempatnya bisa dipakai orang lain.
 const milikAcara = (a, peserta) => peserta.filter(p => p.id_acara === a.id && kecil(p.status_bayar) !== 'ditolak');
 function penuh(a, peserta) {
-  const kuota = String(a.kuota || '').match(/\d[\d.]*/); // "2.000 peserta" = 2000. Tanpa angka = tidak dibatasi.
+  const kuota = str(a.kuota).match(/\d[\d.]*/); // "2.000 peserta" = 2000. Tanpa angka = tidak dibatasi.
   return kecil(a.status) !== 'tutup' && !!kuota && milikAcara(a, peserta).length >= angka(kuota[0]);
 }
 
 function doPost(e) {
   try {
-    const kiriman = JSON.parse(e.postData.contents);
-    if (kiriman && kiriman.cek !== undefined) return balas(JSON.stringify(cekStatus(kiriman)));
-    if (kiriman && kiriman.pin !== undefined) return balas(JSON.stringify((kiriman.kontak !== undefined ? kontakDarurat : kiriman.hadir !== undefined || kiriman.finish !== undefined ? tandai : daftarHadir)(kiriman)));
-    const hasil = terima(kiriman), { surat, ...jawaban } = hasil;
+    const { surat, ...jawaban } = layani(JSON.parse(e.postData.contents));
     if (surat) kabari(surat);
-    return balas(JSON.stringify(jawaban));
+    return balasIsi(jawaban);
   } catch (err) {
     console.error(err);
-    return balas(JSON.stringify(err.tampil ? { ok: false, tampil: true, pesan: err.message } : { ok: false }));
+    return balasIsi(err.tampil ? { ok: false, tampil: true, pesan: err.message } : { ok: false });
   }
+}
+
+// Satu alamat untuk semua kiriman: cek status, halaman absen (memakai PIN), dan pendaftaran. Dibedakan dari isinya.
+function layani(d) {
+  const ada = k => !!d && d[k] !== undefined;
+  if (ada('cek')) return cekStatus(d);
+  if (!ada('pin')) return terima(d);
+  if (ada('kontak')) return kontakDarurat(d);
+  return ada('hadir') || ada('finish') ? tandai(d) : daftarHadir(d);
 }
 
 // Peserta mengecek pendaftarannya sendiri. Harus tahu kode dan nomornya; yang dijawab hanya nama acara dan status bayar.
 function cekStatus(d) {
   const kode = String(d.cek).trim().toUpperCase();
   if (!/^SW-[A-Z0-9]{5}$/.test(kode)) throw tolak('Kodenya belum benar. Contoh: SW-AB234.');
-  tahan('cek', MAKS_CEK_SEMUA, 'Terlalu sering dicek. Coba lagi beberapa menit lagi.');
-  tahan('cek-' + kode, MAKS_CEK, 'Terlalu sering dicek. Coba lagi beberapa menit lagi.');
-  const p = bacaTab(TAB_PESERTA).find(x => x.kode === kode && (x.wa || '') === String(d.wa || ''));
+  const sering = 'Terlalu sering dicek. Coba lagi beberapa menit lagi.';
+  tahan('cek', MAKS_CEK_SEMUA, sering);
+  tahan('cek-' + kode, MAKS_CEK, sering);
+  const p = bacaTab(TAB_PESERTA).find(x => x.kode === kode && str(x.wa) === str(d.wa));
   if (!p) throw tolak('Pendaftaran tidak ditemukan. Periksa lagi kode dan nomor WhatsApp-nya.');
   return { ok: true, acara: p.acara || '', status: kecil(p.status_bayar) };
 }
@@ -197,8 +205,11 @@ function daftarHadir(d) {
   const acara = bacaTab('Acara').filter(a => a.id && semua.some(p => p.id_acara === a.id)).sort((a, b) => (t(a) < t(b) ? -1 : 1));
   const a = acara.find(x => x.id === d.acara) || acara.find(x => t(x) >= hari) || acara[acara.length - 1];
   const barang = a ? bacaFormulir(a.id).filter(q => q.jenis === 'pesanan' || /kaos|jersey|ukuran/i.test(q.judul)).map(q => kecil(q.judul)) : [];
-  return { ok: true, tiket, acara: acara.map(x => ({ id: x.id, nama: x.nama })), pilih: a ? a.id : '',
-    peserta: !a ? [] : semua.filter(p => p.id_acara === a.id).map(p => ({ kode: p.kode, nama: p.nama || '', wa: String(p.wa || '').slice(-4), status: p.status_bayar || '', hadir: sudahHadir(p), finish: p.finish || '', barang: barang.map(k => p[k]).filter(Boolean).join(', ') })) };
+  const ringkas = p => ({
+    kode: p.kode, nama: p.nama || '', wa: str(p.wa).slice(-4), status: p.status_bayar || '', hadir: sudahHadir(p), finish: p.finish || '',
+    barang: barang.map(k => p[k]).filter(Boolean).join(', '),
+  });
+  return { ok: true, tiket, acara: acara.map(x => ({ id: x.id, nama: x.nama })), pilih: a ? a.id : '', peserta: a ? semua.filter(p => p.id_acara === a.id).map(ringkas) : [] };
 }
 const sudahHadir = p => /^(ya|y|hadir)$/.test(kecil(p.hadir));
 
@@ -235,19 +246,24 @@ function selPeserta(kode, kolom) {
   return tab.getRange(b + 1, isi[0].length + 1);
 }
 
+// Tertutup kalau ditutup admin, tanggal tutupnya sudah lewat, atau acaranya sudah mulai.
+function sudahTutup(a) {
+  const hari = hariIni(), tanggal = tanggalIso(a.tanggal), batas = tanggalIso(a.tutup_daftar), mulai = str(a.jam).match(/(\d{1,2})[.:](\d{2})/);
+  if (kecil(a.status) === 'tutup' || (tanggal && tanggal < hari) || (batas && batas < hari)) return true;
+  return tanggal === hari && !!mulai && `${mulai[1].padStart(2, '0')}:${mulai[2]}` <= jamIni();
+}
+
 function terima(d) {
   if (!d || !/^SW-[A-Z0-9]{5}$/.test(d.kode) || !Array.isArray(d.jawaban) || !Array.isArray(d.berkas)) throw tolak('Isian tidak lengkap.');
   const acara = bacaTab('Acara').find(a => a.id === d.acara);
   if (!acara) throw tolak('Acaranya tidak ditemukan.');
-  const st = kecil(acara.status), tgl = tanggalIso(acara.tanggal), tutup = tanggalIso(acara.tutup_daftar), hari = hariIni(), mulai = String(acara.jam || '').match(/(\d{1,2})[.:](\d{2})/);
-  if (st === 'penuh') throw tolak('Kuota acara ini sudah penuh.');
-  if (st === 'tutup' || (tgl && tgl < hari) || (tutup && tutup < hari) || (tgl === hari && mulai && `${mulai[1].padStart(2, '0')}:${mulai[2]}` <= jamIni())) throw tolak('Pendaftaran acara ini sudah ditutup.');
-  const semua = bacaFormulir(d.acara), lewat = q => q.sampai && q.sampai < hari, soal = semua.filter(q => !lewat(q));
+  if (kecil(acara.status) === 'penuh') throw tolak('Kuota acara ini sudah penuh.');
+  if (sudahTutup(acara)) throw tolak('Pendaftaran acara ini sudah ditutup.');
+  const hari = hariIni(), semua = bacaFormulir(d.acara), lewat = q => q.sampai && q.sampai < hari, soal = semua.filter(q => !lewat(q));
   // Halaman yang dibuka sebelum tanggal ini masih menampilkan pertanyaannya. Jangan sampai pesanannya hilang diam-diam.
   const telat = semua.find(q => lewat(q) && d.jawaban.some(x => Array.isArray(x) && x[0] === q.judul));
   if (telat) throw tolak(`"${telat.judul}" sudah ditutup. Muat ulang halaman ini, lalu periksa lagi totalnya.`);
-  const jawab = periksa(soal, d);
-  const total = hitungTotal(acara.biaya, soal, jawab);
+  const jawab = periksa(soal, d), total = hitungTotal(acara.biaya, soal, jawab);
   if (d.total !== undefined && String(d.total) !== total) throw tolak('Biaya acara ini baru saja berubah. Muat ulang halaman ini, lalu periksa lagi totalnya.');
 
   const milik = j => { const q = soal.find(x => x.jenis === j); return (q && jawab[q.judul]) || ''; };
@@ -371,7 +387,7 @@ function bacaFormulir(id) {
   const isi = bacaTab('Formulir').filter(r => r.pertanyaan), sendiri = isi.filter(r => kecil(r.acara) === kecil(id)), pernah = {};
   const JENIS = [[/^nama/, 'nama'], [/whatsapp/, 'wa'], [/telepon/, 'telp'], [/^angka/, 'angka'], [/^centang/, 'centang'], [/turun/, 'daftar'], [/^pilihan/, 'pilihan'], [/^pesanan/, 'pesanan'], [/^unggah/, 'berkas'], [/^(penjelasan|pembayaran|langkah)/, '']];
   return (sendiri.length ? sendiri : isi.filter(r => !kecil(r.acara))).map(r => {
-    const n = pernah[r.pertanyaan] = (pernah[r.pertanyaan] || 0) + 1, pilihan = String(r.pilihan || '').split(/[|\n]/).map(x => x.trim()).filter(Boolean);
+    const n = pernah[r.pertanyaan] = (pernah[r.pertanyaan] || 0) + 1, pilihan = str(r.pilihan).split(/[|\n]/).map(x => x.trim()).filter(Boolean);
     const cocok = JENIS.find(j => j[0].test(kecil(r.jenis)));
     let jenis = cocok ? cocok[1] : 'teks';
     if (['centang', 'daftar', 'pilihan', 'pesanan'].includes(jenis) && !pilihan.length) jenis = 'teks';
@@ -393,10 +409,12 @@ function periksa(soal, d) {
       const tipe = typeof v.isi === 'string' && v.isi.length <= MAKS_BERKAS ? jenisBerkas(v.isi) : '';
       if (!tipe) throw tolak(`Berkas "${q.judul}" bukan foto atau PDF yang bisa dibuka. Coba pakai tangkapan layar.`);
       v = { tipe, isi: v.isi };
-    }
-    else if (q.jenis === 'pesanan') { if (!Array.isArray(v) || new Set(v.map(x => x && x[0])).size < v.length || !v.every(x => Array.isArray(x) && q.pilihan.includes(x[0]) && Number.isInteger(x[1]) && x[1] > 0 && x[1] <= 20)) throw salah(); }
-    else if (q.jenis === 'centang') { if (!Array.isArray(v) || new Set(v).size < v.length || !v.every(x => q.pilihan.includes(x))) throw salah(); }
-    else {
+    } else if (q.jenis === 'pesanan') {
+      const sah = x => Array.isArray(x) && q.pilihan.includes(x[0]) && Number.isInteger(x[1]) && x[1] > 0 && x[1] <= 20;
+      if (!Array.isArray(v) || !v.every(sah) || new Set(v.map(x => x[0])).size < v.length) throw salah();
+    } else if (q.jenis === 'centang') {
+      if (!Array.isArray(v) || !v.every(x => q.pilihan.includes(x)) || new Set(v).size < v.length) throw salah();
+    } else {
       v = String(v).trim().slice(0, 2000);
       // Nama ikut masuk ke email dan pesan WhatsApp panitia: satu baris, pendek, tanpa link.
       if (q.jenis === 'nama') { v = v.replace(/[\s\p{C}]+/gu, ' ').trim().slice(0, 100); if (/:\/\/|www\./i.test(v)) throw salah(); }
@@ -458,8 +476,10 @@ function folderBerkas() {
 
 // ---------- Salinan ke Google Form panitia (hanya kalau kolom google_form diisi) ----------
 function soalWebsite(form) {
-  return form.getItems().find(i => i.getTitle() === SOAL_WEBSITE) ||
-    (form.addParagraphTextItem().setTitle(SOAL_WEBSITE).setHelpText('Diisi otomatis untuk peserta yang mendaftar lewat website.').setRequired(false), form.getItems().find(i => i.getTitle() === SOAL_WEBSITE));
+  const cari = () => form.getItems().find(i => i.getTitle() === SOAL_WEBSITE), ada = cari();
+  if (ada) return ada;
+  form.addParagraphTextItem().setTitle(SOAL_WEBSITE).setHelpText('Diisi otomatis untuk peserta yang mendaftar lewat website.').setRequired(false);
+  return cari();
 }
 
 function isiForm(form, kode, soal, jawab, total, link) {
@@ -503,13 +523,14 @@ function pilih(item, v) {
 }
 
 // ---------- Kecil-kecil ----------
-const kecil = s => String(s === undefined || s === null ? '' : s).trim().toLowerCase();
+const str = s => String(s === undefined || s === null ? '' : s);
+const kecil = s => str(s).trim().toLowerCase();
 const rapat = s => kecil(s).replace(/\s+/g, ' ');
 const hariIni = () => Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd');
 const jamIni = () => Utilities.formatDate(new Date(), 'Asia/Jakarta', 'HH:mm');
-const angka = s => Number(String(s === undefined || s === null ? '' : s).replace(/\D/g, ''));
+const angka = s => Number(str(s).replace(/\D/g, ''));
 function tanggalIso(s) {
-  const dua = n => String(n).padStart(2, '0'), t = String(s || '');
+  const dua = n => n.padStart(2, '0'), t = str(s);
   let m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
   if (m) return `${m[1]}-${dua(m[2])}-${dua(m[3])}`;
   m = t.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
@@ -517,6 +538,6 @@ function tanggalIso(s) {
 }
 // Isian yang diawali =, +, -, @ bisa dianggap rumus oleh Sheet; beri tanda kutip di depannya.
 function aman(v) {
-  const s = String(v === undefined || v === null ? '' : v);
+  const s = str(v);
   return /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
 }

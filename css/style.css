@@ -339,6 +339,17 @@ section { position: relative; }
 
 /* Peta titik kumpul */
 .ev-copy .btn-row { margin-top: 16px; }
+.btn-row--acara .singkat { display: none; }
+/* HP: tombol acara sejajar dalam satu baris dan memenuhi lebar layar. Acara yang berposter punya empat tombol: tombol utamanya di baris sendiri. */
+@media (max-width: 699px) {
+  .btn-row--acara { gap: 8px; }
+  .btn-row--acara .pill { flex: 1 1 auto; justify-content: center; min-height: 46px; padding: 6px 10px; text-align: center; line-height: 1.1; }
+  .btn-row--acara:not(:has(#lihat-poster)) { flex-wrap: nowrap; }
+  .btn-row--acara:has(#lihat-poster) .pill--solid { flex-basis: 100%; }
+  .btn-row--acara .utuh { display: none; }
+  .btn-row--acara .singkat { display: inline; }
+}
+@media (max-width: 345px) { .btn-row--acara .pill { padding: 6px 7px; font-size: 14px; } }
 .ev-status span { color: var(--white); }
 .ev-details .label { font-size: 15px; }
 .peta__head { display: flex; justify-content: space-between; align-items: end; gap: 16px; padding: 0 var(--pad) 14px; }

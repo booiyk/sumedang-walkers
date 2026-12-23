@@ -105,6 +105,7 @@ ev = {e['id']: e for e in d['e']}
 def acara(id, contoh):
     e = dict(ev[id]); e['foto'] = '' if contoh else e['foto']
     if contoh: e['status'] = 'Tutup'
+    else: e['catatan_admin'] = 'Usulan, belum dari panitia: pendaftaran tutup 30 Desember 2026, jersey bisa dipesan sampai 26 Desember 2026 (kolom sampai di tab Formulir), usia minimal 17 tahun (kolom syarat di tab Formulir).'
     return [br(e.get(k)) for k, _, _ in KA]
 
 

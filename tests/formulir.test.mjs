@@ -58,7 +58,7 @@ test('susunJawaban: hanya yang terisi, tanpa berkas dan penjelasan', () => {
 });
 
 test('formulir Jalan Panjang memuat semua pertanyaan panitia', () => {
-  const ev = fallbackEvents.find(e => !e.contoh), s = bacaFormulir(fallbackFormulir, ev.id);
+  const ev = fallbackEvents.find(e => !e.contoh), s = bacaFormulir(fallbackFormulir, ev.id, '2026-12-22');
   for (const x of ['Nama lengkap sesuai KTP', 'No WhatsApp', 'Usia', 'Kota/Kabupaten', 'Alamat tinggal lengkap', 'Kontak darurat', 'penyakit kronis', '20 KM', 'self-supported', 'diminta berhenti', 'secara sadar', 'Jersey', 'bukti transfer']) assert.ok(s.some(q => q.judul.toLowerCase().includes(x.toLowerCase())), x);
   assert.equal(s.find(q => q.jenis === 'penjelasan').pilihan.length, 5);
   assert.deepEqual(s.find(q => q.jenis === 'pesanan').pilihan, ['S', 'M', 'L', 'XL', '2XL', '3XL', '4XL']);
@@ -93,7 +93,7 @@ test('bagiLangkah: tanpa Langkah jadi satu, yang kosong dilewati, pertanyaan seb
 });
 
 test('formulir Eiger: tiga langkah', () => {
-  assert.deepEqual(bagiLangkah(bacaFormulir(fallbackFormulir, 'jalan-panjang-eiger-2027')).map(l => l.judul), ['Data diri', 'Kesiapan', 'Jersey dan pembayaran']);
+  assert.deepEqual(bagiLangkah(bacaFormulir(fallbackFormulir, 'jalan-panjang-eiger-2027')).map(l => l.judul), ['Data diri', 'Kesiapan', 'Pembayaran']);
 });
 
 test('isiSisa: isian yang sendirian di barisnya dilebarkan', () => {

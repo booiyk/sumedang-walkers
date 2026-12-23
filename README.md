@@ -91,7 +91,8 @@ Begitu tersambung, acara contoh hilang dan website hanya menampilkan isi Spreads
 
 - [ ] `wa_admin_utama` dan `email_panitia` di tab Pengaturan
 - [ ] nomor rekening dan nama pemiliknya di tab Formulir, baris "Total transfer"
-- [ ] `kuota`, `tutup_daftar`, `ketentuan`, dan jam acara di tab Acara
+- [ ] `kuota` dan `ketentuan` lain di tab Acara
+- [ ] Tiga usulan untuk Jalan Panjang, cocokkan dengan panitia: pendaftaran tutup 30 Desember 2026 (`tutup_daftar` di tab Acara), jersey bisa dipesan sampai 26 Desember 2026 (`sampai` di tab Formulir), dan usia minimal 17 tahun (`syarat` di tab Formulir, `ketentuan` di tab Acara)
 - [ ] jam, titik kumpul, dan jarak jalan Sabtu di tab Pengaturan
 - [ ] jawaban di tab Tanya
 - [ ] foto kegiatan sendiri di tab Dokumentasi, dan logo asli di tab Tampilan
@@ -117,7 +118,7 @@ Penjelasan tiap kolom dan jenis pertanyaan ada di tab **Petunjuk**. Perubahan ta
 
 - Urutan baris di tab Formulir = urutan di website. Tambah, hapus, atau pindahkan baris sesukanya.
 - Kolom `acara` diisi id acaranya. Baris yang kolom `acara`-nya kosong dipakai semua acara yang tidak punya baris sendiri.
-- Kolom `syarat` membatasi jawaban: `Setuju` untuk Pilihan, atau `17-60` untuk Angka. Untuk Jalan Panjang, usia diisi `5-99` sebagai batas wajar saja; ganti dengan batas usia panitia.
+- Kolom `syarat` membatasi jawaban: `Setuju` untuk Pilihan, atau `17-60` untuk Angka. Untuk Jalan Panjang, usia minimal diusulkan 17 tahun (`17-99`).
 - Jenis **Langkah** membagi formulir menjadi beberapa langkah. Semua baris di bawahnya masuk ke langkah itu.
 - Kolom `sampai` = tanggal terakhir pertanyaan itu dipakai, mis. batas pesan jersey. Setelah itu hilang dari formulir.
 - Jenis **Pesanan** menghitung total otomatis: `biaya` acara + jumlah × `harga`.

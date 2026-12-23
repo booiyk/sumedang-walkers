@@ -8,6 +8,7 @@ export const fallbackEvents = [
     id: 'jalan-panjang-eiger-2027', nama: 'Jalan Panjang with Eiger', tanggal: '2027-01-02', jam: '05.30',
     jarak: '26K', batas_waktu: '7 jam', titik_kumpul: 'Eiger Store Sumedang Kota', titik_finish: 'Eiger Store Jatinangor',
     koordinat: '-6.84446, 107.92467', link_maps: '', biaya: 'Rp50.000', status: 'Buka',
+    tutup_daftar: '2026-12-30', ketentuan: 'Usia minimal 17 tahun', // usulan, menunggu panitia
     foto: 'assets/demo/ransel.webp',
     ajakan: 'Menyiasati elevasi & polusi.',
     deskripsi: 'Jalan kaki 26 km dari Eiger Store Sumedang Kota ke Eiger Store Jatinangor, dengan batas waktu 7 jam. Perjalanan ini tidak untuk semua orang. Tapi mungkin… ini untukmu.',
@@ -76,7 +77,7 @@ export const fallbackFormulir = [
   soal(EIGER, 'Data diri', 'Langkah'),
   soal(EIGER, 'Nama lengkap sesuai KTP', 'Nama', 'ya'),
   soal(EIGER, 'No WhatsApp', 'Nomor WhatsApp', 'ya'),
-  soal(EIGER, 'Usia', 'Angka', 'ya', { syarat: '5-99' }),
+  soal(EIGER, 'Usia', 'Angka', 'ya', { syarat: '17-99' }),
   soal(EIGER, 'Kota/Kabupaten', 'Teks singkat', 'ya'),
   soal(EIGER, 'Alamat tinggal lengkap', 'Teks panjang', 'ya'),
   soal(EIGER, 'Kontak darurat: nama lengkap', 'Teks singkat', 'ya'),
@@ -92,8 +93,8 @@ export const fallbackFormulir = [
   soal(EIGER, 'Apakah Anda memahami bahwa ini adalah event self-supported?', 'Pilihan', 'ya', { pilihan: 'Ya | Belum', syarat: 'Ya' }),
   soal(EIGER, 'Jika diminta berhenti oleh panitia karena kondisi tidak memungkinkan, apakah Anda bersedia?', 'Pilihan', 'ya', { pilihan: 'Ya | Tidak', syarat: 'Ya' }),
   soal(EIGER, 'Saya mengikuti kegiatan ini secara sadar, memahami risiko yang ada, dan siap bertanggung jawab atas diri saya sendiri', 'Pilihan', 'ya', { pilihan: 'Setuju | Tidak', syarat: 'Setuju' }),
-  soal(EIGER, 'Jersey dan pembayaran', 'Langkah'),
-  soal(EIGER, 'Size jersey official event (khusus yang pesan)', 'Pesanan', '', { pilihan: 'S | M | L | XL | 2XL | 3XL | 4XL', harga: 'Rp120.000' }),
+  soal(EIGER, 'Pembayaran', 'Langkah'),
+  soal(EIGER, 'Size jersey official event (khusus yang pesan)', 'Pesanan', '', { pilihan: 'S | M | L | XL | 2XL | 3XL | 4XL', harga: 'Rp120.000', sampai: '2026-12-26' }),
   soal(EIGER, 'Total transfer', 'Pembayaran', '', { pilihan: 'Transfer ke BJB 0108078715100 a/n Mohamad Agus Taofik | Unggah foto bukti transfernya di bawah | Kirim pendaftaran' }),
   soal(EIGER, 'Upload bukti transfer HTM', 'Unggah berkas', 'ya'),
   // Contoh formulir untuk acara contoh.

@@ -1,7 +1,7 @@
 import { loadAll, alamatSkrip } from './store.js';
 import { SCRIPT_URL } from './config.js';
 import {
-  driveImage, fotoAcara, eventStatus, parseDate, formatDateID, todayJakarta, jamJakarta, splitLines, formatRupiah,
+  driveImage, fotoAcara, eventStatus, sudahMulai, parseDate, formatDateID, todayJakarta, jamJakarta, splitLines, formatRupiah,
   lokasiAcara, parseDaftar, parseSusunan, estimasi, hariLagi, formatTanggalPanjang, calendarUrl, buildAskLink,
   isYa, jumlahKolom, namaBarang, linkDaftar, normalizePhone, acaraSabtu,
 } from './data.js';
@@ -80,7 +80,7 @@ function render(ev, settings, source, formulir, tj, fotoAcaraIni) {
   const daftar = [['Yang kamu dapat', parseDaftar(ev.fasilitas)], ['Yang perlu dibawa', parseDaftar(ev.bawaan)], ['Ketentuan', parseDaftar(ev.ketentuan), 'ketentuan']].filter(([, x]) => x.length);
   const catatan = parseDaftar(ev.info_tambahan);
   const tanya = buildAskLink(ev.wa_admin || settings.wa_admin_utama, ev);
-  const kalender = st === 'SELESAI' ? '' : calendarUrl(ev);
+  const kalender = !rutin && sudahMulai(ev, todayJakarta(), jamJakarta()) ? '' : calendarUrl(ev);
   const sisa = st === 'SELESAI' ? null : hariLagi(ev.tanggal, todayJakarta());
   const sisaTeks = contoh ? ' · Contoh, bukan jadwal resmi' : rutin ? (ev.tanggal ? ` · Berikutnya ${formatTanggalPanjang(ev.tanggal).replace(/^\S+, | \d{4}$/g, '')}` : ' · Sedang libur') : sisa === null ? '' : sisa === 0 ? ' · Hari ini!' : sisa === 1 ? ' · Besok' : ` · ${sisa} hari lagi`;
 
@@ -117,9 +117,9 @@ function render(ev, settings, source, formulir, tj, fotoAcaraIni) {
       ${ev.ajakan ? `<h2>${esc(ev.ajakan)}</h2>` : ''}
       <div>
       ${ev.deskripsi ? `<p>${esc(ev.deskripsi)}</p>` : ''}
-      <div class="btn-row">
+      <div class="btn-row btn-row--acara">
         ${ajakan ? `<a class="pill pill--solid" href="${esc(tautan) || '#daftar'}"${keluar}>${rutin ? 'Cara ikut' : esc(settings.tombol_daftar || 'Daftar sekarang')}</a>` : ''}
-        ${kalender ? `<a class="pill" href="${esc(kalender)}" target="_blank" rel="noopener">Simpan ke kalender</a>` : ''}
+        ${kalender ? `<a class="pill" href="${esc(kalender)}" target="_blank" rel="noopener" aria-label="Simpan ke kalender"><span class="utuh">Simpan ke kalender</span><span class="singkat">Kalender</span></a>` : ''}
         <button class="pill" type="button" id="bagikan">Bagikan</button>
         ${poster ? '<button class="pill" type="button" id="lihat-poster">Lihat poster</button>' : ''}
       </div>

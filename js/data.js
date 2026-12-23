@@ -31,14 +31,19 @@ export function jamJakarta(now = new Date()) {
   return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
 }
 
+// Acaranya sudah berjalan atau sudah lewat. Tanpa jam: baru dianggap lewat keesokan harinya.
+export function sudahMulai(ev, today, jam = '') {
+  const d = parseDate(ev.tanggal), mulai = parseJam(ev.jam);
+  return !!d && (d < today || (d === today && !!jam && !!mulai && mulai <= jam));
+}
+
 export function eventStatus(ev, today, jam = '') {
   const st = (ev.status || '').trim().toLowerCase();
   if (st === 'rutin') return 'RUTIN';
   if (st === 'tutup') return 'TUTUP';
   const d = parseDate(ev.tanggal);
   if (d && d < today) return 'SELESAI';
-  const mulai = parseJam(ev.jam);
-  if (d && d === today && jam && mulai && mulai <= jam) return 'DITUTUP'; // acaranya sudah mulai
+  if (sudahMulai(ev, today, jam)) return 'DITUTUP';
   if (st === 'penuh') return 'PENUH';
   const tutup = parseDate(ev.tutup_daftar);
   if (tutup && tutup < today) return 'DITUTUP'; // acaranya masih tampil, pendaftarannya sudah tidak

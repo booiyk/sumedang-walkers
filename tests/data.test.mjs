@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {
+import { sudahMulai,
   parseDate, formatDateID, eventStatus, upcomingEvents, driveImage, normalizePhone, splitLines, nextSaturday, tahunIni, parseKoordinat, lokasiAcara, parseDaftar, parseSusunan, estimasi, hariLagi, formatTanggalPanjang, calendarUrl, buildAskLink, jumlahKolom, namaBarang, acaraUtama, jamJakarta, parseTanya, fotoAcara,
 } from '../js/data.js';
 
@@ -191,6 +191,16 @@ test('pendaftaran tertutup sendiri saat acaranya mulai', () => {
   assert.equal(eventStatus(e, '2027-01-01', '23:00'), 'BUKA');
   assert.equal(eventStatus({ ...e, jam: '' }, '2027-01-02', '23:00'), 'BUKA', 'tanpa jam: terbuka sampai hari itu habis');
   assert.equal(jamJakarta(new Date('2027-01-01T17:05:00Z')), '00:05');
+});
+
+test('sudahMulai: hanya sejak jam acaranya, atau hari berikutnya', () => {
+  const e = { tanggal: '2027-01-02', jam: '05.30', status: 'Buka' };
+  assert.equal(sudahMulai(e, '2027-01-02', '05:29'), false);
+  assert.equal(sudahMulai(e, '2027-01-02', '05:30'), true);
+  assert.equal(sudahMulai(e, '2027-01-03', '00:01'), true);
+  assert.equal(sudahMulai({ ...e, tutup_daftar: '2026-12-30' }, '2026-12-31', '10:00'), false, 'pendaftaran tutup, acaranya belum mulai');
+  assert.equal(sudahMulai({ ...e, jam: '' }, '2027-01-02', '23:00'), false);
+  assert.equal(sudahMulai({ ...e, tanggal: '' }, '2027-01-02', '23:00'), false);
 });
 
 test('tanya jawab: khusus acara terpisah dari beranda, yang belum dijawab tidak tampil', () => {

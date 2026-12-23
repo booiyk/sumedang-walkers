@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { buatHalaman, idAman, petaSitus } from '../alat/halaman.mjs';
+import { buatHalaman, idAman, petaSitus, kepalaBeranda } from '../alat/halaman.mjs';
 import { buatGambar, isiGambar } from '../alat/gambar.mjs';
 
 const pola = readFileSync(new URL('../acara.html', import.meta.url), 'utf8');
@@ -64,4 +64,13 @@ test('isi gambar pratinjau: teks dari Sheet tidak bisa menyisipkan kode, tahun t
 test('tanpa Chrome, gambar pratinjau dilewati dan pemasangan tetap jalan', async () => {
   assert.deepEqual(await buatGambar([{ id: 'a', nama: 'A' }], '/tmp/tidak-dipakai', ''), []);
   assert.deepEqual(await buatGambar([{ id: 'a', nama: 'A' }], '/tmp/tidak-dipakai', '/tidak/ada/chrome'), []);
+});
+
+test('beranda memuat alamat resminya satu kali, walaupun dibuat ulang', () => {
+  const asli = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const h = kepalaBeranda(kepalaBeranda(asli, 'https://lama.id'), 'https://a.id/sw');
+  assert.equal(h.match(/rel="canonical"/g).length, 1);
+  assert.ok(h.includes('<link rel="canonical" href="https://a.id/sw/">'));
+  assert.ok(h.includes('<meta property="og:url" content="https://a.id/sw/">'));
+  assert.ok(!h.includes('lama.id'));
 });

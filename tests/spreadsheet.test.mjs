@@ -6,7 +6,7 @@ import { bacaFormulir, susunJawaban } from '../js/formulir.js';
 import { fallbackEvents, fallbackFormulir } from '../js/fallback.js';
 
 const ev = fallbackEvents.find(e => !e.contoh);
-const soal = bacaFormulir(fallbackFormulir, ev.id);
+const soal = bacaFormulir(fallbackFormulir, ev.id, '2026-12-22');
 const cari = x => soal.find(q => q.judul.toLowerCase().includes(x)).id;
 const isi = { [cari('nama lengkap sesuai')]: 'Rina', [cari('no whatsapp')]: '081234567890', [cari('usia')]: '27', [cari('kota')]: 'Sumedang', [cari('alamat')]: 'Jl. Contoh 1',
   [cari('darurat: nama')]: 'Budi', [cari('darurat: nomor')]: '081298765432', [cari('darurat: hub')]: 'Kakak', [cari('20 km')]: 'Belum Pernah', [cari('self-supp')]: 'Ya', [cari('berhenti')]: 'Ya', [cari('sadar')]: 'Setuju',
@@ -202,7 +202,7 @@ const ubah = (w, kode, kolom, v) => { const [k, ...b] = w.tab.Peserta; b.find(r 
 const atur = (w, judul, kolom, v) => { const [k, ...b] = w.tab.Formulir; b.find(r => r[0] === ev.id && r[1].toLowerCase().includes(judul))[k.indexOf(kolom)] = v; };
 
 test('tanggal terakhir pendaftaran: hari itu masih bisa, besoknya ditolak', () => {
-  const w = dunia({ googleForm: '', acara: { tutup_daftar: '28/12/2026' } });
+  const w = dunia({ googleForm: '', acara: { tutup_daftar: '28/12/2026' } }); atur(w, 'size jersey', 'sampai', '');
   w.hari = '2026-12-28'; assert.equal(w.kirim(orang(11)).ok, true);
   w.hari = '2026-12-29'; assert.match(w.kirim(orang(12)).pesan, /ditutup/);
 });
@@ -266,7 +266,7 @@ test('rekap: pesanan jersey tetap terhitung setelah pemesanannya ditutup, dan di
 });
 
 test('di hari acara, pendaftaran ditolak begitu jam mulainya lewat', () => {
-  const w = dunia({ acara: { tanggal: '2027-01-02', jam: '05.30' } }); w.siapkan(); w.hari = '2027-01-02';
+  const w = dunia({ acara: { tanggal: '2027-01-02', jam: '05.30', tutup_daftar: '' } }); atur(w, 'size jersey', 'sampai', ''); w.siapkan(); w.hari = '2027-01-02';
   w.jam = '05:29'; assert.equal(w.kirim(kiriman()).ok, true);
   w.jam = '05:30'; assert.match(w.kirim(orang(24)).pesan, /ditutup/);
 });

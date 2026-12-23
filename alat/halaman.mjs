@@ -68,6 +68,13 @@ export function buatHalaman(pola, ev, { situs = '', contoh = false, bagikan = ''
   </main>`);
 }
 
+// Beranda: alamat resmi untuk mesin pencari, dan gambar pratinjau dengan alamat lengkap.
+export function kepalaBeranda(h, situs) {
+  return h.replace(/  <(?:link rel="canonical"|meta property="og:url")[^>]*>\n/g, '')
+    .replace(/(<meta property="og:image" content=")[^"]*(">)/, (_, a, b) => `${a}${situs}/assets/img/og.jpg${b}`)
+    .replace('</head>', () => `  <link rel="canonical" href="${esc(situs)}/">\n  <meta property="og:url" content="${esc(situs)}/">\n</head>`);
+}
+
 // Aturan keamanan (CSP): browser hanya menjalankan kode milik website ini, dan hanya menghubungi Google serta Open-Meteo.
 // Ditulis saat website dipasang, karena sidik kode di dalam halaman harus dihitung ulang setiap kali kodenya berubah.
 export function pasangAturan(h) {
@@ -130,10 +137,8 @@ async function jalankan() {
 export const HALAMAN = ${JSON.stringify(daftar.map(e => e.id))};
 `);
   if (situs) {
-    for (const f of ['index.html', 'acara.html']) {
-      const s = readFileSync(di(f), 'utf8');
-      writeFileSync(di(f), s.replace(/(<meta property="og:image" content=")[^"]*(">)/, (_, a, b) => `${a}${situs}/assets/img/og.jpg${b}`));
-    }
+    writeFileSync(di('index.html'), kepalaBeranda(readFileSync(di('index.html'), 'utf8'), situs));
+    writeFileSync(di('acara.html'), readFileSync(di('acara.html'), 'utf8').replace(/(<meta property="og:image" content=")[^"]*(">)/, (_, a, b) => `${a}${situs}/assets/img/og.jpg${b}`));
     // 404.html tampil di alamat mana pun, jadi semua link-nya ditulis dari akar situs.
     const akarSitus = new URL(situs + '/').pathname;
     writeFileSync(di('404.html'), readFileSync(di('404.html'), 'utf8').replace(/ (src|href)="(?!https?:|[/#])/g, (_, a) => ` ${a}="${akarSitus}`));

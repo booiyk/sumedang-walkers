@@ -29,6 +29,7 @@ Website komunitas jalan kaki Sumedang Walkers: beranda beranimasi, halaman detai
 **Untuk panitia**
 
 - **Satu Google Spreadsheet** untuk isi website, pertanyaan formulir, data peserta, dan rekap. Tidak perlu mengubah kode.
+- **Tampilan komputer**: ringkasan acara dan biaya di samping formulir, tombol Daftar kecil di pojok, dan tulisan yang ikut membesar di monitor besar.
 - **Kuota dan batas waktu** menutup pendaftaran sendiri. Pendaftar ganda ditolak.
 - **Absen lewat HP** dengan PIN: tandai **Hadir** saat berangkat dan **Finish** saat tiba, jamnya tercatat sendiri.
 - **Tetap jalan tanpa sinyal.** Tandanya dikirim saat sinyal kembali.
@@ -57,7 +58,7 @@ Website komunitas jalan kaki Sumedang Walkers: beranda beranimasi, halaman detai
 | Kalimat tentang komunitas | Kata-katanya menyala satu per satu |
 | Daftar acara | Baris merapat saat digulir. Di komputer, foto acara mengikuti kursor |
 | Hitung mundur | Angka lama turun, angka baru masuk dari atas |
-| Galeri | Foto masuk dari samping, dan membesar dari tempatnya saat diketuk |
+| Galeri | Foto masuk dari samping, dan membesar dari tempatnya saat diketuk. Di komputer ada tombol panah, juga di foto yang sudah besar |
 | Halaman acara | Garis rincian tergambar dari kiri, jejak di susunan acara menyala saat terlewati |
 
 Animasinya dibuat ringan supaya tetap halus di HP. Pengunjung yang mengaktifkan "kurangi gerakan" mendapat versi yang lebih tenang.

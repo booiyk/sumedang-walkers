@@ -7,7 +7,7 @@ import {
 } from './data.js';
 import { bacaFormulir } from './formulir.js';
 import { setupGaleri } from './galeri.js';
-import { formHtml, setupForm, cekHtml, setupCek } from './form.js';
+import { formHtml, setupForm, cekHtml, ringkasHtml, setupCek } from './form.js';
 import { TEMPAT, adaPeta, petaHtml, buatPeta } from './peta.js';
 import { parseTitik, petunjukRute } from './rute.js';
 import { $, $$, esc, safeUrl, renderMenu, setupMenu, setupSteps, fetchTemperature, buangKalauRusak, eventHref, terapkanTampilan, tanyaHtml, setupTanya, jedaTirai } from './ui.js';
@@ -102,6 +102,7 @@ function render(ev, settings, source, formulir, tj, fotoAcaraIni) {
         : `${st === 'PENUH' ? 'Kuota acara ini sudah penuh.' : st === 'SELESAI' ? 'Acara ini sudah selesai. Terima kasih untuk semua yang ikut melangkah!' : 'Pendaftaran acara ini ditutup.'} Pantau acara berikutnya di ${kabar}.`}</p>
        <div class="btn-row">${st === 'BUKA' ? `<a class="pill pill--ink" data-link="ig" href="#" target="_blank" rel="noopener">Buka Instagram</a>` : tombolKabar}
        <a class="pill pill--line" href="index.html#acara">Acara lainnya</a></div>`;
+  const cek = denganCek ? cekHtml(soal.some(q => q.jenis === 'wa')) : '';
   const ajakan = bisaDaftar || tautan ? 'Daftar' : rutin ? 'Ikut' : '';
 
   // Foto acara ini, dari tab Dokumentasi. Setelah acaranya selesai, fotonya naik ke atas.
@@ -147,8 +148,7 @@ function render(ev, settings, source, formulir, tj, fotoAcaraIni) {
     ${tj.length ? `<section class="tj tj--acara"><h2 class="lead">Sering ditanya</h2><div class="tj__isi" id="tj">${tanyaHtml(tj)}</div></section>` : ''}
     <section class="reg field" id="daftar">
       <h2 class="display" data-fit="${innerWidth < 700 ? '.28' : '.14'}">${linesHtml([st === 'BUKA' || rutin ? settings.judul_daftar || 'Ikut jalan' : STATUS_TEXT[st]])}</h2>
-      ${form}
-      ${denganCek ? cekHtml(soal.some(q => q.jenis === 'wa')) : ''}
+      ${bisaDaftar ? `<div class="reg__isi"><div>${form}${cek}</div>${ringkasHtml(ev, soal)}</div>` : form + cek}
     </section>
     <div class="infobar pergi" id="infobar">
       <div class="infobar__isi">
@@ -164,7 +164,9 @@ function render(ev, settings, source, formulir, tj, fotoAcaraIni) {
   if (fotoEl) buangKalauRusak($('img', fotoEl), fotoEl);
 
   fetchTemperature().then(t => {
-    if (t) $('.infobar__isi').insertAdjacentHTML('beforeend', `<div class="suhu"><span class="label">Suhu Sumedang</span><strong>${esc(t)}</strong></div>`);
+    if (!t) return;
+    $('.infobar__isi').insertAdjacentHTML('beforeend', `<div class="suhu"><span class="label">Suhu Sumedang</span><strong>${esc(t)}</strong></div>`);
+    $('.ev-status').insertAdjacentHTML('beforeend', `<em>Sumedang sekarang ${esc(t)}</em>`); // layar lebar: bilahnya hanya tombol
   });
 
   if (bisaDaftar) setupForm(ev, soal, { tujuan, admin });
@@ -179,11 +181,15 @@ function render(ev, settings, source, formulir, tj, fotoAcaraIni) {
 // supaya tidak menutupi isian atau tombol kirim (juga saat gerak dikurangi).
 function setupBilah(tenang) {
   const bar = $('#infobar');
-  let daftar = false, siap = false, tanggal = false;
-  const atur = () => { const pergi = daftar || !siap || tanggal; bar.classList.toggle('pergi', pergi); bar.inert = pergi; };
+  let daftar = false, siap = false, tanggal = false, utama = false;
+  const lebar = matchMedia('(min-width: 800px) and (min-height: 500px)'); // di sini bilahnya tinggal tombol kecil di pojok
+  const atur = () => { const pergi = daftar || !siap || tanggal || (utama && lebar.matches); bar.classList.toggle('pergi', pergi); bar.inert = pergi; };
   new IntersectionObserver(([e]) => { daftar = e.isIntersecting || e.boundingClientRect.top < 0; atur(); }, { rootMargin: '0px 0px -110px 0px' }).observe($('#daftar'));
   // Layar pendek (HP miring): tunggu sampai tanggal acaranya terlewati, supaya tidak tertutup bilah.
   new IntersectionObserver(([e]) => { tanggal = innerHeight < 500 && e.boundingClientRect.bottom > 0; atur(); }, { threshold: [0, 1] }).observe($('.ev-date'));
+  const tombol = $('.btn-row--acara .pill--solid');
+  if (tombol) new IntersectionObserver(([e]) => { utama = e.isIntersecting; atur(); }, { rootMargin: '-70px 0px 0px', threshold: .6 }).observe(tombol);
+  lebar.addEventListener('change', atur);
   setTimeout(() => { siap = true; atur(); }, tenang ? 0 : 900);
 }
 

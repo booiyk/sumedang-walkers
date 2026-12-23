@@ -1,6 +1,6 @@
 // Formulir pendaftaran yang disusun admin di tab Formulir. Logika murni, tanpa DOM.
 // Aturannya diperiksa lagi oleh spreadsheet/Kode.gs; kalau mengubah jenis pertanyaan, ubah keduanya.
-import { parseDaftar, parseDate, todayJakarta, normalizePhone, formatRupiah } from './data.js';
+import { parseDaftar, parseDate, todayJakarta, normalizePhone, formatRupiah, namaBarang } from './data.js';
 
 const JENIS = [
   [/^nama/, 'nama'], [/whatsapp/, 'wa'], [/telepon/, 'telp'], [/panjang/, 'paragraf'], [/^angka/, 'angka'], [/^email/, 'email'], [/^tanggal/, 'tanggal'],
@@ -58,6 +58,12 @@ export function hitungTotal(biaya, soal, data) {
   const n = angka(biaya) + soal.filter(q => q.jenis === 'pesanan').reduce((a, q) => a + q.harga * (data[q.id] || []).reduce((b, [, k]) => b + k, 0), 0);
   return n ? formatRupiah(n) : '';
 }
+
+// Rincian di samping formulir: [nama, harga], satu baris untuk tiap ukuran yang dipesan.
+export const rincianBiaya = (biaya, soal, data) => [
+  ...(String(biaya ?? '').trim() ? [['Biaya', String(biaya).trim()]] : []),
+  ...soal.filter(q => q.jenis === 'pesanan' && q.harga).flatMap(q => (data[q.id] || []).map(([o, n]) => [`${namaBarang(q.judul)} ${o} ×${n}`, formatRupiah(q.harga * n)])),
+];
 
 export function cekBerkas(file) {
   const foto = /^image\/(jpeg|png|webp|heic|heif)$/.test(file.type);

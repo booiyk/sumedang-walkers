@@ -1,7 +1,7 @@
 // Menggambar dan menjalankan formulir pendaftaran dari baris-baris tab Formulir.
 import { $, $$, esc, safeUrl, buangKalauRusak } from './ui.js';
 import { driveImage, formatRupiah, formatTanggalPanjang, normalizePhone, buildWaLink, kodeDaftar } from './data.js';
-import { adaIsian, bagiLangkah, isiSisa, periksaJawaban, hitungTotal, susunJawaban, barisJawaban, cekBerkas, nomorSalin } from './formulir.js';
+import { adaIsian, bagiLangkah, isiSisa, periksaJawaban, hitungTotal, rincianBiaya, susunJawaban, barisJawaban, cekBerkas, nomorSalin } from './formulir.js';
 import { siapkanBerkas, kirim } from './kirim.js';
 import { gambarBukti } from './tiket.js';
 import { simpanDraf, ambilDraf, hapusDraf } from './draf.js';
@@ -55,6 +55,18 @@ export function formHtml(ev, soal, { tujuan, tombol, dihapus }) {
     <div id="reg-notice" class="lebar" role="status" hidden></div>
   </form>`;
 }
+
+// Layar lebar: acara dan biayanya tetap terlihat di samping formulir. Di HP tidak tampil.
+const isiBiaya = (ev, soal, data) => {
+  const baris = rincianBiaya(ev.biaya, soal, data), total = hitungTotal(ev.biaya, soal, data);
+  return baris.map(([n, h]) => `<div><dt>${esc(n)}</dt><dd>${esc(h)}</dd></div>`).join('') + (total ? `<div class="ringkas__total"><dt>Total</dt><dd>${total}</dd></div>` : '');
+};
+export const ringkasHtml = (ev, soal) => `<aside class="ringkas" aria-label="Ringkasan pendaftaran">
+    <h3>${esc(ev.nama)}</h3>
+    <p>${[formatTanggalPanjang(ev.tanggal) + (ev.jam ? `, ${ev.jam} WIB` : ''), ev.titik_kumpul].filter(Boolean).map(esc).join('<br>')}</p>
+    <dl id="ringkas-biaya">${isiBiaya(ev, soal, {})}</dl>
+    ${ev.tutup_daftar ? `<p>Daftar paling lambat ${esc(formatTanggalPanjang(ev.tutup_daftar))}.</p>` : ''}
+  </aside>`;
 
 // Untuk yang sudah mendaftar. Tetap ada walaupun pendaftarannya sudah penuh atau ditutup.
 export const cekHtml = denganWa => `<details class="cek"><summary>Sudah daftar? Cek statusnya</summary>
@@ -123,8 +135,10 @@ export function setupForm(ev, soal, { tujuan, admin }) {
   };
   const hitung = () => {
     jumlah.forEach(i => { i.previousElementSibling.disabled = !(i.value > 0); i.parentElement.classList.toggle('ada', i.value > 0); });
+    const data = baca();
+    $('#ringkas-biaya').innerHTML = isiBiaya(ev, soal, data);
     if (!total) return;
-    total.textContent = hitungTotal(ev.biaya, soal, baca()) || 'Gratis';
+    total.textContent = hitungTotal(ev.biaya, soal, data) || 'Gratis';
     $('[data-salin=total]', form).hidden = !/\d/.test(total.textContent);
   };
   const tandai = (id, pesan = '') => {

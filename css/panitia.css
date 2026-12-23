@@ -38,6 +38,15 @@
 .absen__daftar [data-kode][aria-pressed="true"] { background: var(--orange); color: var(--ink); }
 .absen button:focus-visible { outline: 3px solid var(--white); outline-offset: 2px; }
 .absen__sisa { color: #a4a4aa; }
-@media (min-width: 800px) { .absen { padding-top: 88px; } .absen__alat { top: 60px; } }
+@media (min-width: 800px) { .absen { padding-top: calc(44px + 44px * var(--b)); } .absen__alat { top: calc(16px + 44px * var(--b)); } }
 .absen__pasang { margin: 22px 0 0; font-size: 14px; color: #a4a4aa; }
 .absen__pasang button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--white); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.absen :is(button, select) { cursor: pointer; }
+@media (hover: hover) {
+  .absen__tahap button:hover { background: #2f2f35; }
+  .absen__pilah button:hover { border-color: var(--white); background: #2f2f35; }
+  .absen__pilah button[aria-pressed="true"]:hover { background: #dcd8d1; }
+  .absen__daftar [data-kode]:hover { background: color-mix(in srgb, var(--orange) 24%, var(--bg)); }
+  .absen :is(.absen__tahap button, [data-kode])[aria-pressed="true"]:hover { background: color-mix(in srgb, var(--orange) 82%, var(--white)); }
+  .absen :is([data-kontak], .absen__pasang button):hover { text-decoration-thickness: 2.5px; }
+}

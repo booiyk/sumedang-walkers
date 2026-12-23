@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bacaFormulir, periksaJawaban, hitungTotal, susunJawaban, rincian, cekBerkas, bagiLangkah, isiSisa, nomorSalin } from '../js/formulir.js';
+import { bacaFormulir, periksaJawaban, hitungTotal, susunJawaban, rincian, cekBerkas, bagiLangkah, isiSisa, nomorSalin, rincianBiaya } from '../js/formulir.js';
 import { fallbackEvents, fallbackFormulir } from '../js/fallback.js';
 
 const baris = [
@@ -105,4 +105,12 @@ test('nomorSalin: menemukan nomor rekening, bukan nominal atau angka pendek', ()
   assert.equal(nomorSalin('Transfer ke BJB 0101234567890 a/n Panitia'), '0101234567890');
   assert.equal(nomorSalin('BCA 123 456-7890 (Rina)'), '1234567890');
   for (const x of ['Unggah bukti sebelum jam 12', 'Transfer Rp1.250.000.000 ya', 'Batas 28/12/2026', '']) assert.equal(nomorSalin(x), '');
+});
+
+test('rincian biaya di samping formulir: biaya acara, tiap ukuran yang dipesan, dan yang gratis', () => {
+  const jersey = { id: 'j', jenis: 'pesanan', judul: 'Size jersey official event (khusus yang pesan)', harga: 120000, pilihan: ['L', 'XL'] };
+  assert.deepEqual(rincianBiaya('Rp50.000', [jersey], {}), [['Biaya', 'Rp50.000']]);
+  assert.deepEqual(rincianBiaya('Rp50.000', [jersey], { j: [['L', 2], ['XL', 1]] }), [['Biaya', 'Rp50.000'], ['Jersey L ×2', 'Rp240.000'], ['Jersey XL ×1', 'Rp120.000']]);
+  assert.deepEqual(rincianBiaya('Gratis', [], {}), [['Biaya', 'Gratis']]);
+  assert.deepEqual(rincianBiaya('', [], {}), []);
 });

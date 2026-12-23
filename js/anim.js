@@ -288,7 +288,7 @@ export function homeIntro(montage, delay) {
   gsap.from('.hero__bottom > *', { y: 24, opacity: 0, duration: 1.1, stagger: .1, delay: delay + .6, ease: OUT });
 }
 
-// Desktop: foto acara mengikuti kursor.
+// Desktop: foto acara mengikuti kursor. overwrite: kursor yang lewat sekilas tidak boleh meninggalkan fotonya di layar.
 function setupPeek() {
   const peek = $('#peek'), img = $('img', peek);
   const x = gsap.quickTo(peek, 'x', { duration: .5, ease: 'power3' });
@@ -300,9 +300,9 @@ function setupPeek() {
   stack.addEventListener('pointerover', e => {
     const src = e.target.closest('a')?.dataset.foto;
     if (src && img.getAttribute('src') !== src) img.src = src;
-    gsap.to(peek, { opacity: src ? 1 : 0, scale: src ? 1 : .8, duration: .5, ease: OUT });
+    gsap.to(peek, { opacity: src ? 1 : 0, scale: src ? 1 : .8, duration: .5, ease: OUT, overwrite: 'auto' });
   });
-  stack.addEventListener('pointerleave', () => gsap.to(peek, { opacity: 0, scale: .8, duration: .4, ease: OUT }));
+  stack.addEventListener('pointerleave', () => gsap.to(peek, { opacity: 0, scale: .8, duration: .4, ease: OUT, overwrite: 'auto' }));
 }
 
 // Angka hitung mundur bergulir: angka lama turun, angka baru masuk dari atas.
@@ -381,5 +381,5 @@ export function eventIntro() {
   $$('.bekal > div').forEach(d => gsap.from(d.querySelectorAll('h2, li'), { y: 24, opacity: 0, duration: 1, stagger: .05, ease: OUT, clearProps: 'transform,opacity', scrollTrigger: { trigger: d, start: 'top 92%' } }));
   riseIn('.tanya > *');
   riseLetters('.reg h2');
-  riseIn('.langkah h3, .langkah li, .form > :not([hidden]), .reg .closed, .reg .btn-row > *', { stagger: .05 });
+  riseIn('.ringkas > *, .langkah h3, .langkah li, .form > :not([hidden]), .reg .closed, .reg .btn-row > *', { stagger: .05 });
 }
